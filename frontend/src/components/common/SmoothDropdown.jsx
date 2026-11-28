@@ -144,18 +144,6 @@ export default function SmoothDropdown({
             ...menuStyle
           }}
         >
-          <style>{`
-            @keyframes smoothDropdownFade {
-              from {
-                opacity: 0;
-                transform: translateY(-4px);
-              }
-              to {
-                opacity: 1;
-                transform: translateY(0);
-              }
-            }
-          `}</style>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {normalizedOptions.map((option) => {
               const isSelected = option.value === value;
@@ -163,7 +151,9 @@ export default function SmoothDropdown({
                 <div
                   key={String(option.value)}
                   onClick={() => {
-                    onChange(option.value);
+                    if (typeof onChange === 'function') {
+                      onChange(option.value);
+                    }
                     setIsOpen(false);
                   }}
                   style={{

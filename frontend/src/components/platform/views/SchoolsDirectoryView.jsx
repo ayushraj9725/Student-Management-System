@@ -13,8 +13,19 @@ import SmoothDropdown from '../../common/SmoothDropdown';
  * Derives real-time onboarding status from organization status and enabled application flags.
  */
 export function getOnboardingStatus(org) {
+  if (!org) {
+    return {
+      key: 'PENDING',
+      label: 'Pending Setup',
+      badgeBg: '#fffbeb',
+      badgeBorder: '#fcd34d',
+      textColor: '#b45309',
+      isClock: true
+    };
+  }
+
   const apps = org.enabledApplications || [];
-  const appCount = apps.length;
+  const appCount = Array.isArray(apps) ? apps.length : (apps.size || 0);
 
   if (org.status === 'PENDING' || org.status === 'INACTIVE') {
     return {
@@ -323,6 +334,7 @@ export default function SchoolsDirectoryView({
                   const appCount = (org.enabledApplications || []).length;
                   const createdDate = org.createdAt ? org.createdAt.slice(0, 10) : '—';
                   const contactEmail = org.contactEmail || `${org.slug}@myschoolcare.in`;
+                  const onboardingInfo = getOnboardingStatus(org);
 
                   return (
                     <tr
@@ -439,32 +451,27 @@ export default function SchoolsDirectoryView({
 
                       {/* Onboarding (Dynamic Real-Time Status derived from Enable Flags) */}
                       <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
-                        {(() => {
-                          const onboardingInfo = getOnboardingStatus(org);
-                          return (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                backgroundColor: onboardingInfo.badgeBg,
-                                color: onboardingInfo.textColor,
-                                border: `1px solid ${onboardingInfo.badgeBorder}`,
-                                borderRadius: 16,
-                                padding: '2px 10px',
-                                fontSize: '11px',
-                                fontWeight: 600
-                              }}
-                            >
-                              {onboardingInfo.isCheck ? (
-                                <CheckCircle2 size={11} color={onboardingInfo.textColor} />
-                              ) : (
-                                <Clock size={11} color={onboardingInfo.textColor} />
-                              )}
-                              <span>{onboardingInfo.label}</span>
-                            </span>
-                          );
-                        })()}
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            backgroundColor: onboardingInfo.badgeBg,
+                            color: onboardingInfo.textColor,
+                            border: `1px solid ${onboardingInfo.badgeBorder}`,
+                            borderRadius: 16,
+                            padding: '2px 10px',
+                            fontSize: '11px',
+                            fontWeight: 600
+                          }}
+                        >
+                          {onboardingInfo.isCheck ? (
+                            <CheckCircle2 size={11} color={onboardingInfo.textColor} />
+                          ) : (
+                            <Clock size={11} color={onboardingInfo.textColor} />
+                          )}
+                          <span>{onboardingInfo.label}</span>
+                        </span>
                       </td>
 
                       {/* Created */}
