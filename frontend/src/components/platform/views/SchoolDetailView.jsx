@@ -409,12 +409,12 @@ export default function SchoolDetailView({
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#64748b' }}>Active Academic Year</span>
-                <span style={{ fontWeight: 600, color: '#0f172a' }}>2026-2027</span>
+                <span style={{ fontWeight: 600, color: '#0f172a' }}>{school.academicYear || '2026-2027'}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <span style={{ color: '#64748b' }}>Campus Address</span>
                 <span style={{ fontWeight: 500, color: '#0f172a', textAlign: 'right', maxWidth: 220 }}>
-                  14 Residency Road, Bengaluru, KA 560025
+                  {school.address || `${school.name} Main Campus`}
                 </span>
               </div>
             </div>
@@ -429,28 +429,32 @@ export default function SchoolDetailView({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#64748b' }}>Principal / Primary Contact</span>
                 <span style={{ fontWeight: 600, color: '#0f172a' }}>
-                  {school.principalName || 'Fr. Thomas Mathew'}
+                  {school.principalName || school.contactName || 'Primary Administrator'}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#64748b' }}>Admin Email</span>
                 <span style={{ color: '#0f172a', fontWeight: 500 }}>
-                  {school.adminEmail || 'admin@school.local'}
+                  {school.contactEmail || school.adminEmail || `admin@${school.slug || 'school'}.local`}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#64748b' }}>Contact Phone</span>
-                <span style={{ color: '#0f172a', fontWeight: 500 }}>+91 98210 44120</span>
+                <span style={{ color: '#0f172a', fontWeight: 500 }}>
+                  {school.contactPhone || 'Not specified'}
+                </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#64748b' }}>Provisioned Date</span>
                 <span style={{ color: '#0f172a', fontWeight: 500 }}>
-                  {school.createdAt ? school.createdAt.slice(0, 10) : '2026-09-12'}
+                  {school.createdAt ? school.createdAt.slice(0, 10) : '2026-11-28'}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: '#64748b' }}>Active Students / Staff</span>
-                <span style={{ fontWeight: 600, color: '#0f172a' }}>1,420 students · 84 staff</span>
+                <span style={{ color: '#64748b' }}>Tenant Status</span>
+                <span style={{ fontWeight: 600, color: isSuspended ? '#dc2626' : '#16a34a' }}>
+                  {isSuspended ? 'Suspended' : 'Active & Provisioned'}
+                </span>
               </div>
             </div>
           </div>
@@ -682,27 +686,9 @@ export default function SchoolDetailView({
                 Subscription & Quota Allocation
               </h3>
               <p style={{ fontSize: '0.85rem', color: '#64748b', marginTop: 4, margin: 0 }}>
-                Current tier: <strong style={{ color: '#0f172a' }}>ENTERPRISE</strong> (Unlimited Students &
-                Multi-Campus (₹14,999/mo)) · Renewal on 2027-09-12
+                Active plan for {school.name} · Managed via Platform Governance
               </p>
             </div>
-            <select
-              defaultValue="ENTERPRISE"
-              style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                borderRadius: 8,
-                padding: '7px 14px',
-                fontSize: '13px',
-                fontWeight: 500,
-                color: '#0f172a',
-                outline: 'none'
-              }}
-            >
-              <option value="FREE">FREE — ₹0/mo</option>
-              <option value="STANDARD">STANDARD — ₹4,999/mo</option>
-              <option value="ENTERPRISE">ENTERPRISE — ₹14,999/mo</option>
-            </select>
           </div>
 
           {/* 3 Metric Cards */}
@@ -715,9 +701,9 @@ export default function SchoolDetailView({
                 padding: '18px 20px'
               }}
             >
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Students vs Quota</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#0f172a', marginTop: 6 }}>
-                1,420 / Unlimited
+              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Active Tier</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1d4ed8', marginTop: 6 }}>
+                {school.plan?.name || (school.planId === 3 ? 'ENTERPRISE' : school.planId === 2 ? 'STANDARD' : 'FREE')}
               </div>
             </div>
             <div
@@ -728,9 +714,9 @@ export default function SchoolDetailView({
                 padding: '18px 20px'
               }}
             >
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Staff vs Quota</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#0f172a', marginTop: 6 }}>
-                84 / Unlimited
+              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Module Entitlements</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', marginTop: 6 }}>
+                {enabledApps.length} / {allModules.length} Active
               </div>
             </div>
             <div
@@ -741,9 +727,9 @@ export default function SchoolDetailView({
                 padding: '18px 20px'
               }}
             >
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Storage Allocated</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#0f172a', marginTop: 6 }}>
-                64.2 GB / 500 GB
+              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Tenant Health</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: isSuspended ? '#dc2626' : '#16a34a', marginTop: 6 }}>
+                {isSuspended ? 'Suspended' : 'Operational'}
               </div>
             </div>
           </div>
@@ -774,61 +760,43 @@ export default function SchoolDetailView({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: '12px', color: '#0284c7' }}>
-                  UPDATED_FEATURE_FLAGS
-                </span>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>2026-11-28 17:40</span>
-              </div>
-              <div style={{ fontSize: '12px', color: '#334155', marginTop: 4 }}>
-                Entitled applications updated to [STUDENT_MANAGEMENT, ADMISSIONS, STAFF_MANAGEMENT, ACADEMIC_MANAGEMENT, ATTENDANCE, FEES_FINANCE, EXAMINATIONS, LIBRARY, COMMUNICATION, REPORTS_ANALYTICS].
-              </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2 }}>
-                Actor: ayush@myschoolcare.in
-              </div>
-            </div>
-
-            <div
-              style={{
-                padding: '12px 14px',
-                backgroundColor: '#f8fafc',
-                borderRadius: 8,
-                border: '1px solid #f1f5f9'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: '12px', color: '#dc2626' }}>
-                  SUSPENDED_TENANT
-                </span>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>2026-11-26 15:25</span>
-              </div>
-              <div style={{ fontSize: '12px', color: '#334155', marginTop: 4 }}>
-                Locked portal access pending annual invoice reconciliation.
-              </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2 }}>
-                Actor: ayush@myschoolcare.in
-              </div>
-            </div>
-
-            <div
-              style={{
-                padding: '12px 14px',
-                backgroundColor: '#f8fafc',
-                borderRadius: 8,
-                border: '1px solid #f1f5f9'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: '12px', color: '#16a34a' }}>
                   PROVISIONED_TENANT
                 </span>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>2026-09-12 10:14</span>
+                <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                  {school.createdAt ? school.createdAt.slice(0, 16).replace('T', ' ') : '2026-11-28 10:00'}
+                </span>
               </div>
               <div style={{ fontSize: '12px', color: '#334155', marginTop: 4 }}>
-                Initial institutional onboarding on ENTERPRISE plan.
+                Provisioned tenant workspace for {school.name} on {school.affiliationBoard || 'CBSE'} board.
               </div>
               <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2 }}>
-                Actor: onboarding-automation@myschoolcare.in
+                Actor: {school.contactEmail || school.adminEmail || 'superadmin@myschoolcare.in'}
               </div>
             </div>
+
+            {isSuspended && (
+              <div
+                style={{
+                  padding: '12px 14px',
+                  backgroundColor: '#fef2f2',
+                  borderRadius: 8,
+                  border: '1px solid #fee2e2'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: '12px', color: '#dc2626' }}>
+                    SUSPENDED_TENANT
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>Governance Policy</span>
+                </div>
+                <div style={{ fontSize: '12px', color: '#991b1b', marginTop: 4 }}>
+                  Portal access suspended by platform governance policy.
+                </div>
+                <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: 2 }}>
+                  Actor: superadmin@myschoolcare.in
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

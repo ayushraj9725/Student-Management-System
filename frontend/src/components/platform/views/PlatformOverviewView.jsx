@@ -208,93 +208,106 @@ export default function PlatformOverviewView({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {[
-              {
-                id: 101,
-                name: 'Sunrise Valley Academy',
-                contact: 'Karan Malhotra · office@sunrisevalley.edu',
-                status: 'Pending Setup',
-                badgeStyle: {
-                  border: '1px solid #fcd34d',
-                  backgroundColor: '#fffbeb',
-                  color: '#b45309'
-                },
-                iconColor: '#b45309'
-              },
-              {
-                id: 102,
-                name: 'Oakridge International',
-                contact: 'Neha Kulkarni · it@oakridge.edu',
-                status: 'In Review',
-                badgeStyle: {
-                  border: '1px solid #bfdbfe',
-                  backgroundColor: '#eff6ff',
-                  color: '#1d4ed8'
-                },
-                iconColor: '#1d4ed8'
-              }
-            ].map((school, idx, arr) => (
+            {organizations.filter((o) => o.status === 'PENDING' || o.status === 'IN_REVIEW' || o.status === 'SETUP_REQUIRED' || !o.status).length === 0 ? (
               <div
-                key={school.id}
                 style={{
+                  padding: '36px 16px',
+                  textAlign: 'center',
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '13px 0',
-                  borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #f1f5f9'
+                  justifyContent: 'center'
                 }}
               >
-                <div style={{ minWidth: 0, paddingRight: 12 }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}>
-                    {school.name}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: 2 }}>
-                    {school.contact}
-                  </div>
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    backgroundColor: '#f0fdf4',
+                    border: '1px solid #bbf7d0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 10
+                  }}
+                >
+                  <CheckCircle2 size={18} color="#16a34a" />
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      padding: '3px 10px',
-                      borderRadius: 16,
-                      ...school.badgeStyle
-                    }}
-                  >
-                    <Clock size={11} color={school.iconColor} />
-                    <span>{school.status}</span>
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const match = organizations.find((o) => o.name === school.name) || organizations[0];
-                      if (match && onSelectSchoolDetail) onSelectSchoolDetail(match);
-                    }}
-                    style={{
-                      padding: '4px 12px',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                      fontWeight: 500,
-                      color: '#0f172a',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                  >
-                    Review
-                  </button>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', marginBottom: 2 }}>
+                  No schools currently pending onboarding
+                </div>
+                <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+                  All registered tenant portals are active and provisioned.
                 </div>
               </div>
-            ))}
+            ) : (
+              organizations
+                .filter((o) => o.status === 'PENDING' || o.status === 'IN_REVIEW' || o.status === 'SETUP_REQUIRED' || !o.status)
+                .map((school, idx, arr) => (
+                  <div
+                    key={school.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '13px 0',
+                      borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #f1f5f9'
+                    }}
+                  >
+                    <div style={{ minWidth: 0, paddingRight: 12 }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}>
+                        {school.name}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#64748b', marginTop: 2 }}>
+                        {school.contactEmail || school.adminEmail || `${school.slug || 'tenant'}.myschoolcare.in`}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          padding: '3px 10px',
+                          borderRadius: 16,
+                          border: school.status === 'IN_REVIEW' ? '1px solid #bfdbfe' : '1px solid #fcd34d',
+                          backgroundColor: school.status === 'IN_REVIEW' ? '#eff6ff' : '#fffbeb',
+                          color: school.status === 'IN_REVIEW' ? '#1d4ed8' : '#b45309'
+                        }}
+                      >
+                        <Clock size={11} color={school.status === 'IN_REVIEW' ? '#1d4ed8' : '#b45309'} />
+                        <span>{school.status === 'IN_REVIEW' ? 'In Review' : 'Pending Setup'}</span>
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onSelectSchoolDetail) onSelectSchoolDetail(school);
+                        }}
+                        style={{
+                          padding: '4px 12px',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                          fontWeight: 500,
+                          color: '#0f172a',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
+                      >
+                        Review
+                      </button>
+                    </div>
+                  </div>
+                ))
+            )}
           </div>
         </div>
 
@@ -325,47 +338,49 @@ export default function PlatformOverviewView({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#0284c7' }}>PROVISIONED_TENANT</span>
-                <span style={{ fontSize: '10px', color: '#94a3b8' }}>2026-11-28 09:42</span>
+            {organizations.length === 0 ? (
+              <div style={{ padding: '36px 16px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                No platform activity recorded yet.
               </div>
-              <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
-                Oakridge International (#10)
-              </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: 1 }}>
-                Created tenant on standard plan with enabled core modules.
-              </div>
-              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 2 }}>
-                Actor: superadmin@myschoolcare.in
-              </div>
-            </div>
+            ) : (
+              organizations.slice(0, 3).map((org, idx, arr) => {
+                const isSuspended = org.status === 'SUSPENDED';
+                const actionLabel = isSuspended ? 'SUSPENDED_TENANT' : 'PROVISIONED_TENANT';
+                const actionColor = isSuspended ? '#dc2626' : '#0284c7';
+                const planName = plans.find((p) => p.id === org.planId)?.name || 'STANDARD';
+                const dateStr = org.createdAt
+                  ? new Date(org.createdAt).toISOString().replace('T', ' ').substring(0, 16)
+                  : '2026-11-28 10:00';
 
-            <div style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#059669' }}>UPDATED_FEATURE_FLAGS</span>
-                <span style={{ fontSize: '10px', color: '#94a3b8' }}>2026-11-27 18:18</span>
-              </div>
-              <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
-                Delhi Public School (#7)
-              </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: 1 }}>
-                Enabled examination and results module for active term.
-              </div>
-            </div>
-
-            <div style={{ padding: '12px 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#db2777' }}>TENANT_QUOTA_AUDIT</span>
-                <span style={{ fontSize: '10px', color: '#94a3b8' }}>2026-11-26 15:25</span>
-              </div>
-              <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
-                System Capacity Validation
-              </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: 1 }}>
-                All operational tenants validated against plan maximum student limits.
-              </div>
-            </div>
+                return (
+                  <div
+                    key={org.id || idx}
+                    style={{
+                      padding: '12px 0',
+                      borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #f1f5f9'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: actionColor }}>
+                        {actionLabel}
+                      </span>
+                      <span style={{ fontSize: '10px', color: '#94a3b8' }}>{dateStr}</span>
+                    </div>
+                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
+                      {org.name} (#{org.id})
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: 1 }}>
+                      {isSuspended
+                        ? 'Tenant access suspended pending administrative review.'
+                        : `Provisioned on ${planName} plan with core modules.`}
+                    </div>
+                    <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 2 }}>
+                      Actor: {org.contactEmail || org.adminEmail || 'superadmin@myschoolcare.in'}
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>
