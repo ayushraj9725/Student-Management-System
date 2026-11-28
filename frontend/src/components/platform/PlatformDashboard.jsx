@@ -23,6 +23,7 @@ import SchoolsDirectoryView from './views/SchoolsDirectoryView';
 import SchoolDetailView from './views/SchoolDetailView';
 import SubscriptionsView from './views/SubscriptionsView';
 import PlaceholderView from './views/PlaceholderView';
+import SmoothDropdown from '../common/SmoothDropdown';
 
 // Master 10-application catalog for onboarding assignment
 const ALL_APPLICATIONS = [
@@ -256,7 +257,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         <PlatformTopbar
           breadcrumbs={breadcrumbs}
           onRefresh={loadData}
-          onOpenOnboard={activeView === 'schools' ? null : () => setIsOnboardModalOpen(true)}
+          onOpenOnboard={activeView === 'schools' || activeView === 'subscriptions' ? null : () => setIsOnboardModalOpen(true)}
           isRefreshing={isRefreshing}
           isMobile={isMobile}
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
@@ -490,27 +491,24 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>
                       Affiliation Board
                     </label>
-                    <select
+                    <SmoothDropdown
                       value={newOrg.affiliationBoard}
-                      onChange={(e) => setNewOrg({ ...newOrg, affiliationBoard: e.target.value })}
-                      style={{
-                        width: '100%',
+                      options={[
+                        { value: 'CBSE', label: 'CBSE' },
+                        { value: 'ICSE', label: 'ICSE' },
+                        { value: 'State Board', label: 'State Board' },
+                        { value: 'IB', label: 'IB' },
+                        { value: 'Cambridge', label: 'Cambridge' }
+                      ]}
+                      onChange={(val) => setNewOrg({ ...newOrg, affiliationBoard: val })}
+                      minWidth="100%"
+                      buttonStyle={{
                         padding: '8px 12px',
-                        borderRadius: 6,
-                        border: '1px solid #cbd5e1',
                         fontSize: '13px',
-                        color: '#0f172a',
-                        outline: 'none',
-                        backgroundColor: '#ffffff',
+                        width: '100%',
                         boxSizing: 'border-box'
                       }}
-                    >
-                      <option value="CBSE">CBSE</option>
-                      <option value="ICSE">ICSE</option>
-                      <option value="State Board">State Board</option>
-                      <option value="IB">IB</option>
-                      <option value="Cambridge">Cambridge</option>
-                    </select>
+                    />
                   </div>
                 </div>
 
@@ -519,27 +517,21 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 4 }}>
                     Subscription Tier
                   </label>
-                  <select
+                  <SmoothDropdown
                     value={newOrg.planId}
-                    onChange={(e) => setNewOrg({ ...newOrg, planId: Number(e.target.value) })}
-                    style={{
-                      width: '100%',
+                    options={plans.map((p) => ({
+                      value: p.id,
+                      label: `${p.name} — ₹${p.monthlyPriceINR?.toLocaleString() || 0}/mo (${p.maxStudents} Students)`
+                    }))}
+                    onChange={(val) => setNewOrg({ ...newOrg, planId: Number(val) })}
+                    minWidth="100%"
+                    buttonStyle={{
                       padding: '8px 12px',
-                      borderRadius: 6,
-                      border: '1px solid #cbd5e1',
                       fontSize: '13px',
-                      color: '#0f172a',
-                      outline: 'none',
-                      backgroundColor: '#ffffff',
+                      width: '100%',
                       boxSizing: 'border-box'
                     }}
-                  >
-                    {plans.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} — ₹{p.monthlyPriceINR?.toLocaleString() || 0}/mo ({p.maxStudents} Students)
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 {/* Application Selection Checklist (Fixing Onboarding App Selection Bug) */}

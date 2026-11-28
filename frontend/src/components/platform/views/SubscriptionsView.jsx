@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ChevronDown
 } from 'lucide-react';
+import SmoothDropdown from '../../common/SmoothDropdown';
 
 /**
  * Image 7: Subscription & Plans View.
@@ -292,29 +293,28 @@ export default function SubscriptionsView({
                       )}
                     </td>
                     <td style={{ padding: '14px 18px', textAlign: 'right' }}>
-                      <select
-                        value={selectedTiers[org.id] || currentPlan}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          setSelectedTiers({ ...selectedTiers, [org.id]: e.target.value });
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                          backgroundColor: '#f8fafc',
-                          border: '1px solid #cbd5e1',
-                          borderRadius: 6,
-                          padding: '5px 10px',
-                          fontSize: '12px',
-                          color: '#0f172a',
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                          outline: 'none'
-                        }}
-                      >
-                        <option value="FREE">FREE</option>
-                        <option value="STANDARD">STANDARD</option>
-                        <option value="ENTERPRISE">ENTERPRISE</option>
-                      </select>
+                      <div style={{ display: 'inline-block' }} onClick={(e) => e.stopPropagation()}>
+                        <SmoothDropdown
+                          value={selectedTiers[org.id] || currentPlan}
+                          options={[
+                            { value: 'FREE', label: 'FREE' },
+                            { value: 'STANDARD', label: 'STANDARD' },
+                            { value: 'ENTERPRISE', label: 'ENTERPRISE' }
+                          ]}
+                          onChange={(val) => {
+                            setSelectedTiers({ ...selectedTiers, [org.id]: val });
+                          }}
+                          align="right"
+                          minWidth={120}
+                          buttonStyle={{
+                            backgroundColor: '#f8fafc',
+                            padding: '4px 10px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#0f172a'
+                          }}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );

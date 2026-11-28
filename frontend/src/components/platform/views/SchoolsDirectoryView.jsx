@@ -7,6 +7,57 @@ import {
   Plus,
   MoreHorizontal
 } from 'lucide-react';
+import SmoothDropdown from '../../common/SmoothDropdown';
+
+/**
+ * Derives real-time onboarding status from organization status and enabled application flags.
+ */
+export function getOnboardingStatus(org) {
+  const apps = org.enabledApplications || [];
+  const appCount = apps.length;
+
+  if (org.status === 'PENDING' || org.status === 'INACTIVE') {
+    return {
+      key: 'PENDING',
+      label: 'Pending Setup',
+      badgeBg: '#fffbeb',
+      badgeBorder: '#fcd34d',
+      textColor: '#b45309',
+      isClock: true
+    };
+  }
+
+  if (appCount === 0) {
+    return {
+      key: 'SETUP_REQUIRED',
+      label: 'Setup Required',
+      badgeBg: '#fffbeb',
+      badgeBorder: '#fcd34d',
+      textColor: '#b45309',
+      isClock: true
+    };
+  }
+
+  if (appCount < 3) {
+    return {
+      key: 'IN_SETUP',
+      label: `In Setup (${appCount}/10)`,
+      badgeBg: '#eff6ff',
+      badgeBorder: '#bfdbfe',
+      textColor: '#1d4ed8',
+      isClock: true
+    };
+  }
+
+  return {
+    key: 'ONBOARDED',
+    label: 'Onboarded',
+    badgeBg: '#f0fdf4',
+    badgeBorder: '#bbf7d0',
+    textColor: '#16a34a',
+    isCheck: true
+  };
+}
 
 /**
  * Schools / Tenants Directory View.
@@ -42,9 +93,10 @@ export default function SchoolsDirectoryView({
       // Plan filter
       if (planFilter !== 'ALL' && org.planName !== planFilter) return false;
 
-      // Onboarding filter
-      if (onboardingFilter === 'ONBOARDED' && org.status !== 'ACTIVE' && org.status !== 'SUSPENDED') return false;
-      if (onboardingFilter === 'PENDING' && org.status !== 'PENDING') return false;
+      // Onboarding filter based on real-time enable flags
+      const onboardingInfo = getOnboardingStatus(org);
+      if (onboardingFilter === 'ONBOARDED' && onboardingInfo.key !== 'ONBOARDED') return false;
+      if (onboardingFilter === 'PENDING' && onboardingInfo.key === 'ONBOARDED') return false;
 
       // Search query across real name, slug, contact email
       if (searchQuery.trim()) {
@@ -198,66 +250,38 @@ export default function SchoolsDirectoryView({
           </div>
         </div>
 
-        {/* Right: Dropdowns */}
+        {/* Right: Smooth Dropdowns */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <select
+          <SmoothDropdown
             value={planFilter}
-            onChange={(e) => setPlanFilter(e.target.value)}
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
-              padding: '6px 10px',
-              fontSize: '12px',
-              color: '#334155',
-              cursor: 'pointer',
-              outline: 'none'
-            }}
-          >
-            <option value="ALL">All Plans</option>
-            {plans.map((p) => (
-              <option key={p.id} value={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: 'ALL', label: 'All Plans' },
+              ...plans.map((p) => ({ value: p.name, label: p.name }))
+            ]}
+            onChange={(val) => setPlanFilter(val)}
+            minWidth={110}
+          />
 
-          <select
+          <SmoothDropdown
             value={onboardingFilter}
-            onChange={(e) => setOnboardingFilter(e.target.value)}
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
-              padding: '6px 10px',
-              fontSize: '12px',
-              color: '#334155',
-              cursor: 'pointer',
-              outline: 'none'
-            }}
-          >
-            <option value="ALL">All Onboarding</option>
-            <option value="ONBOARDED">Onboarded</option>
-            <option value="PENDING">Pending Setup</option>
-          </select>
+            options={[
+              { value: 'ALL', label: 'All Onboarding' },
+              { value: 'ONBOARDED', label: 'Onboarded' },
+              { value: 'PENDING', label: 'Pending Setup' }
+            ]}
+            onChange={(val) => setOnboardingFilter(val)}
+            minWidth={135}
+          />
 
-          <select
+          <SmoothDropdown
             value={stateFilter}
-            onChange={(e) => setStateFilter(e.target.value)}
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
-              padding: '6px 10px',
-              fontSize: '12px',
-              color: '#334155',
-              cursor: 'pointer',
-              outline: 'none'
-            }}
-          >
-            <option value="LIVE">State: Live</option>
-            <option value="STAGING">State: Staging</option>
-          </select>
+            options={[
+              { value: 'LIVE', label: 'State: Live' },
+              { value: 'STAGING', label: 'State: Staging' }
+            ]}
+            onChange={(val) => setStateFilter(val)}
+            minWidth={115}
+          />
         </div>
       </div>
 
@@ -413,45 +437,34 @@ export default function SchoolsDirectoryView({
                         )}
                       </td>
 
-                      {/* Onboarding */}
+                      {/* Onboarding (Dynamic Real-Time Status derived from Enable Flags) */}
                       <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
-                        {isPending ? (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              backgroundColor: '#fffbeb',
-                              color: '#b45309',
-                              border: '1px solid #fcd34d',
-                              borderRadius: 16,
-                              padding: '2px 10px',
-                              fontSize: '11px',
-                              fontWeight: 600
-                            }}
-                          >
-                            <Clock size={11} color="#b45309" />
-                            <span>Pending Setup</span>
-                          </span>
-                        ) : (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              backgroundColor: '#f0fdf4',
-                              color: '#16a34a',
-                              border: '1px solid #bbf7d0',
-                              borderRadius: 16,
-                              padding: '2px 10px',
-                              fontSize: '11px',
-                              fontWeight: 600
-                            }}
-                          >
-                            <CheckCircle2 size={11} color="#16a34a" />
-                            <span>Onboarded</span>
-                          </span>
-                        )}
+                        {(() => {
+                          const onboardingInfo = getOnboardingStatus(org);
+                          return (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                backgroundColor: onboardingInfo.badgeBg,
+                                color: onboardingInfo.textColor,
+                                border: `1px solid ${onboardingInfo.badgeBorder}`,
+                                borderRadius: 16,
+                                padding: '2px 10px',
+                                fontSize: '11px',
+                                fontWeight: 600
+                              }}
+                            >
+                              {onboardingInfo.isCheck ? (
+                                <CheckCircle2 size={11} color={onboardingInfo.textColor} />
+                              ) : (
+                                <Clock size={11} color={onboardingInfo.textColor} />
+                              )}
+                              <span>{onboardingInfo.label}</span>
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Created */}
