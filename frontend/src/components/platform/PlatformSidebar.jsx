@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   LayoutDashboard,
   Building2,
@@ -7,17 +7,31 @@ import {
   HelpCircle,
   Sliders,
   FileText,
-  LogOut
+  LogOut,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 /**
  * Enterprise Platform Control Sidebar.
- * - 260px fixed width, crisp 1px right border (#e2e8f0)
+ * - Dynamic flexible width: 260px expanded, 72px collapsed with > / < toggle
+ * - Crisp 1px right border (#e2e8f0)
  * - Official My School Care branding (/logo.png)
- * - Grouped menus with Title Case labels
- * - Active state in subtle navy/sky highlight
+ * - Grouped menus with Title Case labels, and icons-only in collapsed state
+ * - Fully responsive for all devices
  */
-export default function PlatformSidebar({ activeView, setActiveView, onLogout, currentUser }) {
+export default function PlatformSidebar({
+  activeView,
+  setActiveView,
+  onLogout,
+  currentUser,
+  isCollapsed: controlledCollapsed,
+  onToggleCollapse
+}) {
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
+  const toggleCollapse = onToggleCollapse || (() => setInternalCollapsed((prev) => !prev));
+
   const menuGroups = [
     {
       title: null,
@@ -43,11 +57,14 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
     }
   ];
 
+  const sidebarWidth = isCollapsed ? '72px' : '260px';
+
   return (
     <aside
       style={{
-        width: '260px',
-        minWidth: '260px',
+        width: sidebarWidth,
+        minWidth: sidebarWidth,
+        maxWidth: sidebarWidth,
         height: '100vh',
         position: 'sticky',
         top: 0,
@@ -57,76 +74,177 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
         flexDirection: 'column',
         justifyContent: 'space-between',
         fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-        zIndex: 30
+        zIndex: 30,
+        transition: 'width 0.22s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
+        overflow: 'hidden'
       }}
     >
-      {/* Brand Header with Official My School Care Logo */}
+      {/* Brand Header with Official My School Care Logo & Collapse/Expand Toggle */}
       <div>
         <div
           style={{
             height: '64px',
-            padding: '0 20px',
+            padding: isCollapsed ? '0 10px' : '0 16px',
             borderBottom: '1px solid #e2e8f0',
             display: 'flex',
             alignItems: 'center',
-            gap: 12,
-            boxSizing: 'border-box'
+            justifyContent: isCollapsed ? 'center' : 'space-between',
+            boxSizing: 'border-box',
+            gap: isCollapsed ? 4 : 8
           }}
         >
-          <img
-            src="/logo.png"
-            alt="My School Care Logo"
-            style={{
-              width: 36,
-              height: 36,
-              objectFit: 'contain',
-              flexShrink: 0
-            }}
-          />
-          <div>
-            <div
-              style={{
-                fontSize: '15px',
-                fontWeight: 700,
-                color: '#0f172a',
-                letterSpacing: '-0.01em',
-                lineHeight: 1.2
-              }}
-            >
-              My School Care
+          {isCollapsed ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <img
+                src="/logo.png"
+                alt="My School Care Logo"
+                title="My School Care · Platform Control"
+                style={{
+                  width: 32,
+                  height: 32,
+                  objectFit: 'contain',
+                  flexShrink: 0,
+                  cursor: 'pointer'
+                }}
+                onClick={toggleCollapse}
+              />
+              <button
+                type="button"
+                onClick={toggleCollapse}
+                title="Expand sidebar"
+                style={{
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 6,
+                  padding: '4px',
+                  color: '#475569',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'all 0.15s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#1d4ed8';
+                  e.currentTarget.style.color = '#ffffff';
+                  e.currentTarget.style.borderColor = '#1d4ed8';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#f8fafc';
+                  e.currentTarget.style.color = '#475569';
+                  e.currentTarget.style.borderColor = '#cbd5e1';
+                }}
+              >
+                <ChevronRight size={14} />
+              </button>
             </div>
-            <div
-              style={{
-                fontSize: '11px',
-                color: '#64748b',
-                fontWeight: 500,
-                marginTop: 2
-              }}
-            >
-              Platform Control
-            </div>
-          </div>
+          ) : (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <img
+                  src="/logo.png"
+                  alt="My School Care Logo"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    objectFit: 'contain',
+                    flexShrink: 0
+                  }}
+                />
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      color: '#0f172a',
+                      letterSpacing: '-0.01em',
+                      lineHeight: 1.2,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
+                    }}
+                  >
+                    My School Care
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: '#64748b',
+                      fontWeight: 500,
+                      marginTop: 2,
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Platform Control
+                  </div>
+                </div>
+              </div>
+
+              {/* Collapse Button `<` */}
+              <button
+                type="button"
+                onClick={toggleCollapse}
+                title="Collapse sidebar"
+                style={{
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 6,
+                  padding: '5px',
+                  color: '#475569',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  transition: 'all 0.15s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#1d4ed8';
+                  e.currentTarget.style.color = '#ffffff';
+                  e.currentTarget.style.borderColor = '#1d4ed8';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#f8fafc';
+                  e.currentTarget.style.color = '#475569';
+                  e.currentTarget.style.borderColor = '#cbd5e1';
+                }}
+              >
+                <ChevronLeft size={15} />
+              </button>
+            </>
+          )}
         </div>
 
         {/* Navigation Groups */}
-        <nav style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <nav style={{ padding: isCollapsed ? '16px 8px' : '16px 12px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           {menuGroups.map((group, gIdx) => (
             <div key={gIdx}>
               {group.title && (
-                <div
-                  style={{
-                    padding: '0 12px 6px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    color: '#94a3b8',
-                    textTransform: 'none',
-                    letterSpacing: '0.02em'
-                  }}
-                >
-                  {group.title}
-                </div>
+                isCollapsed ? (
+                  <div
+                    style={{
+                      height: 1,
+                      backgroundColor: '#f1f5f9',
+                      margin: '8px 4px'
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      padding: '0 12px 6px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      color: '#94a3b8',
+                      textTransform: 'none',
+                      letterSpacing: '0.02em',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {group.title}
+                  </div>
+                )
               )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeView === item.id || (activeView.startsWith('school_detail') && item.id === 'schools');
@@ -135,12 +253,14 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
                       key={item.id}
                       type="button"
                       onClick={() => setActiveView(item.id)}
+                      title={item.label}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 12,
+                        justifyContent: isCollapsed ? 'center' : 'flex-start',
+                        gap: isCollapsed ? 0 : 12,
                         width: '100%',
-                        padding: '9px 12px',
+                        padding: isCollapsed ? '10px 0' : '9px 12px',
                         borderRadius: 8,
                         border: 'none',
                         cursor: 'pointer',
@@ -164,8 +284,8 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
                         }
                       }}
                     >
-                      <Icon size={16} color={isActive ? '#0f172a' : '#64748b'} />
-                      <span>{item.label}</span>
+                      <Icon size={isCollapsed ? 18 : 16} color={isActive ? '#0f172a' : '#64748b'} />
+                      {!isCollapsed && <span style={{ whiteSpace: 'nowrap' }}>{item.label}</span>}
                     </button>
                   );
                 })}
@@ -178,16 +298,27 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
       {/* User Footer Profile */}
       <div
         style={{
-          padding: '16px 20px',
+          padding: isCollapsed ? '14px 8px' : '16px 16px',
           borderTop: '1px solid #f1f5f9',
           display: 'flex',
+          flexDirection: isCollapsed ? 'column' : 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: isCollapsed ? 'center' : 'space-between',
+          gap: isCollapsed ? 10 : 0,
           backgroundColor: '#fafafa'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            minWidth: 0,
+            justifyContent: isCollapsed ? 'center' : 'flex-start'
+          }}
+        >
           <div
+            title={currentUser?.fullName || 'Ayush Raj'}
             style={{
               width: 32,
               height: 32,
@@ -204,23 +335,25 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
           >
             AR
           </div>
-          <div style={{ minWidth: 0, overflow: 'hidden' }}>
-            <div
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                color: '#0f172a',
-                whiteSpace: 'nowrap',
-                textOverflow: 'ellipsis',
-                overflow: 'hidden'
-              }}
-            >
-              {currentUser?.fullName || 'Ayush Raj'}
+          {!isCollapsed && (
+            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+              <div
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#0f172a',
+                  whiteSpace: 'nowrap',
+                  textOverflow: 'ellipsis',
+                  overflow: 'hidden'
+                }}
+              >
+                {currentUser?.fullName || 'Ayush Raj'}
+              </div>
+              <div style={{ fontSize: '10px', color: '#64748b', whiteSpace: 'nowrap' }}>
+                Super Admin · Internal
+              </div>
             </div>
-            <div style={{ fontSize: '10px', color: '#64748b', whiteSpace: 'nowrap' }}>
-              Super Admin · Internal
-            </div>
-          </div>
+          )}
         </div>
 
         <button
@@ -245,5 +378,7 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
         </button>
       </div>
     </aside>
+  );
+}
   );
 }

@@ -220,20 +220,21 @@ export default function SchoolsDirectoryView({
           backgroundColor: '#ffffff',
           borderRadius: 12,
           border: '1px solid #e2e8f0',
-          overflow: 'hidden'
+          overflow: 'hidden',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)'
         }}
       >
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+        <div style={{ overflowX: 'auto', width: '100%' }}>
+          <table style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>School Name</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Identifier / Slug</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Contact Email</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Plan</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Tenant Status</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600, whiteSpace: 'nowrap' }}>Created</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+                <th style={{ padding: '12px 14px', fontWeight: 600, width: '25%', whiteSpace: 'nowrap' }}>School Name</th>
+                <th style={{ padding: '12px 14px', fontWeight: 600, width: '16%', whiteSpace: 'nowrap' }}>Identifier / Slug</th>
+                <th style={{ padding: '12px 14px', fontWeight: 600, width: '22%', whiteSpace: 'nowrap' }}>Contact Email</th>
+                <th style={{ padding: '12px 14px', fontWeight: 600, width: '11%', whiteSpace: 'nowrap' }}>Plan</th>
+                <th style={{ padding: '12px 14px', fontWeight: 600, width: '12%', whiteSpace: 'nowrap' }}>Tenant Status</th>
+                <th style={{ padding: '12px 14px', fontWeight: 600, width: '10%', whiteSpace: 'nowrap' }}>Created</th>
+                <th style={{ padding: '12px 16px', fontWeight: 600, textAlign: 'right', width: '80px', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -254,38 +255,41 @@ export default function SchoolsDirectoryView({
                       style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}
                       onClick={() => onSelectSchool(org)}
                     >
-                      <td style={{ padding: '14px 18px' }}>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{org.name}</div>
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2 }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}>
+                          {org.name}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2, whiteSpace: 'nowrap' }}>
                           #{org.id} · {appCount > 0 ? `${appCount} apps provisioned` : 'Core apps'}
                         </div>
                       </td>
-                      <td style={{ padding: '14px 18px' }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
                         <span
                           style={{
                             fontFamily: 'monospace',
-                            fontSize: '12px',
+                            fontSize: '11px',
                             backgroundColor: '#f1f5f9',
                             color: '#334155',
                             padding: '3px 8px',
                             borderRadius: 4,
-                            whiteSpace: 'nowrap'
+                            whiteSpace: 'nowrap',
+                            display: 'inline-block'
                           }}
                         >
                           {org.slug}
                         </span>
                       </td>
-                      <td style={{ padding: '14px 18px' }}>
-                        <div style={{ color: '#0f172a', fontWeight: 500, fontSize: '13px' }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                        <div style={{ color: '#0f172a', fontWeight: 500, fontSize: '12px', whiteSpace: 'nowrap' }}>
                           {org.contactEmail || `${org.slug}@myschoolcare.in`}
                         </div>
                       </td>
-                      <td style={{ padding: '14px 18px' }}>
-                        <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '12px' }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '12px', whiteSpace: 'nowrap' }}>
                           {org.planName || 'STANDARD'}
                         </span>
                       </td>
-                      <td style={{ padding: '14px 18px' }}>
+                      <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
                         {isSuspended ? (
                           <span
                             style={{
@@ -298,7 +302,8 @@ export default function SchoolsDirectoryView({
                               borderRadius: 16,
                               padding: '2px 10px',
                               fontSize: '11px',
-                              fontWeight: 600
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap'
                             }}
                           >
                             <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#dc2626' }} />
@@ -316,7 +321,8 @@ export default function SchoolsDirectoryView({
                               borderRadius: 16,
                               padding: '2px 10px',
                               fontSize: '11px',
-                              fontWeight: 600
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap'
                             }}
                           >
                             <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: '#16a34a' }} />
@@ -324,11 +330,11 @@ export default function SchoolsDirectoryView({
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '14px 18px', color: '#64748b', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '12px 14px', color: '#64748b', fontSize: '12px', whiteSpace: 'nowrap' }}>
                         {org.createdAt ? org.createdAt.slice(0, 10) : '2026-11-28'}
                       </td>
-                      <td style={{ padding: '14px 18px', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <td style={{ padding: '12px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
                           <button
                             type="button"
                             onClick={(e) => {
@@ -343,7 +349,8 @@ export default function SchoolsDirectoryView({
                               fontSize: '12px',
                               fontWeight: 600,
                               color: '#334155',
-                              cursor: 'pointer'
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap'
                             }}
                           >
                             Details

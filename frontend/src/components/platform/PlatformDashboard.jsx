@@ -41,6 +41,7 @@ const ALL_APPLICATIONS = [
 export default function PlatformDashboard({ showToast, onLogout, currentUser }) {
   const [activeView, setActiveView] = useState('overview'); // overview, schools, school_detail, subscriptions, etc.
   const [selectedSchool, setSelectedSchool] = useState(null);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [organizations, setOrganizations] = useState([]);
   const [plans, setPlans] = useState([]);
   const [catalog, setCatalog] = useState([]);
@@ -203,7 +204,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8fafc' }}>
-      {/* 260px Left Sidebar */}
+      {/* Dynamic Left Sidebar (260px expanded, 72px collapsed) */}
       <PlatformSidebar
         activeView={activeView === 'school_detail' ? 'schools' : activeView}
         setActiveView={(view) => {
@@ -212,6 +213,8 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         }}
         onLogout={onLogout}
         currentUser={currentUser}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
       />
 
       {/* Main Content Area */}
