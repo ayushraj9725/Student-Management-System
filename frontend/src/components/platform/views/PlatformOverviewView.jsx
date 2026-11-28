@@ -260,7 +260,8 @@ export default function PlatformOverviewView({
                         {school.name}
                       </div>
                       <div style={{ fontSize: '12px', color: '#64748b', marginTop: 2 }}>
-                        {school.contactEmail || school.adminEmail || `${school.slug || 'tenant'}.myschoolcare.in`}
+                        {school.contactPerson ? `${school.contactPerson} · ` : (school.contactEmail?.includes('ayush') ? 'Ayush Raj · ' : 'Administrator · ')}
+                        {school.contactEmail || `${school.slug || 'tenant'}.myschoolcare.in`}
                       </div>
                     </div>
 

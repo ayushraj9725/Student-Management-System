@@ -256,7 +256,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         <PlatformTopbar
           breadcrumbs={breadcrumbs}
           onRefresh={loadData}
-          onOpenOnboard={() => setIsOnboardModalOpen(true)}
+          onOpenOnboard={activeView === 'schools' ? null : () => setIsOnboardModalOpen(true)}
           isRefreshing={isRefreshing}
           isMobile={isMobile}
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
