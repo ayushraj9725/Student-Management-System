@@ -210,3 +210,69 @@ flowchart TD
 3. **Always enforce phone or authenticator 2FA** on operator activations and password resets.
 4. **Isolate Platform Control Plane** behind private subnets, separate hostnames, and IP allowlists.
 5. **Full Audit Logging**: Every entity mutation must resolve `createdBy` and `updatedBy` via `AuditorAware`.
+
+---
+
+## 9. Staged Identity Verification Strategy (Email-First, Zero-Cost Mock Phone OTP, Live Pre-Launch DLT)
+
+To avoid disrupting working code or incurring telecom DLT costs during development:
+
+```mermaid
+flowchart LR
+    DevPhase["Phase 1: Current Development<br/>• Email Invitation & Magic Links<br/>• Mock Phone OTP (Logged to Terminal)<br/>• ₹0 Gateway Cost"] --> PreLaunch["Phase 2: Pre-Launch Staging Verification<br/>• End-to-End Phone Verification Testing<br/>• Indian DLT Registration (+91 Template Approval)<br/>• Plug Fast2SMS / MSG91 API Key"] --> ProdPhase["Phase 3: Production Live<br/>• Dual-Factor: Email + Live SMS / TOTP Authenticator<br/>• Instant Kill-Switch for Revoked Operators"]
+```
+
+### 1. Zero Existing Code Disruption Mandate
+- As per core governance rules, **never mutate or break existing working business logic**.
+- All security and verification additions must follow the Open/Closed Principle (modular extensions via interfaces).
+- Existing email-based invitation and activation flows remain the primary active flow.
+
+### 2. Parallel Phone OTP Implementation Pipeline
+- **Development/Testing Behavior**:
+  - When an operator activation or password reset requires phone verification, the system generates the 6-digit OTP and logs it to the application terminal (`[SMS_MOCK_DISPATCH] Mobile: +91-XXXXX-XXXXX | Code: 489201`).
+  - Developers and QA can test the exact multi-factor workflow without needing a third-party paid SMS balance.
+- **Pre-Launch Verification (Live Switch)**:
+  - Just before going live, an enterprise Indian SMS gateway (Fast2SMS / MSG91) API key and approved DLT Principal Entity ID are injected into `.env`.
+  - The `SmsService` detects the presence of live credentials and automatically transitions from mock logging to real carrier delivery.
+
+---
+
+## 10. Complete Deprecation & Retirement Roadmap for `DataInitializer`
+
+### Current State vs Target Production State
+- **Current State (Dev Seed)**: `DataInitializer.java` runs on every application startup, checking counts and seeding `superadmin`, `delhi-public-school`, and test users.
+- **Target Production State**: `DataInitializer.java` is completely deprecated and removed from production builds.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Env as Cloud Environment (K8s / ECS)
+    participant Boot as EnvironmentBootstrapService
+    participant DB as PostgreSQL 16
+    actor SA as Root Super Admin
+
+    Env->>Boot: Inject PLATFORM_ROOT_ADMIN_EMAIL & PLATFORM_ROOT_ADMIN_PASSWORD
+    Boot->>DB: SELECT COUNT(*) FROM users WHERE role = 'PLATFORM_SUPER_ADMIN'
+    alt Count is 0 (First Boot)
+        Boot->>DB: INSERT root Super Admin (BCrypt Cost 12, require_password_change: true)
+        Boot->>DB: INSERT INTO audit_logs (SYSTEM, ROOT_BOOTSTRAP_PROVISIONED)
+        Boot-->>Env: Root Super Admin provisioned successfully
+    else Count > 0
+        Boot-->>Env: Super Admin already exists. Bootstrap ignored.
+    end
+    SA->>Boot: First Login with Bootstrap Credentials
+    Boot-->>SA: Forced Password Change + MFA Prompt
+    SA->>DB: Set Personal Secure Password
+```
+
+### Transition Steps to Zero-Seed Architecture:
+1. **Step 1: Profile-Gate `DataInitializer`**:
+   - Annotate `DataInitializer` with `@Profile("dev")` so it never runs in staging or production.
+2. **Step 2: Implement `EnvironmentBootstrapService`**:
+   - Runs on startup: if `userRepository.countByRole("PLATFORM_SUPER_ADMIN") == 0`, provisions a single root superadmin using environment variables `PLATFORM_ROOT_ADMIN_EMAIL` and `PLATFORM_ROOT_ADMIN_PASSWORD`.
+3. **Step 3: All Future Operators Added via Platform Users UI**:
+   - Once the root Super Admin logs in, they add internal team members exclusively through the **Platform Users** (`/platform` -> `Platform Users`) invitation interface.
+   - Operators set their own passwords and verify credentials independently.
+4. **Step 4: Final Retirement**:
+   - Once all tenants and initial operators are managed via control plane APIs, `DataInitializer.java` is permanently deleted from the codebase.
+
