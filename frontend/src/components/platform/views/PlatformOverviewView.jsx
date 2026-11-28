@@ -104,7 +104,7 @@ export default function PlatformOverviewView({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
           gap: 16
         }}
       >
@@ -155,7 +155,7 @@ export default function PlatformOverviewView({
       </div>
 
       {/* Middle Grid: Pending Onboarding & Recent Platform Activities */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 20 }}>
         {/* Left Column: Schools Pending Onboarding (Image 2 design: clean compact list, no gray box, no slug tags) */}
         <div
           style={{

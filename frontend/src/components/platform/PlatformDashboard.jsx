@@ -42,11 +42,26 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
   const [activeView, setActiveView] = useState('overview'); // overview, schools, school_detail, subscriptions, etc.
   const [selectedSchool, setSelectedSchool] = useState(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [organizations, setOrganizations] = useState([]);
   const [plans, setPlans] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (mobile) {
+        setIsSidebarCollapsed(false);
+      }
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Onboard Modal State
   const [isOnboardModalOpen, setIsOnboardModalOpen] = useState(false);
@@ -203,8 +218,23 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8fafc' }}>
-      {/* Dynamic Left Sidebar (260px expanded, 72px collapsed) */}
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#f8fafc', position: 'relative' }}>
+      {/* Mobile Backdrop Overlay */}
+      {isMobile && mobileSidebarOpen && (
+        <div
+          onClick={() => setMobileSidebarOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            backdropFilter: 'blur(2px)',
+            zIndex: 40,
+            transition: 'opacity 0.2s ease'
+          }}
+        />
+      )}
+
+      {/* Dynamic Left Sidebar (Responsive drawer on mobile, collapsible sticky rail on desktop) */}
       <PlatformSidebar
         activeView={activeView === 'school_detail' ? 'schools' : activeView}
         setActiveView={(view) => {
@@ -213,22 +243,27 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         }}
         onLogout={onLogout}
         currentUser={currentUser}
-        isCollapsed={isSidebarCollapsed}
+        isCollapsed={isMobile ? false : isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        isMobile={isMobile}
+        mobileOpen={mobileSidebarOpen}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
       />
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%' }}>
         {/* Sticky Topbar */}
         <PlatformTopbar
           breadcrumbs={breadcrumbs}
           onRefresh={loadData}
           onOpenOnboard={() => setIsOnboardModalOpen(true)}
           isRefreshing={isRefreshing}
+          isMobile={isMobile}
+          onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
         />
 
         {/* View Surface */}
-        <main style={{ padding: '24px 28px', flex: 1 }}>
+        <main style={{ padding: isMobile ? '16px 14px' : '24px 28px', flex: 1, minWidth: 0 }}>
           {activeView === 'overview' && (
             <PlatformOverviewView
               organizations={organizations}

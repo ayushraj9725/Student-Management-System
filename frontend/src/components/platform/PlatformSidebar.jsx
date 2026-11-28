@@ -9,7 +9,8 @@ import {
   FileText,
   LogOut,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  X
 } from 'lucide-react';
 
 /**
@@ -17,8 +18,8 @@ import {
  * - Dynamic flexible width: 260px expanded, 72px collapsed with > / < toggle
  * - Crisp 1px right border (#e2e8f0)
  * - Official My School Care branding (/logo.png)
+ * - Full responsive mobile drawer support with backdrop overlay
  * - Grouped menus with Title Case labels, and icons-only in collapsed state
- * - Fully responsive for all devices
  */
 export default function PlatformSidebar({
   activeView,
@@ -26,10 +27,13 @@ export default function PlatformSidebar({
   onLogout,
   currentUser,
   isCollapsed: controlledCollapsed,
-  onToggleCollapse
+  onToggleCollapse,
+  isMobile = false,
+  mobileOpen = false,
+  onCloseMobile
 }) {
   const [internalCollapsed, setInternalCollapsed] = useState(false);
-  const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
+  const isCollapsed = isMobile ? false : (controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed);
   const toggleCollapse = onToggleCollapse || (() => setInternalCollapsed((prev) => !prev));
 
   const menuGroups = [
@@ -59,9 +63,29 @@ export default function PlatformSidebar({
 
   const sidebarWidth = isCollapsed ? '72px' : '260px';
 
-  return (
-    <aside
-      style={{
+  const asideStyle = isMobile
+    ? {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        bottom: 0,
+        width: '260px',
+        minWidth: '260px',
+        maxWidth: '260px',
+        height: '100vh',
+        backgroundColor: '#ffffff',
+        borderRight: '1px solid #e2e8f0',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+        zIndex: 50,
+        transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
+        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+        boxShadow: mobileOpen ? '4px 0 24px rgba(15, 23, 42, 0.2)' : 'none',
+        overflow: 'hidden'
+      }
+    : {
         width: sidebarWidth,
         minWidth: sidebarWidth,
         maxWidth: sidebarWidth,
@@ -75,11 +99,14 @@ export default function PlatformSidebar({
         justifyContent: 'space-between',
         fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
         zIndex: 30,
-        transition: 'width 0.22s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
+        transition:
+          'width 0.22s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
         overflow: 'hidden'
-      }}
-    >
-      {/* Brand Header with Official My School Care Logo & Collapse/Expand Toggle */}
+      };
+
+  return (
+    <aside style={asideStyle}>
+      {/* Brand Header with Official My School Care Logo & Collapse/Expand/Close Toggle */}
       <div>
         <div
           style={{
@@ -93,7 +120,56 @@ export default function PlatformSidebar({
             gap: isCollapsed ? 4 : 8
           }}
         >
-          {isCollapsed ? (
+          {isMobile ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <img
+                  src="/logo.png"
+                  alt="My School Care Logo"
+                  style={{
+                    width: 32,
+                    height: 32,
+                    objectFit: 'contain',
+                    flexShrink: 0
+                  }}
+                />
+                <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      color: '#0f172a',
+                      lineHeight: 1.2,
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    My School Care
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 500, marginTop: 2 }}>
+                    Platform Control
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                title="Close sidebar"
+                style={{
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 6,
+                  padding: '5px',
+                  color: '#475569',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <X size={16} />
+              </button>
+            </>
+          ) : isCollapsed ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <img
                 src="/logo.png"
@@ -252,7 +328,10 @@ export default function PlatformSidebar({
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveView(item.id)}
+                      onClick={() => {
+                        setActiveView(item.id);
+                        if (isMobile && onCloseMobile) onCloseMobile();
+                      }}
                       title={item.label}
                       style={{
                         display: 'flex',
@@ -378,5 +457,7 @@ export default function PlatformSidebar({
         </button>
       </div>
     </aside>
+  );
+}
   );
 }
