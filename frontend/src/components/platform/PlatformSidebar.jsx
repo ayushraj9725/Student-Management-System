@@ -380,5 +380,3 @@ export default function PlatformSidebar({
     </aside>
   );
 }
-  );
-}
