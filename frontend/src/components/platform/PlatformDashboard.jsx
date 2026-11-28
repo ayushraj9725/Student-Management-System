@@ -98,7 +98,18 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         setNewOrg((prev) => ({ ...prev, planId: prev.planId || plansData[0].id }));
       }
     } catch (err) {
-      showToast?.(err.message, 'error');
+      if (
+        err.message?.includes('expired') ||
+        err.message?.includes('sign in') ||
+        err.message?.includes('401') ||
+        err.message?.includes('Unauthorized') ||
+        err.message?.includes('Forbidden')
+      ) {
+        showToast?.('Platform Super Admin session expired. Please sign in again.', 'error');
+        onLogout?.();
+      } else {
+        showToast?.(err.message, 'error');
+      }
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -143,7 +154,18 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
       });
       loadData();
     } catch (err) {
-      showToast?.(err.message, 'error');
+      if (
+        err.message?.includes('expired') ||
+        err.message?.includes('sign in') ||
+        err.message?.includes('401') ||
+        err.message?.includes('Unauthorized') ||
+        err.message?.includes('Forbidden')
+      ) {
+        showToast?.('Platform Super Admin session expired. Please sign in again.', 'error');
+        onLogout?.();
+      } else {
+        showToast?.(err.message, 'error');
+      }
     } finally {
       setIsSubmitting(false);
     }
