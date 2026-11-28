@@ -7,16 +7,14 @@ import {
   HelpCircle,
   Sliders,
   FileText,
-  Shield,
   LogOut
 } from 'lucide-react';
 
 /**
  * Enterprise Platform Control Sidebar.
- * Adheres to strict design principles:
  * - 260px fixed width, crisp 1px right border (#e2e8f0)
- * - Grouped menus with Title Case labels (zero all-caps)
- * - Clean Lucide icons (zero emojis)
+ * - Official My School Care branding (/logo.png)
+ * - Grouped menus with Title Case labels
  * - Active state in subtle navy/sky highlight
  */
 export default function PlatformSidebar({ activeView, setActiveView, onLogout, currentUser }) {
@@ -62,37 +60,47 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
         zIndex: 30
       }}
     >
-      {/* Brand Header */}
+      {/* Brand Header with Official My School Care Logo */}
       <div>
         <div
           style={{
-            padding: '20px 24px',
+            padding: '18px 20px',
             borderBottom: '1px solid #f1f5f9',
             display: 'flex',
             alignItems: 'center',
             gap: 12
           }}
         >
-          <div
+          <img
+            src="/logo.png"
+            alt="My School Care Logo"
             style={{
               width: 36,
               height: 36,
-              borderRadius: 10,
-              backgroundColor: '#0f172a',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 2px 6px rgba(15, 23, 42, 0.2)'
+              objectFit: 'contain',
+              flexShrink: 0
             }}
-          >
-            <Shield size={18} color="#ffffff" />
-          </div>
+          />
           <div>
-            <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a', letterSpacing: '-0.01em' }}>
-              MySchool Care
+            <div
+              style={{
+                fontSize: '15px',
+                fontWeight: 700,
+                color: '#0f172a',
+                letterSpacing: '-0.01em',
+                lineHeight: 1.2
+              }}
+            >
+              My School Care
             </div>
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
+            <div
+              style={{
+                fontSize: '11px',
+                color: '#64748b',
+                fontWeight: 500,
+                marginTop: 2
+              }}
+            >
               Platform Control
             </div>
           </div>
