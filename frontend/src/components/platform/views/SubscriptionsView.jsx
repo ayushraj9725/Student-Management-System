@@ -246,11 +246,11 @@ export default function SubscriptionsView({
                         {currentPlan}
                       </span>
                     </td>
-                    <td style={{ padding: '14px 18px', color: '#475569' }}>
-                      1,420 / --
+                    <td style={{ padding: '14px 18px', color: '#475569', fontSize: '12px' }}>
+                      {currentPlan === 'ENTERPRISE' ? 'Unlimited quota' : currentPlan === 'STANDARD' ? 'Up to 1,000 seats' : 'Up to 100 seats'}
                     </td>
-                    <td style={{ padding: '14px 18px', color: '#64748b', fontSize: '12px' }}>
-                      2027-09-12
+                    <td style={{ padding: '14px 18px', color: '#64748b', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                      {org.createdAt ? new Date(new Date(org.createdAt).setFullYear(new Date(org.createdAt).getFullYear() + 1)).toISOString().slice(0, 10) : 'Active Term'}
                     </td>
                     <td style={{ padding: '14px 18px' }}>
                       {isSuspended ? (

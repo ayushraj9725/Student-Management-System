@@ -47,9 +47,8 @@ export default function SchoolsDirectoryView({
         const query = searchQuery.toLowerCase();
         const matchesName = (org.name || '').toLowerCase().includes(query);
         const matchesSlug = (org.slug || '').toLowerCase().includes(query);
-        const matchesEmail = (org.adminEmail || '').toLowerCase().includes(query);
-        const matchesPrincipal = (org.principalName || '').toLowerCase().includes(query);
-        if (!matchesName && !matchesSlug && !matchesEmail && !matchesPrincipal) return false;
+        const matchesEmail = (org.contactEmail || '').toLowerCase().includes(query);
+        if (!matchesName && !matchesSlug && !matchesEmail) return false;
       }
 
       return true;
@@ -122,7 +121,7 @@ export default function SchoolsDirectoryView({
             <Search size={15} color="#94a3b8" />
             <input
               type="text"
-              placeholder="Search school name, slug, or principal..."
+              placeholder="Search school name, slug, or contact email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
@@ -230,18 +229,17 @@ export default function SchoolsDirectoryView({
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>
                 <th style={{ padding: '12px 18px', fontWeight: 600 }}>School Name</th>
                 <th style={{ padding: '12px 18px', fontWeight: 600 }}>Identifier / Slug</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Principal / Contact</th>
+                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Contact Email</th>
                 <th style={{ padding: '12px 18px', fontWeight: 600 }}>Plan</th>
                 <th style={{ padding: '12px 18px', fontWeight: 600 }}>Tenant Status</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Onboarding</th>
-                <th style={{ padding: '12px 18px', fontWeight: 600 }}>Created</th>
+                <th style={{ padding: '12px 18px', fontWeight: 600, whiteSpace: 'nowrap' }}>Created</th>
                 <th style={{ padding: '12px 18px', fontWeight: 600, textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredOrgs.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ padding: '36px', textAlign: 'center', color: '#94a3b8' }}>
+                  <td colSpan={7} style={{ padding: '36px', textAlign: 'center', color: '#94a3b8' }}>
                     No schools matching your search criteria.
                   </td>
                 </tr>
@@ -249,7 +247,6 @@ export default function SchoolsDirectoryView({
                 filteredOrgs.map((org) => {
                   const isSuspended = org.status === 'SUSPENDED';
                   const appCount = (org.enabledApplications || []).length;
-                  const board = org.affiliationBoard || 'CBSE';
 
                   return (
                     <tr
@@ -260,7 +257,7 @@ export default function SchoolsDirectoryView({
                       <td style={{ padding: '14px 18px' }}>
                         <div style={{ fontWeight: 600, color: '#0f172a' }}>{org.name}</div>
                         <div style={{ fontSize: '11px', color: '#64748b', marginTop: 2 }}>
-                          #{org.id} · {board} · {appCount} apps
+                          #{org.id} · {appCount > 0 ? `${appCount} apps provisioned` : 'Core apps'}
                         </div>
                       </td>
                       <td style={{ padding: '14px 18px' }}>
@@ -271,18 +268,16 @@ export default function SchoolsDirectoryView({
                             backgroundColor: '#f1f5f9',
                             color: '#334155',
                             padding: '3px 8px',
-                            borderRadius: 4
+                            borderRadius: 4,
+                            whiteSpace: 'nowrap'
                           }}
                         >
                           {org.slug}
                         </span>
                       </td>
                       <td style={{ padding: '14px 18px' }}>
-                        <div style={{ color: '#0f172a', fontWeight: 500 }}>
-                          {org.principalName || 'Institutional Contact'}
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>
-                          {org.adminEmail || 'admin@school.local'}
+                        <div style={{ color: '#0f172a', fontWeight: 500, fontSize: '13px' }}>
+                          {org.contactEmail || `${org.slug}@myschoolcare.in`}
                         </div>
                       </td>
                       <td style={{ padding: '14px 18px' }}>
@@ -329,27 +324,8 @@ export default function SchoolsDirectoryView({
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '14px 18px' }}>
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            backgroundColor: '#f0fdf4',
-                            color: '#16a34a',
-                            border: '1px solid #bbf7d0',
-                            borderRadius: 16,
-                            padding: '2px 10px',
-                            fontSize: '11px',
-                            fontWeight: 600
-                          }}
-                        >
-                          <CheckCircle2 size={12} color="#16a34a" />
-                          Onboarded
-                        </span>
-                      </td>
-                      <td style={{ padding: '14px 18px', color: '#64748b', fontSize: '12px' }}>
-                        {org.createdAt ? org.createdAt.slice(0, 10) : '2026-09-12'}
+                      <td style={{ padding: '14px 18px', color: '#64748b', fontSize: '12px', whiteSpace: 'nowrap' }}>
+                        {org.createdAt ? org.createdAt.slice(0, 10) : '2026-11-28'}
                       </td>
                       <td style={{ padding: '14px 18px', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
