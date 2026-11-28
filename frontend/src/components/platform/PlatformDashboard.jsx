@@ -590,14 +590,15 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
                   type="submit"
                   disabled={isSubmitting}
                   style={{
-                    backgroundColor: '#0f172a', // Solid Navy Blue
+                    backgroundColor: '#1d4ed8', // Enterprise Navy Blue
                     color: '#ffffff',
-                    border: 'none',
-                    borderRadius: 6,
+                    border: '1px solid #1d4ed8',
+                    borderRadius: '6px',
                     padding: '8px 20px',
                     fontSize: '13px',
                     fontWeight: 600,
-                    cursor: isSubmitting ? 'wait' : 'pointer'
+                    cursor: isSubmitting ? 'wait' : 'pointer',
+                    boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)'
                   }}
                 >
                   {isSubmitting ? 'Provisioning...' : 'Provision School'}
@@ -712,10 +713,10 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
               type="button"
               onClick={() => setOnboardSuccess(null)}
               style={{
-                backgroundColor: '#0f172a',
+                backgroundColor: '#1d4ed8',
                 color: '#ffffff',
-                border: 'none',
-                borderRadius: 6,
+                border: '1px solid #1d4ed8',
+                borderRadius: '6px',
                 padding: '9px 24px',
                 fontSize: '13px',
                 fontWeight: 600,

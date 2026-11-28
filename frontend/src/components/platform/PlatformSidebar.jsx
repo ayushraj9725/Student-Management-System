@@ -64,11 +64,13 @@ export default function PlatformSidebar({ activeView, setActiveView, onLogout, c
       <div>
         <div
           style={{
-            padding: '18px 20px',
-            borderBottom: '1px solid #f1f5f9',
+            height: '64px',
+            padding: '0 20px',
+            borderBottom: '1px solid #e2e8f0',
             display: 'flex',
             alignItems: 'center',
-            gap: 12
+            gap: 12,
+            boxSizing: 'border-box'
           }}
         >
           <img

@@ -188,7 +188,7 @@ export default function PlatformOverviewView({
                   gap: 4,
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#0f172a',
+                  color: '#1d4ed8',
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer'
@@ -249,7 +249,7 @@ export default function PlatformOverviewView({
                       borderRadius: 6,
                       fontSize: '11px',
                       fontWeight: 600,
-                      color: '#0f172a',
+                      color: '#1d4ed8',
                       cursor: 'pointer'
                     }}
                   >

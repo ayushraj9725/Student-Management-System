@@ -491,14 +491,15 @@ export default function SchoolDetailView({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                backgroundColor: '#0f172a', // Solid Navy Blue
+                backgroundColor: '#1d4ed8', // Enterprise Navy Blue
                 color: '#ffffff',
-                border: 'none',
-                borderRadius: 8,
+                border: '1px solid #1d4ed8',
+                borderRadius: '6px',
                 padding: '9px 20px',
                 fontSize: '13px',
                 fontWeight: 600,
-                cursor: isSaving ? 'wait' : 'pointer'
+                cursor: isSaving ? 'wait' : 'pointer',
+                boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)'
               }}
             >
               <Save size={15} />

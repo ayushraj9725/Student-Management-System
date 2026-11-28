@@ -18,16 +18,17 @@ export default function PlatformTopbar({
   return (
     <header
       style={{
-        height: '60px',
+        height: '64px',
         backgroundColor: '#ffffff',
         borderBottom: '1px solid #e2e8f0',
-        padding: '0 24px',
+        padding: '0 28px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         position: 'sticky',
         top: 0,
-        zIndex: 20
+        zIndex: 20,
+        boxSizing: 'border-box'
       }}
     >
       {/* Left: Home Navigation + Breadcrumbs */}
@@ -140,22 +141,22 @@ export default function PlatformTopbar({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              padding: '6px 14px',
-              backgroundColor: '#0f172a', // Solid Navy Blue
-              border: '1px solid #0f172a',
-              borderRadius: 6,
-              fontSize: '12px',
+              padding: '8px 16px',
+              backgroundColor: '#1d4ed8', // Enterprise Navy Blue
+              border: '1px solid #1d4ed8',
+              borderRadius: '6px', // Subtle crisp 6px radius
+              fontSize: '13px',
               fontWeight: 600,
               color: '#ffffff',
               cursor: 'pointer',
-              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.1)',
+              boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)',
               transition: 'background-color 0.15s ease'
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e293b')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#0f172a')}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e40af')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1d4ed8')}
           >
-            <Plus size={14} />
-            <span>+ Onboard School</span>
+            <Plus size={15} />
+            <span>Onboard School</span>
           </button>
         )}
       </div>

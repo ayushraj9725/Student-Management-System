@@ -88,19 +88,20 @@ export default function SubscriptionsView({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 8,
-            backgroundColor: '#0f172a', // Navy Blue
+            gap: 6,
+            backgroundColor: '#1d4ed8', // Enterprise Navy Blue
             color: '#ffffff',
-            border: 'none',
-            borderRadius: 8,
-            padding: '9px 18px',
+            border: '1px solid #1d4ed8',
+            borderRadius: '6px',
+            padding: '8px 16px',
             fontSize: '13px',
             fontWeight: 600,
-            cursor: 'pointer'
+            cursor: 'pointer',
+            boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)'
           }}
         >
           <Plus size={15} />
-          <span>+ Onboard School</span>
+          <span>Onboard School</span>
         </button>
       </div>
 
