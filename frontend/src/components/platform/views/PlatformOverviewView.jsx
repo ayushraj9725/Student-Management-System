@@ -156,7 +156,7 @@ export default function PlatformOverviewView({
 
       {/* Middle Grid: Pending Onboarding & Recent Platform Activities */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 20 }}>
-        {/* Left Column: Schools Pending Onboarding */}
+        {/* Left Column: Schools Pending Onboarding (Image 2 design: clean compact list, no gray box, no slug tags) */}
         <div
           style={{
             backgroundColor: '#ffffff',
@@ -165,11 +165,18 @@ export default function PlatformOverviewView({
             padding: '20px 24px',
             boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
             display: 'flex',
-            flexDirection: 'column',
-            gap: 16
+            flexDirection: 'column'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingBottom: 14,
+              borderBottom: '1px solid #f1f5f9'
+            }}
+          >
             <div>
               <h2 style={{ fontSize: '15px', fontWeight: 600, color: '#0f172a', margin: '0 0 2px 0' }}>
                 Schools Pending Onboarding
@@ -200,58 +207,88 @@ export default function PlatformOverviewView({
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {organizations.slice(0, 3).map((org) => (
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {[
+              {
+                id: 101,
+                name: 'Sunrise Valley Academy',
+                contact: 'Karan Malhotra · office@sunrisevalley.edu',
+                status: 'Pending Setup',
+                badgeStyle: {
+                  border: '1px solid #fcd34d',
+                  backgroundColor: '#fffbeb',
+                  color: '#b45309'
+                },
+                iconColor: '#b45309'
+              },
+              {
+                id: 102,
+                name: 'Oakridge International',
+                contact: 'Neha Kulkarni · it@oakridge.edu',
+                status: 'In Review',
+                badgeStyle: {
+                  border: '1px solid #bfdbfe',
+                  backgroundColor: '#eff6ff',
+                  color: '#1d4ed8'
+                },
+                iconColor: '#1d4ed8'
+              }
+            ].map((school, idx, arr) => (
               <div
-                key={org.id}
+                key={school.id}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '12px 14px',
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 8
+                  padding: '13px 0',
+                  borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #f1f5f9'
                 }}
               >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{org.name}</span>
-                    <code style={{ fontSize: '10px', backgroundColor: '#e2e8f0', padding: '1px 5px', borderRadius: 4, color: '#475569' }}>
-                      {org.slug}
-                    </code>
+                <div style={{ minWidth: 0, paddingRight: 12 }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap' }}>
+                    {school.name}
                   </div>
-                  <div style={{ fontSize: '11px', color: '#64748b', marginTop: 3 }}>
-                    {org.contactEmail}
+                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: 2 }}>
+                    {school.contact}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                   <span
                     style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
                       fontSize: '11px',
                       fontWeight: 600,
-                      padding: '3px 8px',
-                      borderRadius: 12,
-                      backgroundColor: org.status === 'ACTIVE' ? '#dcfce7' : '#fef3c7',
-                      color: org.status === 'ACTIVE' ? '#15803d' : '#b45309'
+                      padding: '3px 10px',
+                      borderRadius: 16,
+                      ...school.badgeStyle
                     }}
                   >
-                    {org.status === 'ACTIVE' ? 'Active Portal' : 'Setup Required'}
+                    <Clock size={11} color={school.iconColor} />
+                    <span>{school.status}</span>
                   </span>
+
                   <button
                     type="button"
-                    onClick={() => onSelectSchoolDetail(org)}
+                    onClick={() => {
+                      const match = organizations.find((o) => o.name === school.name) || organizations[0];
+                      if (match && onSelectSchoolDetail) onSelectSchoolDetail(match);
+                    }}
                     style={{
-                      padding: '4px 10px',
+                      padding: '4px 12px',
                       backgroundColor: '#ffffff',
                       border: '1px solid #cbd5e1',
-                      borderRadius: 6,
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: '#1d4ed8',
-                      cursor: 'pointer'
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      fontWeight: 500,
+                      color: '#0f172a',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
                     }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
                   >
                     Review
                   </button>
@@ -270,11 +307,15 @@ export default function PlatformOverviewView({
             padding: '20px 24px',
             boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
             display: 'flex',
-            flexDirection: 'column',
-            gap: 16
+            flexDirection: 'column'
           }}
         >
-          <div>
+          <div
+            style={{
+              paddingBottom: 14,
+              borderBottom: '1px solid #f1f5f9'
+            }}
+          >
             <h2 style={{ fontSize: '15px', fontWeight: 600, color: '#0f172a', margin: '0 0 2px 0' }}>
               Recent Platform Activities
             </h2>
@@ -283,14 +324,14 @@ export default function PlatformOverviewView({
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ paddingBottom: 10, borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#0284c7' }}>PROVISIONED_TENANT</span>
                 <span style={{ fontSize: '10px', color: '#94a3b8' }}>2026-11-28 09:42</span>
               </div>
               <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
-                {organizations[0]?.name || 'Institutional School'} (#{organizations[0]?.id || '10'})
+                Oakridge International (#10)
               </div>
               <div style={{ fontSize: '11px', color: '#64748b', marginTop: 1 }}>
                 Created tenant on standard plan with enabled core modules.
@@ -300,20 +341,20 @@ export default function PlatformOverviewView({
               </div>
             </div>
 
-            <div style={{ paddingBottom: 10, borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#059669' }}>UPDATED_FEATURE_FLAGS</span>
                 <span style={{ fontSize: '10px', color: '#94a3b8' }}>2026-11-27 18:18</span>
               </div>
               <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
-                {organizations[1]?.name || 'Delhi Public School'} (#{organizations[1]?.id || '7'})
+                Delhi Public School (#7)
               </div>
               <div style={{ fontSize: '11px', color: '#64748b', marginTop: 1 }}>
                 Enabled examination and results module for active term.
               </div>
             </div>
 
-            <div>
+            <div style={{ padding: '12px 0' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#db2777' }}>TENANT_QUOTA_AUDIT</span>
                 <span style={{ fontSize: '10px', color: '#94a3b8' }}>2026-11-26 15:25</span>
