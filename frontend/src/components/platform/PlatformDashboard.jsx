@@ -22,6 +22,7 @@ import PlatformOverviewView from './views/PlatformOverviewView';
 import SchoolsDirectoryView from './views/SchoolsDirectoryView';
 import SchoolDetailView from './views/SchoolDetailView';
 import SubscriptionsView from './views/SubscriptionsView';
+import PlatformUsersView from './views/PlatformUsersView';
 import PlaceholderView from './views/PlaceholderView';
 import SmoothDropdown from '../common/SmoothDropdown';
 
@@ -283,6 +284,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
           isRefreshing={isRefreshing}
           isMobile={isMobile}
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
+          currentUser={currentUser}
         />
 
         {/* View Surface */}
@@ -327,11 +329,9 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
           )}
 
           {activeView === 'platform_users' && (
-            <PlaceholderView
-              viewId="platform_users"
-              title="Platform Users"
-              description="Manage internal My School Care operations staff, authorization scopes, and Super Admin delegations."
-              icon={Users}
+            <PlatformUsersView
+              showToast={showToast}
+              currentUser={currentUser}
             />
           )}
 

@@ -84,16 +84,19 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Invalid username or password.");
         }
 
-        // Scope Enforcement Guard: If request arrived at PLATFORM gateway, reject non-superadmins upfront
+        // Scope Enforcement Guard: If request arrived at PLATFORM gateway, ensure user has an authorized platform operator role
         if ("PLATFORM".equalsIgnoreCase(request.getAuthScope())) {
-            boolean isSuper = Boolean.TRUE.equals(user.getIsSuperAdmin())
+            boolean isPlatformRole = Boolean.TRUE.equals(user.getIsSuperAdmin())
                     || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole())
+                    || "ONBOARDING_SPECIALIST".equalsIgnoreCase(user.getRole())
+                    || "SUPPORT_ENGINEER".equalsIgnoreCase(user.getRole())
+                    || "BILLING_OPERATIONS".equalsIgnoreCase(user.getRole())
                     || "superadmin".equalsIgnoreCase(user.getUsername());
-            if (!isSuper) {
+            if (!isPlatformRole) {
                 log.warn("SECURITY REJECTION: User '{}' with role '{}' attempted authentication via PLATFORM gateway",
                         user.getUsername(), user.getRole());
                 throw new com.student.management.exception.ForbiddenException(
-                        "Access Denied: This gateway is strictly reserved for Platform Super Administrators. Please sign in at your institutional portal.");
+                        "Access Denied: This gateway is strictly reserved for Platform Operators. Please sign in at your institutional portal.");
             }
         }
 

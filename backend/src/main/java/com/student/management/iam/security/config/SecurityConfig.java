@@ -77,6 +77,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/platform/plans").permitAll()
                         .requestMatchers("/api/v1/platform/organizations/slug/**").permitAll()
+                        .requestMatchers("/api/v1/platform/operators/accept-invite").permitAll()
                         
                         // Swagger & OpenApi
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

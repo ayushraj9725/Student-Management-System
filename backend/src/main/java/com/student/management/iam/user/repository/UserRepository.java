@@ -23,6 +23,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT u FROM User u WHERE LOWER(u.username) = LOWER(:username) OR LOWER(u.email) = LOWER(:email)")
     Optional<User> findByUsernameOrEmail(@Param("username") String username, @Param("email") String email);
 
+    @Query("SELECT u FROM User u WHERE u.role IN :roles OR u.isSuperAdmin = true")
+    java.util.List<User> findPlatformUsers(@Param("roles") java.util.Collection<String> roles);
+
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);

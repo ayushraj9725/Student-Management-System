@@ -16,7 +16,8 @@ export default function PlatformTopbar({
   onOpenOnboard,
   isRefreshing,
   isMobile = false,
-  onToggleMobileSidebar
+  onToggleMobileSidebar,
+  currentUser
 }) {
   return (
     <header
@@ -136,7 +137,12 @@ export default function PlatformTopbar({
             }}
           >
             <Shield size={12} color="#0284c7" />
-            <span>Platform Super Admin</span>
+            <span>
+              {currentUser?.role === 'ONBOARDING_SPECIALIST' ? 'Onboarding Specialist' :
+               currentUser?.role === 'SUPPORT_ENGINEER' ? 'Support Engineer' :
+               currentUser?.role === 'BILLING_OPERATIONS' ? 'Billing Operations' :
+               'Platform Super Admin'}
+            </span>
           </div>
         )}
 

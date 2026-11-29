@@ -19,6 +19,6 @@ public class SchoolGroupResponse {
     private String description;
     private ZonedDateTime createdAt;
     private ZonedDateTime updatedAt;
-    private UUID createdBy;
-    private UUID updatedBy;
+    private String createdBy;
+    private String updatedBy;
 }

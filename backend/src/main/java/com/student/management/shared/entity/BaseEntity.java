@@ -1,6 +1,7 @@
 package com.student.management.shared.entity;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -9,9 +10,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.ZonedDateTime;
-import java.util.UUID;
 
 /**
  * Enterprise base entity encapsulating standard auditing fields and lifecycle callbacks using ZonedDateTime.
@@ -22,6 +25,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@EntityListeners(AuditingEntityListener.class)
 public abstract class BaseEntity {
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -30,11 +34,13 @@ public abstract class BaseEntity {
     @Column(name = "updated_at")
     private ZonedDateTime updatedAt;
 
-    @Column(name = "created_by", updatable = false)
-    private UUID createdBy;
+    @CreatedBy
+    @Column(name = "created_by", updatable = false, length = 100)
+    private String createdBy;
 
-    @Column(name = "updated_by")
-    private UUID updatedBy;
+    @LastModifiedBy
+    @Column(name = "updated_by", length = 100)
+    private String updatedBy;
 
     @PrePersist
     protected void onCreate() {

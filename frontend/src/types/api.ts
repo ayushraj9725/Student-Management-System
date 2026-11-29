@@ -58,6 +58,38 @@ export interface TenantAnalyticsResponse {
   status: OrganizationStatus;
   totalStudents: number;
   maxStudentsQuota: number;
+  totalStaff: number;
+  maxStaffQuota: number;
+  storageUsedBytes: number;
+  storageMaxBytes: number;
+  lastActive: string;
+}
+
+export type PlatformRole = 
+  | 'PLATFORM_SUPER_ADMIN' 
+  | 'ONBOARDING_SPECIALIST' 
+  | 'SUPPORT_ENGINEER' 
+  | 'BILLING_OPERATIONS';
+
+export interface OperatorResponse {
+  id: number;
+  fullName: string;
+  email: string;
+  role: PlatformRole | string;
+  status: 'ACTIVE' | 'INVITED' | string;
+  lastActive?: string;
+  createdAt?: string;
+  createdBy?: string;
+  isPendingInvite: boolean;
+  activationLink?: string;
+}
+
+export interface InviteOperatorRequest {
+  fullName: string;
+  email: string;
+  role: PlatformRole | string;
+  phoneNumber?: string;
+}
   totalStaffMembers: number;
   maxStaffQuota: number;
 }

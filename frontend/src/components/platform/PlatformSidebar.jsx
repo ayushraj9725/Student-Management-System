@@ -412,7 +412,12 @@ export default function PlatformSidebar({
               flexShrink: 0
             }}
           >
-            AR
+            {(currentUser?.fullName || 'Ayush Raj')
+              .split(' ')
+              .map((n) => n[0])
+              .join('')
+              .toUpperCase()
+              .slice(0, 2) || 'AR'}
           </div>
           {!isCollapsed && (
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
@@ -429,7 +434,10 @@ export default function PlatformSidebar({
                 {currentUser?.fullName || 'Ayush Raj'}
               </div>
               <div style={{ fontSize: '10px', color: '#64748b', whiteSpace: 'nowrap' }}>
-                Super Admin · Internal
+                {currentUser?.role === 'ONBOARDING_SPECIALIST' ? 'Onboarding Specialist' :
+                 currentUser?.role === 'SUPPORT_ENGINEER' ? 'Support Engineer' :
+                 currentUser?.role === 'BILLING_OPERATIONS' ? 'Billing Operations' :
+                 'Super Admin'} · Internal
               </div>
             </div>
           )}
