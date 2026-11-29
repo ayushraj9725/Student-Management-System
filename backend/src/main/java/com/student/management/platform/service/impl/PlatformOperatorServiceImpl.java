@@ -34,9 +34,6 @@ public class PlatformOperatorServiceImpl implements PlatformOperatorService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.frontend.url:http://localhost:4000}")
-    private String frontendUrl;
-
     private static final Set<String> VALID_PLATFORM_ROLES = Set.of(
             "PLATFORM_SUPER_ADMIN",
             "ONBOARDING_SPECIALIST",
@@ -83,11 +80,9 @@ public class PlatformOperatorServiceImpl implements PlatformOperatorService {
 
         PlatformOperatorInvitation saved = invitationRepository.save(invitation);
 
-        String activationLink = frontendUrl + "/accept-invite?token=" + rawToken;
-
         // Structured security audit logs & phone verification simulation
-        log.info("[SECURITY AUDIT] Platform Operator invitation issued by '{}' to '{}' <{}> with role '{}'. Activation link: {}",
-                inviterUsername, saved.getFullName(), saved.getEmail(), saved.getRole(), activationLink);
+        log.info("[SECURITY AUDIT] Platform Operator invitation issued by '{}' to '{}' <{}> with role '{}'. Activation token: {}",
+                inviterUsername, saved.getFullName(), saved.getEmail(), saved.getRole(), rawToken);
 
         if (saved.getPhoneNumber() != null && !saved.getPhoneNumber().isBlank()) {
             String simulatedOtp = rawToken.substring(0, 6).toUpperCase();
@@ -105,7 +100,7 @@ public class PlatformOperatorServiceImpl implements PlatformOperatorService {
                 .createdAt(saved.getCreatedAt() != null ? saved.getCreatedAt().toInstant() : Instant.now())
                 .createdBy(saved.getCreatedBy())
                 .isPendingInvite(true)
-                .activationLink(activationLink)
+                .invitationToken(rawToken)
                 .build();
     }
 

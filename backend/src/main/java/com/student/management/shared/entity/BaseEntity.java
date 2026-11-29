@@ -35,12 +35,12 @@ public abstract class BaseEntity {
     private ZonedDateTime updatedAt;
 
     @CreatedBy
-    @Column(name = "created_by", updatable = false, length = 100)
-    private String createdBy;
+    @Column(name = "created_by", updatable = false)
+    private Long createdBy;
 
     @LastModifiedBy
-    @Column(name = "updated_by", length = 100)
-    private String updatedBy;
+    @Column(name = "updated_by")
+    private Long updatedBy;
 
     @PrePersist
     protected void onCreate() {

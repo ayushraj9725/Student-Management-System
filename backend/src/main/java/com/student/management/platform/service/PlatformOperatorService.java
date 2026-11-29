@@ -18,3 +18,4 @@ public interface PlatformOperatorService {
 
     void acceptInvitation(AcceptOperatorInviteRequest request);
 }
+ 

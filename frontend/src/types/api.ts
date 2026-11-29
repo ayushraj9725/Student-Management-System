@@ -79,9 +79,9 @@ export interface OperatorResponse {
   status: 'ACTIVE' | 'INVITED' | string;
   lastActive?: string;
   createdAt?: string;
-  createdBy?: string;
+  createdBy?: number;
   isPendingInvite: boolean;
-  activationLink?: string;
+  invitationToken?: string;
 }
 
 export interface InviteOperatorRequest {

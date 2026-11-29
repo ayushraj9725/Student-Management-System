@@ -83,27 +83,29 @@ export default function SubscriptionsView({
             Manage SaaS subscription tiers, seat limits, default entitled modules, and tenant billing assignments.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onOpenOnboard}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            backgroundColor: '#1d4ed8', // Enterprise Navy Blue
-            color: '#ffffff',
-            border: '1px solid #1d4ed8',
-            borderRadius: '6px',
-            padding: '8px 16px',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)'
-          }}
-        >
-          <Plus size={15} />
-          <span>Onboard School</span>
-        </button>
+        {onOpenOnboard && (
+          <button
+            type="button"
+            onClick={onOpenOnboard}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: '#1d4ed8', // Enterprise Navy Blue
+              color: '#ffffff',
+              border: '1px solid #1d4ed8',
+              borderRadius: '6px',
+              padding: '8px 16px',
+              fontSize: '13px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)'
+            }}
+          >
+            <Plus size={15} />
+            <span>Onboard School</span>
+          </button>
+        )}
       </div>
 
       {/* Plan Tier Cards */}

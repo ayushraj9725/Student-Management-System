@@ -22,6 +22,6 @@ public class RoleResponse {
     private List<PermissionResponse> permissions;
     private ZonedDateTime createdAt;
     private ZonedDateTime updatedAt;
-    private String createdBy;
-    private String updatedBy;
+    private Long createdBy;
+    private Long updatedBy;
 }

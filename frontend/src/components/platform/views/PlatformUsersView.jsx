@@ -47,6 +47,14 @@ export default function PlatformUsersView({ showToast, currentUser }) {
     phoneNumber: ''
   });
 
+  const userRole = (currentUser?.role || '').toUpperCase();
+  const isSuperAdmin = Boolean(
+    currentUser?.isSuperAdmin ||
+    userRole === 'PLATFORM_SUPER_ADMIN' ||
+    userRole === 'ROLE_PLATFORM_SUPER_ADMIN' ||
+    currentUser?.username === 'superadmin'
+  );
+
   const loadOperators = useCallback(async () => {
     setLoading(true);
     try {
@@ -86,8 +94,8 @@ export default function PlatformUsersView({ showToast, currentUser }) {
         showToast(`Invitation successfully sent to ${response.email}`, 'success');
       }
 
-      if (response.activationLink) {
-        setRecentInviteLink(response.activationLink);
+      if (response.invitationToken && typeof window !== 'undefined') {
+        setRecentInviteLink(`${window.location.origin}/setup-password?token=${response.invitationToken}`);
       }
 
       setFormData({
@@ -156,33 +164,35 @@ export default function PlatformUsersView({ showToast, currentUser }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setIsInviteOpen((prev) => !prev);
-            setRecentInviteLink(null);
-          }}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            backgroundColor: '#1d4ed8',
-            color: '#ffffff',
-            padding: '8px 16px',
-            borderRadius: 6,
-            fontWeight: 600,
-            fontSize: '13px',
-            border: 'none',
-            cursor: 'pointer',
-            boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-            transition: 'background-color 0.15s ease'
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e40af')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1d4ed8')}
-        >
-          <Plus size={16} />
-          <span>Invite Platform Operator</span>
-        </button>
+        {isSuperAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsInviteOpen((prev) => !prev);
+              setRecentInviteLink(null);
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              backgroundColor: '#1d4ed8',
+              color: '#ffffff',
+              padding: '8px 16px',
+              borderRadius: 6,
+              fontWeight: 600,
+              fontSize: '13px',
+              border: 'none',
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+              transition: 'background-color 0.15s ease'
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e40af')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1d4ed8')}
+          >
+            <Plus size={16} />
+            <span>Invite Platform Operator</span>
+          </button>
+        )}
       </div>
 
       {/* Generated Activation Link Banner */}
@@ -513,13 +523,15 @@ export default function PlatformUsersView({ showToast, currentUser }) {
 
                       {/* Actions */}
                       <td style={{ padding: '14px 20px', textAlign: 'right' }}>
-                        {isInvited ? (
+                        {!isSuperAdmin ? (
+                          <span style={{ color: '#cbd5e1' }}>—</span>
+                        ) : isInvited ? (
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                            {op.activationLink && (
+                            {op.invitationToken && (
                               <button
                                 type="button"
                                 title="Copy Invitation Link"
-                                onClick={() => handleCopyLink(op.activationLink)}
+                                onClick={() => handleCopyLink(`${window.location.origin}/setup-password?token=${op.invitationToken}`)}
                                 style={{
                                   background: 'none',
                                   border: 'none',

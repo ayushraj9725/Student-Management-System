@@ -1,5 +1,6 @@
 package com.student.management.shared.audit;
 
+import com.student.management.iam.user.entity.User;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -8,19 +9,25 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * Spring Data JPA AuditorAware implementation capturing the authenticated user principal
- * across both IAM and Platform operations.
- * Defaults to "SYSTEM" for background, migration, and bootstrap operations.
+ * AuditorAware implementation extracting the immutable primary key (User ID) of the
+ * currently authenticated user from Spring Security context.
  */
 @Component("springSecurityAuditorAware")
-public class SpringSecurityAuditorAware implements AuditorAware<String> {
+public class SpringSecurityAuditorAware implements AuditorAware<Long> {
 
     @Override
-    public Optional<String> getCurrentAuditor() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equalsIgnoreCase(auth.getName())) {
-            return Optional.of("SYSTEM");
+    public Optional<Long> getCurrentAuditor() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            return Optional.empty();
         }
-        return Optional.of(auth.getName());
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof User user) {
+            return Optional.ofNullable(user.getId());
+        }
+
+        return Optional.empty();
     }
 }

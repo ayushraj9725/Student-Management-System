@@ -20,7 +20,7 @@ public class OperatorResponse {
     private String status;
     private String lastActive;
     private Instant createdAt;
-    private String createdBy;
+    private Long createdBy;
     private boolean isPendingInvite;
-    private String activationLink;
+    private String invitationToken;
 }

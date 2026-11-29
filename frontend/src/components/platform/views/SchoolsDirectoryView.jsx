@@ -134,30 +134,32 @@ export default function SchoolsDirectoryView({
             Manage provisioned school tenants, onboarding progress, subscription plans, and portal access.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onOpenOnboard}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            backgroundColor: '#1d4ed8', // Enterprise Navy Blue
-            color: '#ffffff',
-            border: '1px solid #1d4ed8',
-            borderRadius: '6px',
-            padding: '8px 16px',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)',
-            transition: 'background-color 0.15s ease'
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e40af')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1d4ed8')}
-        >
-          <Plus size={15} />
-          <span>Onboard School</span>
-        </button>
+        {onOpenOnboard && (
+          <button
+            type="button"
+            onClick={onOpenOnboard}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: '#1d4ed8', // Enterprise Navy Blue
+              color: '#ffffff',
+              border: '1px solid #1d4ed8',
+              borderRadius: '6px',
+              padding: '8px 16px',
+              fontSize: '13px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)',
+              transition: 'background-color 0.15s ease'
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e40af')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1d4ed8')}
+          >
+            <Plus size={15} />
+            <span>Onboard School</span>
+          </button>
+        )}
       </div>
 
       {/* Filter and Search Controls Bar */}

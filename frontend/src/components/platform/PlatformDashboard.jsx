@@ -52,6 +52,17 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Role Capability Matrix
+  const userRole = (currentUser?.role || '').toUpperCase();
+  const isSuperAdmin = Boolean(
+    currentUser?.isSuperAdmin ||
+    userRole === 'PLATFORM_SUPER_ADMIN' ||
+    userRole === 'ROLE_PLATFORM_SUPER_ADMIN' ||
+    currentUser?.username === 'superadmin'
+  );
+  const canOnboardSchools = isSuperAdmin || userRole === 'ONBOARDING_SPECIALIST' || userRole === 'ROLE_ONBOARDING_SPECIALIST';
+  const canManageBilling = isSuperAdmin || userRole === 'BILLING_OPERATIONS' || userRole === 'ROLE_BILLING_OPERATIONS';
+
   useEffect(() => {
     const checkMobile = () => {
       const mobile = window.innerWidth < 768;
@@ -280,7 +291,11 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         <PlatformTopbar
           breadcrumbs={breadcrumbs}
           onRefresh={loadData}
-          onOpenOnboard={activeView === 'schools' || activeView === 'subscriptions' ? null : () => setIsOnboardModalOpen(true)}
+          onOpenOnboard={
+            !canOnboardSchools || activeView === 'schools' || activeView === 'subscriptions'
+              ? null
+              : () => setIsOnboardModalOpen(true)
+          }
           isRefreshing={isRefreshing}
           isMobile={isMobile}
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
@@ -296,7 +311,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
               onNavigateToSchools={() => setActiveView('schools')}
               onNavigateToSubscriptions={() => setActiveView('subscriptions')}
               onSelectSchoolDetail={handleSelectSchool}
-              onOpenOnboard={() => setIsOnboardModalOpen(true)}
+              onOpenOnboard={canOnboardSchools ? () => setIsOnboardModalOpen(true) : null}
             />
           )}
 
@@ -305,7 +320,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
               organizations={organizations}
               plans={plans}
               onSelectSchool={handleSelectSchool}
-              onOpenOnboard={() => setIsOnboardModalOpen(true)}
+              onOpenOnboard={canOnboardSchools ? () => setIsOnboardModalOpen(true) : null}
             />
           )}
 
@@ -313,8 +328,8 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
             <SchoolDetailView
               school={selectedSchool}
               onBack={() => setActiveView('schools')}
-              onUpdateStatus={handleToggleStatus}
-              onSaveApplications={handleSaveApplications}
+              onUpdateStatus={canOnboardSchools ? handleToggleStatus : null}
+              onSaveApplications={canOnboardSchools ? handleSaveApplications : null}
               catalog={catalog}
             />
           )}
@@ -323,7 +338,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
             <SubscriptionsView
               organizations={organizations}
               plans={plans}
-              onOpenOnboard={() => setIsOnboardModalOpen(true)}
+              onOpenOnboard={canOnboardSchools ? () => setIsOnboardModalOpen(true) : null}
               onSelectSchool={handleSelectSchool}
             />
           )}

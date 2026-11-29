@@ -25,6 +25,6 @@ public class OrganizationResponse {
     private java.util.Set<String> enabledApplications;
     private ZonedDateTime createdAt;
     private ZonedDateTime updatedAt;
-    private String createdBy;
-    private String updatedBy;
+    private Long createdBy;
+    private Long updatedBy;
 }
