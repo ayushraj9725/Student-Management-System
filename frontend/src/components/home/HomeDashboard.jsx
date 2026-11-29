@@ -8,7 +8,6 @@ import HomeFooter from './HomeFooter';
 import AuthPage from '../AuthPage';
 import { authService } from '../../services/authService';
 import { platformService } from '../../services/platformService';
-import { applicationService } from '../../services/applicationService';
 import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug, clearTenantContext } from '../../services/apiClient';
 import {
   Building2,
@@ -19,18 +18,13 @@ import {
   CreditCard,
   MessageSquare,
   Sliders,
-  X,
-  Check
+  X
 } from 'lucide-react';
 
 export default function HomeDashboard() {
   const [user, setUser] = useState(null);
   const [isHydrated, setIsHydrated] = useState(false);
-  const [organizations, setOrganizations] = useState([]);
   const [activeOrg, setActiveOrg] = useState(null);
-  const [currentRole, setCurrentRole] = useState('Principal');
-  const [entitlements, setEntitlements] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
   const [notificationMsg, setNotificationMsg] = useState(null);
   const [isSidebarModalOpen, setIsSidebarModalOpen] = useState(false);
 
@@ -44,22 +38,33 @@ export default function HomeDashboard() {
     { id: 'notices', name: 'Notices & Communication', enabled: true }
   ]);
 
-  const loadData = async () => {
+  const loadData = async (currentUser) => {
     try {
+      // 1. Resolve tenant dynamically for the specific school
+      const userTenantSlug = currentUser?.organizationSlug || getActiveTenantSlug();
+      if (userTenantSlug) {
+        try {
+          const org = await platformService.getOrganizationBySlug(userTenantSlug);
+          if (org) {
+            setActiveOrg(org);
+            setActiveTenantId(org.id);
+            setActiveTenantSlug(org.slug);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      // 2. Fallback to platform registered organizations
       const orgs = await platformService.getAllOrganizations();
       if (Array.isArray(orgs) && orgs.length > 0) {
-        setOrganizations(orgs);
-        // Find Greenwood High (matching user reference screenshot) or active tenant
-        const targetOrg = orgs.find((o) => o.slug === 'greenwood') ||
-                          orgs.find((o) => o.slug === getActiveTenantSlug()) ||
-                          orgs[0];
+        const targetOrg = orgs.find((o) => o.slug === 'greenwood') || orgs[0];
         setActiveOrg(targetOrg);
         setActiveTenantId(targetOrg.id);
         setActiveTenantSlug(targetOrg.slug);
       }
     } catch (err) {
-      console.debug('Failed to fetch platform organizations:', err?.message);
-      // Fallback default organization matching Image 1
+      console.debug('Failed to fetch platform organization context:', err?.message);
+      // Fallback matching template reference
       const defaultOrg = {
         id: 8,
         name: 'Greenwood High',
@@ -69,7 +74,6 @@ export default function HomeDashboard() {
         status: 'ACTIVE'
       };
       setActiveOrg(defaultOrg);
-      setOrganizations([defaultOrg]);
     }
   };
 
@@ -79,21 +83,9 @@ export default function HomeDashboard() {
     setIsHydrated(true);
 
     if (currentUser) {
-      loadData();
+      loadData(currentUser);
     }
   }, []);
-
-  const handleSelectOrg = (org) => {
-    setActiveOrg(org);
-    setActiveTenantId(org.id);
-    setActiveTenantSlug(org.slug);
-    showToast(`Switched active workspace to ${org.name}`);
-  };
-
-  const handleSelectRole = (role) => {
-    setCurrentRole(role);
-    showToast(`Role view scoped to ${role}`);
-  };
 
   const handleLogout = async () => {
     await authService.logout();
@@ -127,7 +119,7 @@ export default function HomeDashboard() {
       <AuthPage
         onLoginSuccess={(auth) => {
           setUser(auth);
-          loadData();
+          loadData(auth);
         }}
       />
     );
@@ -139,12 +131,17 @@ export default function HomeDashboard() {
     user?.username === 'superadmin'
   );
 
-  const activeTenantSlug = activeOrg?.slug || 'greenwood';
-  const orgName = activeOrg?.name || 'Greenwood High';
+  const activeTenantSlug = activeOrg?.slug || user?.organizationSlug || 'greenwood';
+  const orgName = activeOrg?.name || user?.organizationName || 'Greenwood High';
   const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
   const userFull = user?.fullName || 'Sunita Deshmukh';
+  const roleDisplay = user?.role === 'PLATFORM_SUPER_ADMIN'
+    ? 'Principal'
+    : user?.role === 'SCHOOL_ADMIN'
+    ? 'Principal'
+    : user?.role || 'Principal';
 
-  // Master 6 Core Applications matching Image 1 Reference
+  // Master 6 Core Applications with exact text and styling from Reference Images
   const applications = [
     {
       id: 'app-iam',
@@ -152,7 +149,7 @@ export default function HomeDashboard() {
       title: 'Identity & Access (IAM)',
       description: 'Manage institutional roles, permissions, staff directories and departmental access visibility.',
       icon: Users,
-      iconColor: '#16a34a', // Crisp Emerald
+      iconColor: '#16a34a', // Emerald green
       iconBg: '#dcfce7',
       route: `/${activeTenantSlug}/admin`,
       category: 'Governance'
@@ -174,7 +171,7 @@ export default function HomeDashboard() {
       title: 'Attendance Management',
       description: 'Daily student roll call by section, staff attendance logs, and monthly compliance reports.',
       icon: Calendar,
-      iconColor: '#9333ea', // Vibrant Fuchsia/Purple
+      iconColor: '#9333ea', // Fuchsia / Purple
       iconBg: '#fae8ff',
       route: `/${activeTenantSlug}/admin`,
       category: 'Operations'
@@ -237,20 +234,17 @@ export default function HomeDashboard() {
         </div>
       )}
 
-      {/* Top Header matching Reference Image 1 */}
+      {/* Top Header matching Reference: School-Scoped Navbar without competitor dropdown */}
       <HomeHeader
         user={user}
         onLogout={handleLogout}
         onShowToast={showToast}
-        organizations={organizations}
         activeOrg={activeOrg}
-        onSelectOrg={handleSelectOrg}
-        currentRole={currentRole}
-        onSelectRole={handleSelectRole}
+        currentRole={roleDisplay}
         isSuperAdmin={isSuperAdmin}
       />
 
-      {/* Main Container */}
+      {/* Main Content Area */}
       <main
         style={{
           width: '100%',
@@ -277,7 +271,7 @@ export default function HomeDashboard() {
           }}
         >
           <div>
-            {/* Top Metadata Line in Purple/Indigo */}
+            {/* Top Metadata Line in Purple/Indigo matching Reference */}
             <div
               style={{
                 fontSize: '12px',
@@ -287,7 +281,7 @@ export default function HomeDashboard() {
                 letterSpacing: '0.01em'
               }}
             >
-              2026–2027 · {affiliation} · Signed in as {userFull} ({currentRole})
+              2026–2027 · {affiliation} · Signed in as {userFull} ({roleDisplay})
             </div>
 
             {/* Main Greeting Heading */}
@@ -366,7 +360,7 @@ export default function HomeDashboard() {
 
         {/* Quick Actions Row matching Reference Image 1 */}
         <QuickActions
-          role={currentRole}
+          role={roleDisplay}
           activeTenantSlug={activeTenantSlug}
           onShowToast={showToast}
           onOpenSidebarCustomizer={() => setIsSidebarModalOpen(true)}
@@ -374,7 +368,7 @@ export default function HomeDashboard() {
 
         {/* Your Applications Section matching Reference Image 1 */}
         <section style={{ marginBottom: '48px' }}>
-          {/* Header Row */}
+          {/* Header Row with Exact Reference Text */}
           <div
             style={{
               display: 'flex',
@@ -394,9 +388,9 @@ export default function HomeDashboard() {
               </p>
             </div>
 
-            {/* Counter matching Reference */}
+            {/* Counter */}
             <div style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, alignSelf: 'center' }}>
-              {applications.length} of {applications.length} applications accessible
+              6 of 6 applications accessible
             </div>
           </div>
 
@@ -415,7 +409,7 @@ export default function HomeDashboard() {
         </section>
       </main>
 
-      {/* Footer matching User Instructions */}
+      {/* Footer */}
       <HomeFooter />
 
       {/* Interactive Customize Sidebar Modal */}
