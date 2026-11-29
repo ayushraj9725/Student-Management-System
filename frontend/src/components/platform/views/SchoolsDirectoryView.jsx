@@ -5,7 +5,8 @@ import {
   Ban,
   Clock,
   Plus,
-  MoreHorizontal
+  MoreHorizontal,
+  X
 } from 'lucide-react';
 import SmoothDropdown from '../../common/SmoothDropdown';
 
@@ -173,53 +174,85 @@ export default function SchoolsDirectoryView({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 12
+          gap: 14
         }}
       >
-        {/* Left: Search & Status Pills */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', flex: 1 }}>
+        {/* Left: Enhanced Search Bar with ample width so placeholder is fully visible */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            backgroundColor: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: 6,
+            padding: '7px 14px',
+            width: '360px',
+            maxWidth: '100%',
+            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+            transition: 'border-color 0.15s ease'
+          }}
+        >
+          <Search size={15} color="#94a3b8" style={{ flexShrink: 0 }} />
+          <input
+            type="text"
+            placeholder="Search school name, slug, or email..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              outline: 'none',
+              fontSize: '13px',
+              color: '#0f172a',
+              width: '100%'
+            }}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              title="Clear search"
+              style={{
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer',
+                padding: 0,
+                color: '#94a3b8',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Right: Status Filter Pills (Medium weight, not bold) + Smooth Dropdowns */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {/* Status Pills shifted to the right */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
-              padding: '6px 12px',
-              minWidth: 240
+              gap: 2,
+              backgroundColor: '#f8fafc',
+              padding: '3px 4px',
+              borderRadius: 8,
+              border: '1px solid #e2e8f0'
             }}
           >
-            <Search size={14} color="#94a3b8" />
-            <input
-              type="text"
-              placeholder="Search school name, slug, or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                border: 'none',
-                background: 'transparent',
-                outline: 'none',
-                fontSize: '13px',
-                color: '#0f172a',
-                width: '100%'
-              }}
-            />
-          </div>
-
-          {/* Status Pills */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
               style={{
                 backgroundColor: statusFilter === 'ALL' ? '#0f172a' : 'transparent',
-                color: statusFilter === 'ALL' ? '#ffffff' : '#475569',
+                color: statusFilter === 'ALL' ? '#ffffff' : '#64748b',
                 border: 'none',
                 borderRadius: '6px',
                 padding: '5px 12px',
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
@@ -231,12 +264,12 @@ export default function SchoolsDirectoryView({
               onClick={() => setStatusFilter('ACTIVE')}
               style={{
                 backgroundColor: statusFilter === 'ACTIVE' ? '#0f172a' : 'transparent',
-                color: statusFilter === 'ACTIVE' ? '#ffffff' : '#475569',
+                color: statusFilter === 'ACTIVE' ? '#ffffff' : '#64748b',
                 border: 'none',
                 borderRadius: '6px',
                 padding: '5px 12px',
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
@@ -248,12 +281,12 @@ export default function SchoolsDirectoryView({
               onClick={() => setStatusFilter('SUSPENDED')}
               style={{
                 backgroundColor: statusFilter === 'SUSPENDED' ? '#0f172a' : 'transparent',
-                color: statusFilter === 'SUSPENDED' ? '#ffffff' : '#475569',
+                color: statusFilter === 'SUSPENDED' ? '#ffffff' : '#64748b',
                 border: 'none',
                 borderRadius: '6px',
                 padding: '5px 12px',
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
@@ -261,10 +294,10 @@ export default function SchoolsDirectoryView({
               Suspended {counts.suspended}
             </button>
           </div>
-        </div>
 
-        {/* Right: Smooth Dropdowns */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ width: '1px', height: '22px', backgroundColor: '#e2e8f0', margin: '0 2px' }} />
+
+          {/* Smooth Dropdowns */}
           <SmoothDropdown
             value={planFilter}
             options={[
@@ -272,7 +305,7 @@ export default function SchoolsDirectoryView({
               ...plans.map((p) => ({ value: p.name, label: p.name }))
             ]}
             onChange={(val) => setPlanFilter(val)}
-            minWidth={110}
+            minWidth={115}
           />
 
           <SmoothDropdown
