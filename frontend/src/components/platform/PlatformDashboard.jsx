@@ -221,6 +221,9 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
     if (selectedSchool && selectedSchool.id === orgId) {
       setSelectedSchool((prev) => ({ ...prev, enabledApplications: enabledApps }));
     }
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('tenant_updated', Date.now().toString());
+    }
   };
 
   const handleSelectSchool = (school) => {

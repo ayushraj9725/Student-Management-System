@@ -7,7 +7,8 @@ import {
   LogOut,
   ChevronDown,
   User,
-  X
+  X,
+  Building2
 } from 'lucide-react';
 
 export default function HomeHeader({
@@ -93,8 +94,34 @@ export default function HomeHeader({
           </span>
         </Link>
 
-        {/* Right: School-Scoped Controls (Only Role, Notification Bell, and User Profile) */}
+        {/* Right: School-Scoped Controls (Active Tenant, Role, Notification Bell, and User Profile) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* Active School / Tenant Identity Badge */}
+          {activeOrg && (
+            <div
+              style={{
+                padding: '6px 14px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#0f172a',
+                borderRadius: '8px',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                userSelect: 'none'
+              }}
+              title={`Active School Workspace: ${activeOrg.name || activeOrg.slug}`}
+            >
+              <Building2 size={15} color="#4f46e5" />
+              <span>
+                {activeOrg.name || activeOrg.slug}
+                {activeOrg.planName ? ` (${activeOrg.planName})` : ''}
+              </span>
+            </div>
+          )}
+
           {/* Role Pill Display matching Reference: Role: Principal */}
           <div
             style={{

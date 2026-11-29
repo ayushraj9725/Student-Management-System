@@ -306,7 +306,23 @@ export default function SchoolDetailView({
                 tenant_{school.id}_{school.slug}
               </span>
               <span style={{ color: '#cbd5e1' }}>·</span>
-              <span style={{ color: '#64748b' }}>{school.slug}.myschoolcare.local</span>
+              <a
+                href={typeof window !== 'undefined' && window.location.port === '4001' ? `http://${window.location.hostname}:4000/?tenant=${school.slug}` : `/?tenant=${school.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                title={`Open ${school.name} workspace`}
+                style={{
+                  color: '#4f46e5',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontWeight: 500
+                }}
+              >
+                <span>{school.slug}.myschoolcare.local</span>
+                <ExternalLink size={12} />
+              </a>
               <span style={{ color: '#cbd5e1' }}>·</span>
               <span style={{ color: '#64748b' }}>{school.affiliationBoard || 'CBSE'}</span>
             </div>

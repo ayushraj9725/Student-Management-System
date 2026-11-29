@@ -10,7 +10,8 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  X
+  X,
+  ArrowLeftRight
 } from 'lucide-react';
 
 /**
@@ -289,6 +290,46 @@ export default function PlatformSidebar({
               </button>
             </>
           )}
+        </div>
+
+        {/* Quick Link: Preview School Workspace matching Reference Image */}
+        <div style={{ padding: isCollapsed ? '12px 8px 4px' : '12px 12px 4px' }}>
+          <a
+            href={typeof window !== 'undefined' && window.location.port === '4001' ? `http://${window.location.hostname}:4000/` : '/'}
+            target="_blank"
+            rel="noreferrer"
+            title="Preview School Workspace"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              gap: 8,
+              width: '100%',
+              padding: isCollapsed ? '9px 0' : '8px 12px',
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: 8,
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#334155',
+              textDecoration: 'none',
+              boxSizing: 'border-box',
+              transition: 'all 0.15s ease'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = '#f1f5f9';
+              e.currentTarget.style.borderColor = '#cbd5e1';
+              e.currentTarget.style.color = '#0f172a';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = '#f8fafc';
+              e.currentTarget.style.borderColor = '#e2e8f0';
+              e.currentTarget.style.color = '#334155';
+            }}
+          >
+            {!isCollapsed && <span>Preview School Workspace</span>}
+            <ArrowLeftRight size={13} color="#64748b" />
+          </a>
         </div>
 
         {/* Navigation Groups */}

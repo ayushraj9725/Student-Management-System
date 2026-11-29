@@ -18,7 +18,12 @@ import {
   CreditCard,
   MessageSquare,
   Sliders,
-  X
+  X,
+  UserPlus,
+  BookOpen,
+  Book,
+  BarChart3,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function HomeDashboard() {
@@ -40,8 +45,15 @@ export default function HomeDashboard() {
 
   const loadData = async (currentUser) => {
     try {
-      // 1. Resolve tenant dynamically for the specific school
-      const userTenantSlug = currentUser?.organizationSlug || getActiveTenantSlug();
+      // 1. Resolve requested tenant slug from URL search params (?tenant=xyz-school or ?slug=xyz-school)
+      let requestedSlug = null;
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        requestedSlug = urlParams.get('tenant') || urlParams.get('slug');
+      }
+
+      // 2. Resolve tenant dynamically for the specific school
+      const userTenantSlug = requestedSlug || currentUser?.organizationSlug || getActiveTenantSlug();
       if (userTenantSlug) {
         try {
           const org = await platformService.getOrganizationBySlug(userTenantSlug);
@@ -54,10 +66,10 @@ export default function HomeDashboard() {
         } catch (_) {}
       }
 
-      // 2. Fallback to platform registered organizations
+      // 3. Fallback to platform registered organizations
       const orgs = await platformService.getAllOrganizations();
       if (Array.isArray(orgs) && orgs.length > 0) {
-        const targetOrg = orgs.find((o) => o.slug === 'greenwood') || orgs[0];
+        const targetOrg = (userTenantSlug && orgs.find((o) => o.slug === userTenantSlug)) || orgs.find((o) => o.slug === 'greenwood') || orgs[0];
         setActiveOrg(targetOrg);
         setActiveTenantId(targetOrg.id);
         setActiveTenantSlug(targetOrg.slug);
@@ -85,6 +97,26 @@ export default function HomeDashboard() {
     if (currentUser) {
       loadData(currentUser);
     }
+
+    // Auto-refresh when tab gains focus or tenant feature flags updated in another tab/window
+    const handleFocus = () => {
+      const u = authService.getCurrentUser();
+      if (u) loadData(u);
+    };
+
+    const handleStorage = (e) => {
+      if (e.key === 'tenant_updated' || e.key === 'active_tenant_slug') {
+        const u = authService.getCurrentUser();
+        if (u) loadData(u);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -141,14 +173,14 @@ export default function HomeDashboard() {
     ? 'Principal'
     : user?.role || 'Principal';
 
-  // Master 6 Core Applications with exact text and styling from Reference Images
-  const applications = [
+  // Master Platform Application Catalog (11 modular business capabilities)
+  const MASTER_APPLICATIONS = [
     {
       id: 'app-iam',
       code: 'IAM_GOVERNANCE',
       title: 'Identity & Access (IAM)',
       description: 'Manage institutional roles, permissions, staff directories and departmental access visibility.',
-      icon: Users,
+      icon: ShieldCheck,
       iconColor: '#16a34a', // Emerald green
       iconBg: '#dcfce7',
       route: `/${activeTenantSlug}/admin`,
@@ -166,6 +198,39 @@ export default function HomeDashboard() {
       category: 'Academics'
     },
     {
+      id: 'app-admissions',
+      code: 'ADMISSIONS',
+      title: 'Admissions & Registration',
+      description: 'Online registration, prospect tracking, application approvals, and document validation flows.',
+      icon: UserPlus,
+      iconColor: '#0284c7', // Sky Blue
+      iconBg: '#e0f2fe',
+      route: '/students?tab=admissions',
+      category: 'Academics'
+    },
+    {
+      id: 'app-staff',
+      code: 'STAFF_MANAGEMENT',
+      title: 'Staff Management',
+      description: 'Faculty and employee directory, departmental assignments, and institutional credentials.',
+      icon: Users,
+      iconColor: '#059669', // Emerald
+      iconBg: '#d1fae5',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Governance'
+    },
+    {
+      id: 'app-academics',
+      code: 'ACADEMIC_MANAGEMENT',
+      title: 'Academic Management',
+      description: 'Classrooms, course structures, section allocations, subject syllabi, and teacher timetables.',
+      icon: BookOpen,
+      iconColor: '#2563eb', // Royal Blue
+      iconBg: '#dbeafe',
+      route: '/students?tab=academics',
+      category: 'Academics'
+    },
+    {
       id: 'app-attendance',
       code: 'ATTENDANCE',
       title: 'Attendance Management',
@@ -175,17 +240,6 @@ export default function HomeDashboard() {
       iconBg: '#fae8ff',
       route: `/${activeTenantSlug}/admin`,
       category: 'Operations'
-    },
-    {
-      id: 'app-examination',
-      code: 'EXAMINATIONS',
-      title: 'Examinations & Results',
-      description: 'Term examination scheduling, grade entry books, marks moderation and digital report cards.',
-      icon: Award,
-      iconColor: '#ea580c', // Orange
-      iconBg: '#ffedd5',
-      route: '/students',
-      category: 'Academics'
     },
     {
       id: 'app-finance',
@@ -199,6 +253,28 @@ export default function HomeDashboard() {
       category: 'Finance'
     },
     {
+      id: 'app-examination',
+      code: 'EXAMINATIONS',
+      title: 'Examinations & Results',
+      description: 'Term examination scheduling, grade entry books, marks moderation and digital report cards.',
+      icon: Award,
+      iconColor: '#ea580c', // Orange
+      iconBg: '#ffedd5',
+      route: '/students?tab=examinations',
+      category: 'Academics'
+    },
+    {
+      id: 'app-library',
+      code: 'LIBRARY',
+      title: 'Library Management',
+      description: 'Book inventory catalog, ISBN scanning, member issuance tracking, and late return penalties.',
+      icon: Book,
+      iconColor: '#d97706', // Amber
+      iconBg: '#fef3c7',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Operations'
+    },
+    {
       id: 'app-communication',
       code: 'COMMUNICATION',
       title: 'Notices & Communication',
@@ -208,8 +284,42 @@ export default function HomeDashboard() {
       iconBg: '#e0e7ff',
       route: `/${activeTenantSlug}/admin`,
       category: 'Operations'
+    },
+    {
+      id: 'app-reports',
+      code: 'REPORTS_ANALYTICS',
+      title: 'Reports & Analytics',
+      description: 'Audited executive analytics across attendance trends, fee realizations, and academic scores.',
+      icon: BarChart3,
+      iconColor: '#db2777', // Rose Pink
+      iconBg: '#fce7f3',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Governance'
     }
   ];
+
+  // Dynamically resolve tenant-entitled applications from active organization context
+  const rawEnabled = activeOrg?.enabledApplications;
+  const enabledCodes = new Set(
+    Array.isArray(rawEnabled)
+      ? rawEnabled
+      : rawEnabled instanceof Set
+      ? Array.from(rawEnabled)
+      : []
+  );
+
+  const visibleApplications = MASTER_APPLICATIONS.filter((app) => {
+    // If tenant has specific enabled applications configured, filter strictly
+    if (enabledCodes.size > 0) {
+      if (enabledCodes.has(app.code)) return true;
+      if (app.code === 'IAM_GOVERNANCE' && (enabledCodes.has('STAFF_MANAGEMENT') || enabledCodes.has('IAM_GOVERNANCE'))) {
+        return true;
+      }
+      return false;
+    }
+    // Default fallback: show all catalog modules
+    return true;
+  });
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#ffffff', color: '#0f172a', display: 'flex', flexDirection: 'column', width: '100%', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
@@ -388,9 +498,9 @@ export default function HomeDashboard() {
               </p>
             </div>
 
-            {/* Counter */}
+            {/* Dynamic Application Counter */}
             <div style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, alignSelf: 'center' }}>
-              6 of 6 applications accessible
+              {visibleApplications.length} of {MASTER_APPLICATIONS.length} applications accessible
             </div>
           </div>
 
@@ -402,7 +512,7 @@ export default function HomeDashboard() {
               gap: '18px'
             }}
           >
-            {applications.map((app) => (
+            {visibleApplications.map((app) => (
               <ApplicationCard key={app.id} application={app} />
             ))}
           </div>
