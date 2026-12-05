@@ -26,19 +26,21 @@ public interface RbacService {
 
     SchoolGroupResponse createGroup(Long orgId, CreateGroupRequest request);
 
-    void assignRolesToGroup(Long groupId, List<Long> roleIds);
+    void assignRolesToGroup(Long orgId, Long groupId, List<Long> roleIds);
 
-    void assignGroupsToMember(Long membershipId, List<Long> groupIds);
+    void assignGroupsToMember(Long orgId, Long membershipId, List<Long> groupIds);
 
-    void assignRolesToMember(Long membershipId, List<Long> roleIds);
+    void assignRolesToMember(Long orgId, Long membershipId, List<Long> roleIds);
 
     MemberPermissionSummaryResponse getMemberPermissionSummary(Long membershipId);
 
+    MemberPermissionSummaryResponse getMemberPermissionSummary(Long orgId, Long membershipId);
+
     List<MemberPermissionSummaryResponse> getMembershipsByStatus(Long orgId, com.student.management.iam.enums.MembershipStatus status);
 
-    MemberPermissionSummaryResponse approveStaffMembership(Long membershipId, Long approvedByUserId, List<Long> roleIds, List<Long> groupIds);
+    MemberPermissionSummaryResponse approveStaffMembership(Long orgId, Long membershipId, Long approvedByUserId, List<Long> roleIds, List<Long> groupIds);
 
-    MemberPermissionSummaryResponse rejectStaffMembership(Long membershipId);
+    MemberPermissionSummaryResponse rejectStaffMembership(Long orgId, Long membershipId);
 
     MemberPermissionSummaryResponse provisionStaffUser(Long orgId, CreateStaffUserRequest request);
 
