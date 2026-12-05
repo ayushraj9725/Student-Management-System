@@ -1,6 +1,7 @@
 package com.student.management.platform.service;
 
 import com.student.management.platform.dto.request.CreateOrganizationRequest;
+import com.student.management.platform.dto.request.UpdateOrganizationApplicationsRequest;
 import com.student.management.platform.dto.request.UpdateOrganizationStatusRequest;
 import com.student.management.platform.dto.response.OrganizationResponse;
 import com.student.management.platform.dto.response.SubscriptionPlanResponse;
@@ -25,7 +26,7 @@ public interface PlatformService {
 
     TenantAnalyticsResponse getTenantAnalytics(Long orgId);
 
-    OrganizationResponse updateOrganizationApplications(Long id, com.student.management.platform.dto.request.UpdateOrganizationApplicationsRequest request);
+    OrganizationResponse updateOrganizationApplications(Long id, UpdateOrganizationApplicationsRequest request);
 
     List<com.student.management.platform.dto.response.ApplicationModuleCatalogDto> getApplicationCatalog();
 

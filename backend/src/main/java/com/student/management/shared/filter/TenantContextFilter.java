@@ -43,6 +43,23 @@ public class TenantContextFilter extends OncePerRequestFilter {
     private final MembershipRepository membershipRepository;
     private final JwtTokenProvider jwtTokenProvider;
 
+    private record CachedOrg(Organization org, long expiresAtMs) {}
+    private final java.util.concurrent.ConcurrentHashMap<Long, CachedOrg> orgCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long ORG_CACHE_TTL_MS = 30_000L;
+
+    private Organization getOrganizationCached(Long orgId) {
+        long now = System.currentTimeMillis();
+        CachedOrg cached = orgCache.get(orgId);
+        if (cached != null && cached.expiresAtMs() > now) {
+            return cached.org();
+        }
+        Organization org = organizationRepository.findById(orgId).orElse(null);
+        if (org != null) {
+            orgCache.put(orgId, new CachedOrg(org, now + ORG_CACHE_TTL_MS));
+        }
+        return org;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -75,7 +92,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
                 if (!isSuperAdmin && orgIdObj != null) {
                     Long jwtOrgId = ((Number) orgIdObj).longValue();
-                    org = organizationRepository.findById(jwtOrgId).orElse(null);
+                    org = getOrganizationCached(jwtOrgId);
                     if (org != null) {
                         log.debug("Enforced cryptographically verified JWT tenant ID {} for user '{}'",
                                 jwtOrgId, claims.getSubject());

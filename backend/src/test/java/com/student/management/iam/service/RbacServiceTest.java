@@ -101,7 +101,7 @@ class RbacServiceTest {
                 .build();
         when(membershipRepository.save(any(Membership.class))).thenReturn(savedMembership);
         when(membershipRepository.findById(501L)).thenReturn(Optional.of(savedMembership));
-        when(userRepository.findById(101L)).thenReturn(Optional.of(savedUser));
+        when(userRepository.findAllById(anyCollection())).thenReturn(List.of(savedUser));
 
         MemberPermissionSummaryResponse response = rbacService.provisionStaffUser(testOrgId, request);
 
@@ -146,7 +146,7 @@ class RbacServiceTest {
                 .build();
         when(membershipRepository.save(any(Membership.class))).thenReturn(savedMembership);
         when(membershipRepository.findById(502L)).thenReturn(Optional.of(savedMembership));
-        when(userRepository.findById(102L)).thenReturn(Optional.of(savedUser));
+        when(userRepository.findAllById(anyCollection())).thenReturn(List.of(savedUser));
 
         MemberPermissionSummaryResponse response = rbacService.provisionStaffUser(testOrgId, request);
 
@@ -204,7 +204,7 @@ class RbacServiceTest {
         when(membershipRepository.findByIdAndOrganizationId(memberId, testOrgId))
                 .thenReturn(Optional.of(existingMembership));
         when(membershipRepository.findById(memberId)).thenReturn(Optional.of(existingMembership));
-        when(userRepository.findById(105L)).thenReturn(Optional.of(user));
+        when(userRepository.findAllById(anyCollection())).thenReturn(List.of(user));
 
         UpdateMembershipStatusRequest request = new UpdateMembershipStatusRequest(MembershipStatus.SUSPENDED);
         MemberPermissionSummaryResponse result = rbacService.updateMembershipStatus(testOrgId, memberId, request);
@@ -212,6 +212,35 @@ class RbacServiceTest {
         assertNotNull(result);
         assertEquals(MembershipStatus.SUSPENDED, existingMembership.getStatus());
         verify(membershipRepository, times(1)).save(existingMembership);
+    }
+
+    @Test
+    @DisplayName("Cross-tenant isolation: assignRolesToGroup rejects custom role from another organization")
+    void testAssignRolesToGroup_RejectsForeignCustomRole() {
+        Long groupId = 20L;
+        Long foreignRoleId = 99L;
+        SchoolGroup group = SchoolGroup.builder().id(groupId).organizationId(testOrgId).name("Science").build();
+        Role foreignRole = Role.builder().id(foreignRoleId).organizationId(999L).name("FOREIGN_ROLE").build();
+
+        when(schoolGroupRepository.findByIdAndOrganizationId(groupId, testOrgId)).thenReturn(Optional.of(group));
+        when(roleRepository.findById(foreignRoleId)).thenReturn(Optional.of(foreignRole));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                rbacService.assignRolesToGroup(testOrgId, groupId, List.of(foreignRoleId))
+        );
+        verify(groupRoleMappingRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Anti-enumeration: approveStaffMembership rejects foreign organization membership")
+    void testApproveStaffMembership_RejectsForeignOrg() {
+        Long foreignMembershipId = 777L;
+        when(membershipRepository.findByIdAndOrganizationId(foreignMembershipId, testOrgId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () ->
+                rbacService.approveStaffMembership(testOrgId, foreignMembershipId, 10L, null, null)
+        );
     }
 }
 

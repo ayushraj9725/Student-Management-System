@@ -9,7 +9,12 @@ import lombok.experimental.SuperBuilder;
  * Role entity representing capability groupings (system templates or school custom roles).
  */
 @Entity
-@Table(name = "roles")
+@Table(
+    name = "roles",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_org_role_name", columnNames = {"organization_id", "name"})
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor

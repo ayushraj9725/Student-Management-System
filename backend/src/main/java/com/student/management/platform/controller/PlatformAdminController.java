@@ -3,6 +3,7 @@ package com.student.management.platform.controller;
 import com.student.management.platform.dto.request.CreateOrganizationRequest;
 import com.student.management.platform.dto.request.UpdateOrganizationStatusRequest;
 import com.student.management.platform.dto.response.OrganizationResponse;
+import com.student.management.platform.dto.response.PublicOrganizationResponse;
 import com.student.management.platform.dto.response.SubscriptionPlanResponse;
 import com.student.management.platform.dto.response.TenantAnalyticsResponse;
 import com.student.management.platform.service.PlatformService;
@@ -42,9 +43,17 @@ public class PlatformAdminController {
     }
 
     @GetMapping("/organizations/slug/{slug}")
-    public ResponseEntity<OrganizationResponse> getOrganizationBySlug(@PathVariable String slug) {
+    public ResponseEntity<PublicOrganizationResponse> getOrganizationBySlug(@PathVariable String slug) {
         log.debug("REST request to get organization by slug: {}", slug);
-        return ResponseEntity.ok(platformService.getOrganizationBySlug(slug));
+        OrganizationResponse org = platformService.getOrganizationBySlug(slug);
+        return ResponseEntity.ok(PublicOrganizationResponse.builder()
+                .id(org.getId())
+                .name(org.getName())
+                .slug(org.getSlug())
+                .planName(org.getPlanName())
+                .status(org.getStatus())
+                .enabledApplications(org.getEnabledApplications())
+                .build());
     }
 
     @PostMapping("/organizations")
