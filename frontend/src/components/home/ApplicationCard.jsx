@@ -6,87 +6,119 @@ import { ArrowRight } from 'lucide-react';
 
 export default function ApplicationCard({ application }) {
   const Icon = application.icon;
-  const isOperable = application.isAvailable && application.route;
+  const isOperable = Boolean(application.route);
 
   return (
     <div
       style={{
         backgroundColor: '#ffffff',
         border: '1px solid #e2e8f0',
-        borderRadius: '10px',
+        borderRadius: '12px',
         padding: '24px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        minHeight: '170px',
-        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.04)',
-        transition: 'all 0.18s ease-in-out',
+        minHeight: '210px',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.02)',
+        transition: 'all 0.18s ease-in-out'
       }}
       className="application-card-hover"
     >
       <div>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
+        {/* Top Row: Icon Container on Left & Category on Right matching Reference */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
           <div
             style={{
-              width: '40px',
-              height: '40px',
+              width: '42px',
+              height: '42px',
               borderRadius: '10px',
-              backgroundColor: `${application.iconColor}12`,
+              backgroundColor: application.iconBg || `${application.iconColor}15`,
               color: application.iconColor,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0
             }}
           >
-            <Icon size={22} strokeWidth={2.2} />
+            <Icon size={20} strokeWidth={2.2} />
           </div>
 
-          {application.comingSoon && (
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 600,
-                color: '#64748b',
-                backgroundColor: '#f1f5f9',
-                padding: '3px 10px',
-                borderRadius: '9999px',
-              }}
-            >
-              Coming soon
-            </span>
-          )}
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: 500,
+              color: '#64748b',
+              letterSpacing: '0.01em'
+            }}
+          >
+            {application.category}
+          </span>
         </div>
 
-        <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
+        {/* Title */}
+        <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a', marginBottom: '8px', lineHeight: 1.3 }}>
           {application.title}
         </h3>
-        <p style={{ fontSize: '0.84rem', color: '#64748b', lineHeight: 1.5 }}>
+
+        {/* Description */}
+        <p style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.5, margin: 0 }}>
           {application.description}
         </p>
       </div>
 
-      <div style={{ marginTop: '20px' }}>
+      {/* Bottom Button matching Reference: Full-width soft purple pill with ArrowRight */}
+      <div style={{ marginTop: '22px' }}>
         {isOperable ? (
           <Link
             href={application.route}
             style={{
-              fontSize: '0.88rem',
-              fontWeight: 600,
-              color: '#2563eb',
-              textDecoration: 'none',
-              display: 'inline-flex',
+              display: 'flex',
               alignItems: 'center',
-              gap: '6px',
-              transition: 'gap 0.15s ease',
+              justifyContent: 'space-between',
+              width: '100%',
+              backgroundColor: '#f5f3ff',
+              border: '1px solid #e0e7ff',
+              borderRadius: '8px',
+              padding: '9px 16px',
+              fontSize: '13px',
+              fontWeight: 600,
+              color: '#4f46e5',
+              textDecoration: 'none',
+              boxSizing: 'border-box',
+              transition: 'all 0.15s ease'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = '#ede9fe';
+              e.currentTarget.style.borderColor = '#c7d2fe';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = '#f5f3ff';
+              e.currentTarget.style.borderColor = '#e0e7ff';
             }}
           >
             <span>Open application</span>
             <ArrowRight size={15} />
           </Link>
         ) : (
-          <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontStyle: 'italic' }}>
-            In development
-          </span>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              width: '100%',
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '8px',
+              padding: '9px 16px',
+              fontSize: '13px',
+              fontWeight: 500,
+              color: '#94a3b8',
+              boxSizing: 'border-box'
+            }}
+          >
+            <span>Preview module</span>
+            <ArrowRight size={15} color="#cbd5e1" />
+          </div>
         )}
       </div>
     </div>

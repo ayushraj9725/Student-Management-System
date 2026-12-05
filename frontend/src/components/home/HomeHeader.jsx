@@ -1,18 +1,49 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Bell, HelpCircle, LogOut, Eye, ChevronDown, User, ShieldCheck } from 'lucide-react';
+import {
+  Bell,
+  LogOut,
+  ChevronDown,
+  User,
+  X,
+  Building2
+} from 'lucide-react';
 
-export default function HomeHeader({ user, onLogout, onShowToast }) {
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+export default function HomeHeader({
+  user,
+  onLogout,
+  onShowToast,
+  activeOrg,
+  currentRole = 'Principal',
+  isSuperAdmin = false
+}) {
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const notificationRef = useRef(null);
+  const userMenuRef = useRef(null);
 
-  const displayName = user?.fullName || user?.username || 'Ayush';
-  const roleLabel = user?.role === 'PLATFORM_SUPER_ADMIN'
+  // Close notifications on outside click
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+        setIsNotificationsOpen(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setIsUserMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
+  const roleDisplay = user?.role === 'PLATFORM_SUPER_ADMIN'
     ? 'Super Admin'
     : user?.role === 'SCHOOL_ADMIN'
-    ? 'School Admin'
-    : user?.role || 'Staff';
+    ? 'Principal'
+    : currentRole || 'Principal';
 
   return (
     <header
@@ -21,21 +52,11 @@ export default function HomeHeader({ user, onLogout, onShowToast }) {
         top: 0,
         zIndex: 40,
         width: '100%',
-        /* Rich, Aesthetic Light Blue to Light Pink Executive Palette */
-        background: 'linear-gradient(90deg, #e0f2fe 0%, #eff6ff 25%, #ffffff 50%, #fdf2f8 75%, #fce7f3 100%)',
-        borderBottom: '1px solid #cbd5e1',
-        boxShadow: '0 2px 10px -2px rgba(2, 132, 199, 0.08), 0 4px 12px -4px rgba(219, 39, 119, 0.06)',
+        backgroundColor: '#ffffff',
+        borderBottom: '1px solid #e2e8f0',
+        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.02)'
       }}
     >
-      {/* 3px Vibrant Gradient Accent Bar at Top */}
-      <div
-        style={{
-          height: '3px',
-          width: '100%',
-          background: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 35%, #f472b6 65%, #db2777 100%)',
-        }}
-      />
-
       <div
         style={{
           width: '100%',
@@ -45,10 +66,10 @@ export default function HomeHeader({ user, onLogout, onShowToast }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px',
+          gap: '16px'
         }}
       >
-        {/* Left: ONLY Logo & Brand Name (Minimalist, No subtitles or extra badges) */}
+        {/* Left: Brand Logo & Title */}
         <Link
           href="/"
           style={{
@@ -56,7 +77,7 @@ export default function HomeHeader({ user, onLogout, onShowToast }) {
             alignItems: 'center',
             gap: '10px',
             textDecoration: 'none',
-            color: 'inherit',
+            color: 'inherit'
           }}
         >
           <img
@@ -65,7 +86,7 @@ export default function HomeHeader({ user, onLogout, onShowToast }) {
             style={{
               width: '32px',
               height: '32px',
-              objectFit: 'contain',
+              objectFit: 'contain'
             }}
           />
           <span style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
@@ -73,181 +94,311 @@ export default function HomeHeader({ user, onLogout, onShowToast }) {
           </span>
         </Link>
 
-        {/* Right: Clean, Uncluttered Controls (No Search, No text titles on icons) */}
+        {/* Right: School-Scoped Controls (Active Tenant, Role, Notification Bell, and User Profile) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* Notifications Icon Button */}
-          <button
-            type="button"
-            onClick={() => onShowToast('System alerts: All systems running normally')}
-            style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '50%',
-              backgroundColor: '#ffffff',
-              border: '1.5px solid #fbcfe8',
-              color: '#db2777',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              position: 'relative',
-              boxShadow: '0 2px 5px rgba(219, 39, 119, 0.12)',
-              transition: 'all 0.15s ease',
-            }}
-            className="navbar-pill-btn"
-            title="System Alerts"
-            aria-label="Alerts"
-          >
-            <Bell size={17} strokeWidth={2.2} />
-            <span
+          {/* Active School / Tenant Identity Badge */}
+          {activeOrg && (
+            <div
               style={{
-                position: 'absolute',
-                top: '7px',
-                right: '7px',
-                width: '6px',
-                height: '6px',
-                backgroundColor: '#db2777',
-                borderRadius: '50%',
+                padding: '6px 14px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#0f172a',
+                borderRadius: '8px',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                userSelect: 'none'
               }}
-            />
-          </button>
+              title={`Active School Workspace: ${activeOrg.name || activeOrg.slug}`}
+            >
+              <Building2 size={15} color="#4f46e5" />
+              <span>
+                {activeOrg.name || activeOrg.slug}
+                {activeOrg.planName ? ` (${activeOrg.planName})` : ''}
+              </span>
+            </div>
+          )}
 
-          {/* Help Icon Button */}
-          <button
-            type="button"
-            onClick={() => onShowToast('Help Center: support@myschoolcare.local')}
+          {/* Role Pill Display matching Reference: Role: Principal */}
+          <div
             style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '50%',
+              padding: '6px 14px',
+              fontSize: '13px',
+              fontWeight: 500,
+              color: '#334155',
+              borderRadius: '8px',
+              border: '1px solid #e2e8f0',
               backgroundColor: '#ffffff',
-              border: '1.5px solid #bae6fd',
-              color: '#0284c7',
-              cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 5px rgba(2, 132, 199, 0.12)',
-              transition: 'all 0.15s ease',
+              gap: '6px',
+              userSelect: 'none'
             }}
-            className="navbar-pill-btn"
-            title="Help & Support"
-            aria-label="Help"
           >
-            <HelpCircle size={17} strokeWidth={2.2} />
-          </button>
+            <span>Role: {roleDisplay}</span>
+          </div>
 
-          {/* User Profile Button (Clean, Simple Men User Icon) */}
-          <div style={{ position: 'relative' }}>
+          {/* Notification Bell with Badge 5 & Exact Flyout Window from Reference */}
+          <div style={{ position: 'relative' }} ref={notificationRef}>
             <button
               type="button"
-              onClick={() => setIsProfileOpen(!isProfileOpen)}
+              onClick={() => setIsNotificationsOpen((prev) => !prev)}
               style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                backgroundColor: '#ffffff',
-                border: '1.5px solid #bae6fd',
-                color: '#0284c7',
-                cursor: 'pointer',
+                position: 'relative',
+                width: '38px',
+                height: '38px',
+                borderRadius: '8px',
+                border: '1px solid #e2e8f0',
+                backgroundColor: isNotificationsOpen ? '#f8fafc' : '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 2px 5px rgba(2, 132, 199, 0.12)',
-                transition: 'all 0.15s ease',
+                cursor: 'pointer',
+                color: '#334155',
+                transition: 'background-color 0.15s ease'
               }}
-              className="navbar-pill-btn"
-              title="User Details & Settings"
-              aria-label="User Profile"
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = isNotificationsOpen ? '#f8fafc' : '#ffffff')}
+              title="Operational Notifications"
+              aria-expanded={isNotificationsOpen}
             >
-              <User size={18} strokeWidth={2.2} />
+              <Bell size={18} />
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -4,
+                  right: -4,
+                  backgroundColor: '#4f46e5',
+                  color: '#ffffff',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  padding: '2px 6px',
+                  borderRadius: '9999px',
+                  lineHeight: 1
+                }}
+              >
+                5
+              </span>
             </button>
 
-            {/* User Details Dropdown Modal */}
-            {isProfileOpen && (
+            {/* Notification Flyout Window matching Image 2 Reference */}
+            {isNotificationsOpen && (
               <div
                 style={{
                   position: 'absolute',
                   right: 0,
-                  top: '46px',
+                  top: 'calc(100% + 8px)',
+                  width: '360px',
+                  maxWidth: 'calc(100vw - 32px)',
                   backgroundColor: '#ffffff',
                   border: '1px solid #e2e8f0',
-                  borderRadius: '14px',
-                  boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08)',
-                  width: '240px',
-                  padding: '10px',
-                  zIndex: 50,
+                  borderRadius: '12px',
+                  padding: '16px',
+                  boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
+                  zIndex: 60,
+                  boxSizing: 'border-box'
                 }}
               >
-                <div style={{ padding: '8px 12px', borderBottom: '1px solid #f1f5f9', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <div
-                      style={{
-                        width: '24px',
-                        height: '24px',
-                        borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #0284c7 0%, #db2777 100%)',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {displayName.substring(0, 1).toUpperCase()}
-                    </div>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-                      {displayName}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '2px' }}>
-                    {user?.email || `${user?.username}@myschoolcare.local`}
-                  </div>
-
-                  <div
+                {/* Header */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: '14px'
+                  }}
+                >
+                  <strong style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                    Operational Notifications
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => setIsNotificationsOpen(false)}
                     style={{
-                      display: 'inline-block',
-                      fontSize: '0.7rem',
-                      fontWeight: 600,
-                      color: '#db2777',
-                      backgroundColor: '#fce7f3',
-                      padding: '2px 8px',
-                      borderRadius: '9999px',
-                      marginTop: '6px',
+                      background: 'none',
+                      border: 'none',
+                      color: '#64748b',
+                      fontSize: '12px',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      padding: '2px 4px'
                     }}
                   >
-                    {roleLabel}
+                    Close
+                  </button>
+                </div>
+
+                {/* Notifications List matching Reference Image 2 */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {/* Notification Item 1 */}
+                  <div
+                    style={{
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #f1f5f9',
+                      borderRadius: '8px',
+                      padding: '10px 14px',
+                      cursor: 'pointer',
+                      transition: 'background-color 0.15s ease'
+                    }}
+                    onClick={() => {
+                      setIsNotificationsOpen(false);
+                      if (onShowToast) onShowToast('Navigating to Admission Applications queue...');
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                  >
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '2px' }}>
+                      1 Admission Application(s) Pending Review
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#64748b' }}>
+                      Click to open Admission Applications queue.
+                    </div>
+                  </div>
+
+                  {/* Notification Item 2 */}
+                  <div
+                    style={{
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #f1f5f9',
+                      borderRadius: '8px',
+                      padding: '10px 14px',
+                      cursor: 'pointer',
+                      transition: 'background-color 0.15s ease'
+                    }}
+                    onClick={() => {
+                      setIsNotificationsOpen(false);
+                      if (onShowToast) onShowToast('Reviewing pending tuition balances in Fee Management...');
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                  >
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '2px' }}>
+                      4 Pending / Overdue Fee Ledger(s)
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#64748b' }}>
+                      Review pending tuition balances in Fee Management.
+                    </div>
+                  </div>
+
+                  {/* Notification Item 3 */}
+                  <div
+                    style={{
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #f1f5f9',
+                      borderRadius: '8px',
+                      padding: '10px 14px'
+                    }}
+                  >
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '2px' }}>
+                      Morning Roll Call Cutoff: 10:15 AM
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#64748b' }}>
+                      Academic Year 2026–2027 · {affiliation}
+                    </div>
                   </div>
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* User Profile / Logout Menu */}
+          <div style={{ position: 'relative' }} ref={userMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsUserMenuOpen((prev) => !prev)}
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '8px',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: '#334155',
+                transition: 'background-color 0.15s ease'
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
+              title={user?.fullName || 'User Profile'}
+            >
+              <User size={18} />
+            </button>
+
+            {isUserMenuOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 'calc(100% + 8px)',
+                  width: '200px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  padding: '8px',
+                  boxShadow: '0 10px 15px -3px rgba(15, 23, 42, 0.08)',
+                  zIndex: 60
+                }}
+              >
+                <div style={{ padding: '8px 10px', borderBottom: '1px solid #f1f5f9' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                    {user?.fullName || user?.username || 'School Staff'}
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                    {user?.email || 'Logged In'}
+                  </div>
+                </div>
+
+                {isSuperAdmin && (
+                  <Link
+                    href="/platform"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '8px 10px',
+                      fontSize: '12px',
+                      fontWeight: 500,
+                      color: '#0f172a',
+                      textDecoration: 'none',
+                      borderRadius: '6px'
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                  >
+                    <span>Platform Console</span>
+                  </Link>
+                )}
 
                 <button
                   type="button"
                   onClick={() => {
-                    setIsProfileOpen(false);
-                    onLogout();
+                    setIsUserMenuOpen(false);
+                    if (onLogout) onLogout();
                   }}
                   style={{
-                    width: '100%',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    padding: '9px 12px',
-                    border: 'none',
+                    width: '100%',
+                    padding: '8px 10px',
+                    fontSize: '12px',
+                    fontWeight: 500,
+                    color: '#dc2626',
                     background: 'none',
-                    color: '#ef4444',
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
+                    border: 'none',
                     cursor: 'pointer',
-                    borderRadius: '8px',
-                    transition: 'background-color 0.15s ease',
-                    textAlign: 'left',
+                    borderRadius: '6px',
+                    textAlign: 'left'
                   }}
                   onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#fef2f2')}
                   onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                 >
-                  <LogOut size={15} />
+                  <LogOut size={14} />
                   <span>Sign Out</span>
                 </button>
               </div>
