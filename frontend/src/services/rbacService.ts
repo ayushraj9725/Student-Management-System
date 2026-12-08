@@ -44,6 +44,17 @@ export const rbacService = {
   },
 
   /**
+   * Update an existing custom role and its assigned capability permissions.
+   */
+  async updateCustomRole(roleId: number, request: CreateRoleRequest, orgId?: number): Promise<RoleResponse> {
+    const query = orgId ? `?orgId=${orgId}` : '';
+    return apiRequest<RoleResponse>(`/iam/roles/${roleId}${query}`, {
+      method: 'PUT',
+      body: JSON.stringify(request),
+    }, true);
+  },
+
+  /**
    * Fetch all school groups / departments for an organization.
    */
   async getGroups(orgId?: number): Promise<SchoolGroupResponse[]> {

@@ -32,25 +32,25 @@ export default function QuickActions({
       >
         {/* Action 1: Enroll Student (Solid Vibrant Purple/Indigo) */}
         <Link
-          href="/students?action=enroll"
+          href="/workspace?action=enroll"
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
-            backgroundColor: '#4f46e5',
+            backgroundColor: '#172b4d',
             color: '#ffffff',
             padding: '11px 18px',
-            borderRadius: '8px',
+            borderRadius: '6px',
             fontWeight: 600,
             fontSize: '13px',
             textDecoration: 'none',
-            border: 'none',
-            boxShadow: '0 1px 2px rgba(79, 70, 229, 0.2)',
+            border: '1px solid #172b4d',
+            boxShadow: '0 1px 2px rgba(23, 43, 77, 0.2)',
             transition: 'background-color 0.15s ease'
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#4338ca')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#4f46e5')}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#112038')}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#172b4d')}
           title="Enroll new student"
         >
           <UserPlus size={16} />
@@ -86,7 +86,7 @@ export default function QuickActions({
 
         {/* Action 3: Operations Dashboard */}
         <Link
-          href={`/${activeTenantSlug}/admin`}
+          href="/workspace"
           style={{
             display: 'flex',
             alignItems: 'center',

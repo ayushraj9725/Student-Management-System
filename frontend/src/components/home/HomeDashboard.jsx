@@ -189,12 +189,12 @@ export default function HomeDashboard() {
     {
       id: 'app-students',
       code: 'STUDENT_MANAGEMENT',
-      title: 'Staff & Student Records',
+      title: 'Student Management',
       description: 'Enrolled student profiles, admission intake queues, class directories and enrollment records.',
       icon: GraduationCap,
       iconColor: '#6d28d9', // Deep Purple
       iconBg: '#ede9fe',
-      route: '/students',
+      route: '/workspace',
       category: 'Academics'
     },
     {

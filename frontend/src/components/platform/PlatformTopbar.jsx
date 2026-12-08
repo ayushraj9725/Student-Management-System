@@ -183,19 +183,19 @@ export default function PlatformTopbar({
               alignItems: 'center',
               gap: 6,
               padding: isMobile ? '7px 10px' : '8px 16px',
-              backgroundColor: '#1d4ed8', // Enterprise Navy Blue
-              border: '1px solid #1d4ed8',
+              backgroundColor: '#172b4d', // Enterprise Midnight Navy
+              border: '1px solid #172b4d',
               borderRadius: '6px', // Subtle crisp 6px radius
               fontSize: isMobile ? '12px' : '13px',
               fontWeight: 600,
               color: '#ffffff',
               cursor: 'pointer',
-              boxShadow: '0 1px 2px rgba(29, 78, 216, 0.15)',
+              boxShadow: '0 1px 2px rgba(23, 43, 77, 0.15)',
               transition: 'background-color 0.15s ease',
               whiteSpace: 'nowrap'
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e40af')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1d4ed8')}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#112038')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#172b4d')}
           >
             <Plus size={14} />
             <span>{isMobile ? 'Onboard' : 'Onboard School'}</span>

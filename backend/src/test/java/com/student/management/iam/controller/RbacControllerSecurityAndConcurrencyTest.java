@@ -136,11 +136,49 @@ class RbacControllerSecurityAndConcurrencyTest {
     }
 
     @Test
-    @DisplayName("@PreAuthorize: Non-admin STAFF user gets 403 Forbidden on IAM endpoints")
+    @DisplayName("@PreAuthorize: Non-admin STAFF user without rbac:manage gets 403 Forbidden on IAM endpoints")
     void nonAdminStaffRejectedWith403() throws Exception {
         mockMvc.perform(get("/api/v1/iam/members")
                         .header("Authorization", "Bearer " + staffAToken))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("@perm.has('rbac:manage'): Delegated STAFF user with rbac:manage permission gets 200 OK scoped to their org")
+    void delegatedStaffWithRbacManageAllowed() throws Exception {
+        // Create a custom role with rbac:manage via adminAToken and assign it to staffA
+        Permission rbacPerm = permissionRepository.findByCode("rbac:manage")
+                .orElseGet(() -> permissionRepository.save(new Permission("rbac:manage", "Manage RBAC")));
+        String roleName = "IAM_DELEGATE_" + System.nanoTime();
+        String createRoleBody = String.format(
+                "{\"name\":\"%s\",\"description\":\"Delegated IAM\",\"permissionIds\":[%d]}",
+                roleName, rbacPerm.getId());
+
+        mockMvc.perform(post("/api/v1/iam/roles")
+                        .header("Authorization", "Bearer " + adminAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createRoleBody))
+                .andExpect(status().isCreated());
+
+        Long roleId = roleRepository.findByNameAndOrganizationId(roleName, orgA.getId()).orElseThrow().getId();
+        User staffAUser = userRepository.findByUsername("staff_a_test").orElseThrow();
+        Membership staffAMembership = membershipRepository.findByUserIdAndOrganizationId(staffAUser.getId(), orgA.getId()).orElseThrow();
+
+        mockMvc.perform(post("/api/v1/iam/members/" + staffAMembership.getId() + "/roles")
+                        .header("Authorization", "Bearer " + adminAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("{\"ids\":[%d]}", roleId)))
+                .andExpect(status().isOk());
+
+        // Now staffAToken should be authorized to list members of orgA (200 OK)
+        mockMvc.perform(get("/api/v1/iam/members")
+                        .header("Authorization", "Bearer " + staffAToken))
+                .andExpect(status().isOk());
+
+        // And still blocked from touching orgB's memberB (404 Not Found)
+        mockMvc.perform(get("/api/v1/iam/members/" + memberB.getId() + "/permissions")
+                        .header("Authorization", "Bearer " + staffAToken))
+                .andExpect(status().isNotFound());
     }
 
     @Test

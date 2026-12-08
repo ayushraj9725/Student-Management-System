@@ -22,6 +22,8 @@ public interface RbacService {
 
     RoleResponse createCustomRole(Long orgId, CreateRoleRequest request);
 
+    RoleResponse updateCustomRole(Long orgId, Long roleId, CreateRoleRequest request);
+
     List<SchoolGroupResponse> getGroups(Long orgId);
 
     SchoolGroupResponse createGroup(Long orgId, CreateGroupRequest request);
