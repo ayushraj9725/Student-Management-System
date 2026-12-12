@@ -1,6 +1,5 @@
 package com.student.management.config;
 
-import com.student.management.entity.Student;
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
 import com.student.management.iam.entity.Membership;
@@ -17,11 +16,11 @@ import com.student.management.platform.entity.SubscriptionPlan;
 import com.student.management.platform.enums.OrganizationStatus;
 import com.student.management.platform.repository.OrganizationRepository;
 import com.student.management.platform.repository.SubscriptionPlanRepository;
-import com.student.management.repository.StudentRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.*;
@@ -31,12 +30,12 @@ import java.util.*;
  */
 @Slf4j
 @Configuration
+@Profile({"dev", "h2", "local"})
 public class DataInitializer {
 
     @Bean
     CommandLineRunner initDatabase(
             UserRepository userRepository,
-            StudentRepository studentRepository,
             SubscriptionPlanRepository subscriptionPlanRepository,
             OrganizationRepository organizationRepository,
             PermissionRepository permissionRepository,
@@ -198,18 +197,6 @@ public class DataInitializer {
                     ));
                     log.info("Linked user 'admin' to 'Delhi Public School' as ACTIVE member");
                 }
-            }
-
-            // 7. Seed initial sample students if table is empty
-            if (studentRepository.count() == 0) {
-                studentRepository.saveAll(Arrays.asList(
-                        new Student(101L, "Aarav Sharma", "aarav.sharma@example.edu", "Computer Science", 3),
-                        new Student(102L, "Priya Patel", "priya.patel@example.edu", "Information Technology", 4),
-                        new Student(103L, "Rohan Verma", "rohan.verma@example.edu", "Computer Science", 3),
-                        new Student(104L, "Ananya Gupta", "ananya.gupta@example.edu", "Electronics & Comm.", 2),
-                        new Student(105L, "Vikram Malhotra", "vikram.m@example.edu", "Data Science", 5)
-                ));
-                log.info("Seeded 5 initial sample student records");
             }
         };
     }

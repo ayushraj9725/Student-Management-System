@@ -39,7 +39,7 @@ public class SecurityConfig {
     private final CustomUserDetailsService userDetailsService;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${cors.allowed-origins:http://localhost:4000,http://127.0.0.1:4000,http://localhost:3000}")
+    @Value("${cors.allowed-origins:http://localhost:4000,http://127.0.0.1:4000,http://localhost:4001,http://127.0.0.1:4001,http://localhost:3000}")
     private String[] allowedOrigins;
 
     @Bean
@@ -77,6 +77,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/platform/plans").permitAll()
                         .requestMatchers("/api/v1/platform/organizations/slug/**").permitAll()
+                        .requestMatchers("/api/v1/platform/operators/accept-invite").permitAll()
                         
                         // Swagger & OpenApi
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

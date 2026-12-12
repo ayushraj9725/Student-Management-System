@@ -5,6 +5,7 @@ import {
   CreateOrganizationRequest,
   UpdateOrganizationStatusRequest,
   TenantAnalyticsResponse,
+  ApplicationModuleCatalogDto,
 } from '../types/api';
 
 /**
@@ -61,5 +62,60 @@ export const platformService = {
    */
   async getTenantAnalytics(id: number): Promise<TenantAnalyticsResponse> {
     return apiRequest<TenantAnalyticsResponse>(`/platform/organizations/${id}/analytics`);
+  },
+
+  /**
+   * Fetch master platform catalog of operable applications.
+   */
+  async getApplicationCatalog(): Promise<ApplicationModuleCatalogDto[]> {
+    return apiRequest<ApplicationModuleCatalogDto[]>('/platform/applications/catalog');
+  },
+
+  /**
+   * Update the set of enabled applications for a specific tenant organization.
+   */
+  async updateOrganizationApplications(
+    id: number,
+    enabledApplications: string[]
+  ): Promise<OrganizationResponse> {
+    return apiRequest<OrganizationResponse>(`/platform/organizations/${id}/applications`, {
+      method: 'PUT',
+      body: JSON.stringify({ enabledApplications }),
+    });
+  },
+
+  /**
+   * Fetch all registered and invited platform operators.
+   */
+  async getOperators(): Promise<import('../types/api').OperatorResponse[]> {
+    return apiRequest<import('../types/api').OperatorResponse[]>('/platform/operators');
+  },
+
+  /**
+   * Send an invitation to a new platform operator.
+   */
+  async inviteOperator(request: import('../types/api').InviteOperatorRequest): Promise<import('../types/api').OperatorResponse> {
+    return apiRequest<import('../types/api').OperatorResponse>('/platform/operators/invite', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  },
+
+  /**
+   * Revoke an active pending invitation.
+   */
+  async revokeInvitation(id: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/platform/operators/invitations/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /**
+   * Remove an operator user account.
+   */
+  async removeOperator(userId: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/platform/operators/${userId}`, {
+      method: 'DELETE',
+    });
   },
 };

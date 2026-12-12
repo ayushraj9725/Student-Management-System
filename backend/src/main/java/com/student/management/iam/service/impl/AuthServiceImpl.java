@@ -47,7 +47,7 @@ public class AuthServiceImpl implements AuthService {
 
     private record OrganizationContext(Long id, String slug, String name) {}
 
-    private OrganizationContext resolveUserOrganization(User user) {
+    private OrganizationContext resolveUserOrganization(User user, String targetOrgSlug) {
         boolean isSuperAdmin = Boolean.TRUE.equals(user.getIsSuperAdmin())
                 || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole())
                 || "superadmin".equalsIgnoreCase(user.getUsername());
@@ -57,30 +57,69 @@ public class AuthServiceImpl implements AuthService {
         }
 
         List<Membership> memberships = membershipRepository.findAllByUserId(user.getId());
-        if (!memberships.isEmpty()) {
-            Membership primaryMembership = memberships.get(0);
-            Long orgId = primaryMembership.getOrganizationId();
-            if (orgId != null) {
-                Organization org = organizationRepository.findById(orgId).orElse(null);
-                if (org != null) {
-                    return new OrganizationContext(org.getId(), org.getSlug(), org.getName());
+        if (memberships.isEmpty()) {
+            return new OrganizationContext(null, null, null);
+        }
+
+        if (targetOrgSlug != null && !targetOrgSlug.isBlank()) {
+            Organization targetOrg = organizationRepository.findBySlug(targetOrgSlug.trim()).orElse(null);
+            if (targetOrg != null) {
+                boolean hasMembership = memberships.stream()
+                        .anyMatch(m -> targetOrg.getId().equals(m.getOrganizationId())
+                                && com.student.management.iam.enums.MembershipStatus.ACTIVE.equals(m.getStatus()));
+                if (hasMembership) {
+                    return new OrganizationContext(targetOrg.getId(), targetOrg.getSlug(), targetOrg.getName());
                 }
+            }
+        }
+
+        Membership primaryMembership = memberships.stream()
+                .filter(m -> com.student.management.iam.enums.MembershipStatus.ACTIVE.equals(m.getStatus()))
+                .findFirst()
+                .orElse(memberships.get(0));
+
+        Long orgId = primaryMembership.getOrganizationId();
+        if (orgId != null) {
+            Organization org = organizationRepository.findById(orgId).orElse(null);
+            if (org != null) {
+                return new OrganizationContext(org.getId(), org.getSlug(), org.getName());
             }
         }
         return new OrganizationContext(null, null, null);
     }
 
+    private OrganizationContext resolveUserOrganization(User user) {
+        return resolveUserOrganization(user, null);
+    }
+
     @Override
     @Transactional
     public AuthTokenResponse login(LoginRequest request) {
-        log.info("Authentication attempt for user identifier: {}", request.getUsernameOrEmail());
+        String cleanIdentifier = request.getUsernameOrEmail() != null ? request.getUsernameOrEmail().trim() : "";
+        log.info("Authentication attempt for user identifier: {}", cleanIdentifier);
 
-        User user = userRepository.findByUsernameOrEmail(request.getUsernameOrEmail(), request.getUsernameOrEmail())
+        User user = userRepository.findByUsernameOrEmail(cleanIdentifier, cleanIdentifier)
                 .orElseThrow(() -> new BadRequestException("Invalid username or password."));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             log.warn("Authentication failed: invalid password for user '{}'", user.getUsername());
             throw new BadRequestException("Invalid username or password.");
+        }
+
+        // Scope Enforcement Guard: If request arrived at PLATFORM gateway, ensure user has an authorized platform operator role
+        if ("PLATFORM".equalsIgnoreCase(request.getAuthScope())) {
+            boolean isPlatformRole = Boolean.TRUE.equals(user.getIsSuperAdmin())
+                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole())
+                    || "ONBOARDING_SPECIALIST".equalsIgnoreCase(user.getRole())
+                    || "SUPPORT_ENGINEER".equalsIgnoreCase(user.getRole())
+                    || "BILLING_OPERATIONS".equalsIgnoreCase(user.getRole())
+                    || "superadmin".equalsIgnoreCase(user.getUsername());
+            if (!isPlatformRole) {
+                log.warn("SECURITY REJECTION: User '{}' with role '{}' attempted authentication via PLATFORM gateway",
+                        user.getUsername(), user.getRole());
+                throw new com.student.management.exception.ForbiddenException(
+                        "Access Denied: This gateway is strictly reserved for Platform Operators. Please sign in at your institutional portal.");
+            }
         }
 
         OrganizationContext orgCtx = resolveUserOrganization(user);

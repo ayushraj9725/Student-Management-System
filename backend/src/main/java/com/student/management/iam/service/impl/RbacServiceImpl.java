@@ -107,10 +107,15 @@ public class RbacServiceImpl implements RbacService {
         Role savedRole = roleRepository.save(role);
 
         List<PermissionResponse> assignedPermissions = new ArrayList<>();
-        for (Long permId : request.getPermissionIds()) {
+        Set<Long> uniquePermIds = request.getPermissionIds() != null
+                ? new LinkedHashSet<>(request.getPermissionIds())
+                : Collections.emptySet();
+        for (Long permId : uniquePermIds) {
             Permission perm = permissionRepository.findById(permId)
                     .orElseThrow(() -> new ResourceNotFoundException("Permission ID " + permId + " does not exist."));
-            rolePermissionRepository.save(new RolePermission(savedRole.getId(), perm.getId()));
+            if (!rolePermissionRepository.existsByRoleIdAndPermissionId(savedRole.getId(), perm.getId())) {
+                rolePermissionRepository.save(new RolePermission(savedRole.getId(), perm.getId()));
+            }
             assignedPermissions.add(rbacMapper.toResponse(perm));
         }
 
@@ -153,16 +158,33 @@ public class RbacServiceImpl implements RbacService {
         return rbacMapper.toResponse(saved);
     }
 
+    private Membership findMembershipScoped(Long orgId, Long membershipId) {
+        if (orgId != null) {
+            return membershipRepository.findByIdAndOrganizationId(membershipId, orgId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Membership ID " + membershipId + " not found in organization ID " + orgId));
+        }
+        return membershipRepository.findById(membershipId)
+                .orElseThrow(() -> new ResourceNotFoundException("Membership ID " + membershipId + " not found."));
+    }
+
     @Override
     @Transactional
-    public void assignRolesToGroup(Long groupId, List<Long> roleIds) {
-        log.info("Assigning roles {} to group ID: {}", roleIds, groupId);
-        SchoolGroup group = schoolGroupRepository.findById(groupId)
+    public void assignRolesToGroup(Long orgId, Long groupId, List<Long> roleIds) {
+        log.info("Assigning roles {} to group ID: {} in org ID: {}", roleIds, groupId, orgId);
+        SchoolGroup group = (orgId != null
+                ? schoolGroupRepository.findByIdAndOrganizationId(groupId, orgId)
+                : schoolGroupRepository.findById(groupId))
                 .orElseThrow(() -> new ResourceNotFoundException("School Group ID " + groupId + " not found."));
 
-        for (Long roleId : roleIds) {
-            if (!roleRepository.existsById(roleId)) {
-                throw new ResourceNotFoundException("Role ID " + roleId + " not found.");
+        if (roleIds == null || roleIds.isEmpty()) {
+            return;
+        }
+        for (Long roleId : new LinkedHashSet<>(roleIds)) {
+            Role role = roleRepository.findById(roleId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Role ID " + roleId + " not found."));
+            if (role.getOrganizationId() != null && !role.getOrganizationId().equals(group.getOrganizationId())) {
+                throw new IllegalArgumentException("Cannot assign custom role from another organization.");
             }
             if (!groupRoleMappingRepository.existsByGroupIdAndRoleId(group.getId(), roleId)) {
                 groupRoleMappingRepository.save(new GroupRoleMapping(group.getId(), roleId));
@@ -172,12 +194,14 @@ public class RbacServiceImpl implements RbacService {
 
     @Override
     @Transactional
-    public void assignGroupsToMember(Long membershipId, List<Long> groupIds) {
-        log.info("Assigning groups {} to membership ID: {}", groupIds, membershipId);
-        Membership member = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership ID " + membershipId + " not found."));
+    public void assignGroupsToMember(Long orgId, Long membershipId, List<Long> groupIds) {
+        log.info("Assigning groups {} to membership ID: {} in org ID: {}", groupIds, membershipId, orgId);
+        Membership member = findMembershipScoped(orgId, membershipId);
 
-        for (Long groupId : groupIds) {
+        if (groupIds == null || groupIds.isEmpty()) {
+            return;
+        }
+        for (Long groupId : new LinkedHashSet<>(groupIds)) {
             SchoolGroup group = schoolGroupRepository.findById(groupId)
                     .orElseThrow(() -> new ResourceNotFoundException("School Group ID " + groupId + " not found."));
             if (!group.getOrganizationId().equals(member.getOrganizationId())) {
@@ -191,12 +215,14 @@ public class RbacServiceImpl implements RbacService {
 
     @Override
     @Transactional
-    public void assignRolesToMember(Long membershipId, List<Long> roleIds) {
-        log.info("Assigning direct roles {} to membership ID: {}", roleIds, membershipId);
-        Membership member = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership ID " + membershipId + " not found."));
+    public void assignRolesToMember(Long orgId, Long membershipId, List<Long> roleIds) {
+        log.info("Assigning direct roles {} to membership ID: {} in org ID: {}", roleIds, membershipId, orgId);
+        Membership member = findMembershipScoped(orgId, membershipId);
 
-        for (Long roleId : roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return;
+        }
+        for (Long roleId : new LinkedHashSet<>(roleIds)) {
             Role role = roleRepository.findById(roleId)
                     .orElseThrow(() -> new ResourceNotFoundException("Role ID " + roleId + " not found."));
             if (role.getOrganizationId() != null && !role.getOrganizationId().equals(member.getOrganizationId())) {
@@ -211,56 +237,15 @@ public class RbacServiceImpl implements RbacService {
     @Override
     @Transactional(readOnly = true)
     public MemberPermissionSummaryResponse getMemberPermissionSummary(Long membershipId) {
-        log.debug("Calculating effective permissions for membership ID: {}", membershipId);
-        Membership member = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership ID " + membershipId + " not found."));
+        return getMemberPermissionSummary(null, membershipId);
+    }
 
-        // 1. Direct roles
-        List<MemberRoleMapping> directRoleMappings = memberRoleMappingRepository.findAllByMembershipId(membershipId);
-        List<Long> directRoleIds = directRoleMappings.stream().map(MemberRoleMapping::getRoleId).collect(Collectors.toList());
-        List<Role> directRoles = roleRepository.findAllById(directRoleIds);
-        List<String> directRoleNames = directRoles.stream().map(Role::getName).collect(Collectors.toList());
-
-        // 2. Department groups
-        List<MembershipGroupMapping> groupMappings = membershipGroupMappingRepository.findAllByMembershipId(membershipId);
-        List<Long> groupIds = groupMappings.stream().map(MembershipGroupMapping::getGroupId).collect(Collectors.toList());
-        List<SchoolGroup> groups = schoolGroupRepository.findAllById(groupIds);
-        List<String> groupNames = groups.stream().map(SchoolGroup::getName).collect(Collectors.toList());
-
-        // 3. Group-inherited roles
-        List<GroupRoleMapping> groupRoleMappings = groupRoleMappingRepository.findAllByGroupIdIn(groupIds);
-        List<Long> groupRoleIds = groupRoleMappings.stream().map(GroupRoleMapping::getRoleId).collect(Collectors.toList());
-        List<Role> groupRoles = roleRepository.findAllById(groupRoleIds);
-        List<String> groupRoleNames = groupRoles.stream().map(Role::getName).collect(Collectors.toList());
-
-        // 4. Combined distinct role IDs
-        Set<Long> allRoleIds = new HashSet<>(directRoleIds);
-        allRoleIds.addAll(groupRoleIds);
-
-        // 5. Gather capabilities
-        List<RolePermission> rolePermissions = rolePermissionRepository.findAllByRoleIdIn(new ArrayList<>(allRoleIds));
-        List<Long> permIds = rolePermissions.stream().map(RolePermission::getPermissionId).distinct().collect(Collectors.toList());
-        List<Permission> permissions = permissionRepository.findAllById(permIds);
-        Set<String> capabilityCodes = permissions.stream().map(Permission::getCode).collect(Collectors.toSet());
-
-        Optional<com.student.management.iam.user.entity.User> userOpt = userRepository.findById(member.getUserId());
-        String fullName = userOpt.map(com.student.management.iam.user.entity.User::getFullName).orElse("Staff Member");
-        String username = userOpt.map(com.student.management.iam.user.entity.User::getUsername).orElse("user-" + member.getUserId());
-        String email = userOpt.map(com.student.management.iam.user.entity.User::getEmail).orElse("");
-
-        return MemberPermissionSummaryResponse.builder()
-                .membershipId(member.getId())
-                .userId(member.getUserId())
-                .fullName(fullName)
-                .username(username)
-                .email(email)
-                .organizationId(member.getOrganizationId())
-                .status(member.getStatus())
-                .directRoles(directRoleNames)
-                .groupNames(groupNames)
-                .groupInheritedRoles(groupRoleNames)
-                .effectivePermissions(capabilityCodes)
-                .build();
+    @Override
+    @Transactional(readOnly = true)
+    public MemberPermissionSummaryResponse getMemberPermissionSummary(Long orgId, Long membershipId) {
+        log.debug("Calculating effective permissions for membership ID: {} in org ID: {}", membershipId, orgId);
+        Membership member = findMembershipScoped(orgId, membershipId);
+        return buildMemberSummaries(Collections.singletonList(member)).get(0);
     }
 
     @Override
@@ -270,18 +255,131 @@ public class RbacServiceImpl implements RbacService {
         List<Membership> members = (status == null)
                 ? membershipRepository.findAllByOrganizationId(orgId)
                 : membershipRepository.findAllByOrganizationIdAndStatus(orgId, status);
+        return buildMemberSummaries(members);
+    }
 
-        return members.stream()
-                .map(m -> getMemberPermissionSummary(m.getId()))
-                .collect(Collectors.toList());
+    /**
+     * Batch-builds permission summaries to avoid N+1 queries when listing organization members.
+     */
+    private List<MemberPermissionSummaryResponse> buildMemberSummaries(List<Membership> members) {
+        if (members == null || members.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> membershipIds = members.stream().map(Membership::getId).collect(Collectors.toList());
+        List<Long> userIds = members.stream().map(Membership::getUserId).distinct().collect(Collectors.toList());
+
+        Map<Long, com.student.management.iam.user.entity.User> userMap = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(com.student.management.iam.user.entity.User::getId, u -> u));
+
+        Map<Long, List<Long>> memberToDirectRoleIds = memberRoleMappingRepository.findAllByMembershipIdIn(membershipIds).stream()
+                .collect(Collectors.groupingBy(MemberRoleMapping::getMembershipId,
+                        Collectors.mapping(MemberRoleMapping::getRoleId, Collectors.toList())));
+
+        Map<Long, List<Long>> memberToGroupIds = membershipGroupMappingRepository.findAllByMembershipIdIn(membershipIds).stream()
+                .collect(Collectors.groupingBy(MembershipGroupMapping::getMembershipId,
+                        Collectors.mapping(MembershipGroupMapping::getGroupId, Collectors.toList())));
+
+        Set<Long> allGroupIds = memberToGroupIds.values().stream()
+                .flatMap(Collection::stream)
+                .collect(Collectors.toSet());
+        Map<Long, SchoolGroup> groupMap = allGroupIds.isEmpty()
+                ? Collections.emptyMap()
+                : schoolGroupRepository.findAllById(allGroupIds).stream()
+                        .collect(Collectors.toMap(SchoolGroup::getId, g -> g));
+
+        Map<Long, List<Long>> groupToRoleIds = allGroupIds.isEmpty()
+                ? Collections.emptyMap()
+                : groupRoleMappingRepository.findAllByGroupIdIn(new ArrayList<>(allGroupIds)).stream()
+                        .collect(Collectors.groupingBy(GroupRoleMapping::getGroupId,
+                                Collectors.mapping(GroupRoleMapping::getRoleId, Collectors.toList())));
+
+        Set<Long> allRoleIds = new HashSet<>();
+        memberToDirectRoleIds.values().forEach(allRoleIds::addAll);
+        groupToRoleIds.values().forEach(allRoleIds::addAll);
+
+        Map<Long, Role> roleMap = allRoleIds.isEmpty()
+                ? Collections.emptyMap()
+                : roleRepository.findAllById(allRoleIds).stream()
+                        .collect(Collectors.toMap(Role::getId, r -> r));
+
+        Map<Long, List<Long>> roleToPermIds = allRoleIds.isEmpty()
+                ? Collections.emptyMap()
+                : rolePermissionRepository.findAllByRoleIdIn(new ArrayList<>(allRoleIds)).stream()
+                        .collect(Collectors.groupingBy(RolePermission::getRoleId,
+                                Collectors.mapping(RolePermission::getPermissionId, Collectors.toList())));
+
+        Set<Long> allPermIds = roleToPermIds.values().stream()
+                .flatMap(Collection::stream)
+                .collect(Collectors.toSet());
+        Map<Long, Permission> permMap = allPermIds.isEmpty()
+                ? Collections.emptyMap()
+                : permissionRepository.findAllById(allPermIds).stream()
+                        .collect(Collectors.toMap(Permission::getId, p -> p));
+
+        List<MemberPermissionSummaryResponse> results = new ArrayList<>(members.size());
+        for (Membership member : members) {
+            List<Long> directRoleIds = memberToDirectRoleIds.getOrDefault(member.getId(), Collections.emptyList());
+            List<String> directRoleNames = directRoleIds.stream()
+                    .map(roleMap::get)
+                    .filter(Objects::nonNull)
+                    .map(Role::getName)
+                    .collect(Collectors.toList());
+
+            List<Long> groupIds = memberToGroupIds.getOrDefault(member.getId(), Collections.emptyList());
+            List<String> groupNames = groupIds.stream()
+                    .map(groupMap::get)
+                    .filter(Objects::nonNull)
+                    .map(SchoolGroup::getName)
+                    .collect(Collectors.toList());
+
+            List<Long> groupRoleIds = groupIds.stream()
+                    .flatMap(gid -> groupToRoleIds.getOrDefault(gid, Collections.emptyList()).stream())
+                    .distinct()
+                    .collect(Collectors.toList());
+            List<String> groupRoleNames = groupRoleIds.stream()
+                    .map(roleMap::get)
+                    .filter(Objects::nonNull)
+                    .map(Role::getName)
+                    .collect(Collectors.toList());
+
+            Set<Long> combinedRoleIds = new HashSet<>(directRoleIds);
+            combinedRoleIds.addAll(groupRoleIds);
+
+            Set<String> capabilityCodes = combinedRoleIds.stream()
+                    .flatMap(rid -> roleToPermIds.getOrDefault(rid, Collections.emptyList()).stream())
+                    .map(permMap::get)
+                    .filter(Objects::nonNull)
+                    .map(Permission::getCode)
+                    .collect(Collectors.toSet());
+
+            com.student.management.iam.user.entity.User user = userMap.get(member.getUserId());
+            String fullName = user != null ? user.getFullName() : "Staff Member";
+            String username = user != null ? user.getUsername() : "user-" + member.getUserId();
+            String email = user != null && user.getEmail() != null ? user.getEmail() : "";
+
+            results.add(MemberPermissionSummaryResponse.builder()
+                    .membershipId(member.getId())
+                    .userId(member.getUserId())
+                    .fullName(fullName)
+                    .username(username)
+                    .email(email)
+                    .organizationId(member.getOrganizationId())
+                    .status(member.getStatus())
+                    .directRoles(directRoleNames)
+                    .groupNames(groupNames)
+                    .groupInheritedRoles(groupRoleNames)
+                    .effectivePermissions(capabilityCodes)
+                    .build());
+        }
+        return results;
     }
 
     @Override
     @Transactional
-    public MemberPermissionSummaryResponse approveStaffMembership(Long membershipId, Long approvedByUserId, List<Long> roleIds, List<Long> groupIds) {
-        log.info("Approving staff membership ID: {} by approver: {}", membershipId, approvedByUserId);
-        Membership member = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership ID " + membershipId + " not found."));
+    public MemberPermissionSummaryResponse approveStaffMembership(Long orgId, Long membershipId, Long approvedByUserId, List<Long> roleIds, List<Long> groupIds) {
+        log.info("Approving staff membership ID: {} in org ID: {} by approver: {}", membershipId, orgId, approvedByUserId);
+        Membership member = findMembershipScoped(orgId, membershipId);
 
         member.setStatus(MembershipStatus.ACTIVE);
         member.setApprovedBy(approvedByUserId);
@@ -289,26 +387,25 @@ public class RbacServiceImpl implements RbacService {
         membershipRepository.save(member);
 
         if (groupIds != null && !groupIds.isEmpty()) {
-            assignGroupsToMember(membershipId, groupIds);
+            assignGroupsToMember(member.getOrganizationId(), membershipId, groupIds);
         }
         if (roleIds != null && !roleIds.isEmpty()) {
-            assignRolesToMember(membershipId, roleIds);
+            assignRolesToMember(member.getOrganizationId(), membershipId, roleIds);
         }
 
-        return getMemberPermissionSummary(membershipId);
+        return getMemberPermissionSummary(member.getOrganizationId(), membershipId);
     }
 
     @Override
     @Transactional
-    public MemberPermissionSummaryResponse rejectStaffMembership(Long membershipId) {
-        log.info("Rejecting staff membership ID: {}", membershipId);
-        Membership member = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership ID " + membershipId + " not found."));
+    public MemberPermissionSummaryResponse rejectStaffMembership(Long orgId, Long membershipId) {
+        log.info("Rejecting staff membership ID: {} in org ID: {}", membershipId, orgId);
+        Membership member = findMembershipScoped(orgId, membershipId);
 
         member.setStatus(MembershipStatus.REJECTED);
         membershipRepository.save(member);
 
-        return getMemberPermissionSummary(membershipId);
+        return getMemberPermissionSummary(member.getOrganizationId(), membershipId);
     }
 
     @Override
@@ -332,13 +429,22 @@ public class RbacServiceImpl implements RbacService {
             throw new DuplicateResourceException("Cannot add user. An account with email '" + cleanEmail + "' already exists in the system.");
         }
 
-        // Determine username
-        String usernameCandidate = request.getUsername() != null && !request.getUsername().trim().isEmpty()
-                ? request.getUsername().trim().toLowerCase()
-                : cleanEmail.split("@")[0].replaceAll("[^a-zA-Z0-9._-]", "");
-
-        if (userRepository.existsByUsername(usernameCandidate)) {
-            throw new DuplicateResourceException("Cannot add user. An account with username '" + usernameCandidate + "' already exists in the system.");
+        // Determine username: if explicitly provided, enforce uniqueness; if omitted, generate collision-safe username
+        String usernameCandidate;
+        if (request.getUsername() != null && !request.getUsername().trim().isEmpty()) {
+            usernameCandidate = request.getUsername().trim().toLowerCase();
+            if (userRepository.existsByUsername(usernameCandidate)) {
+                throw new DuplicateResourceException("Cannot add user. An account with username '" + usernameCandidate + "' already exists in the system.");
+            }
+        } else {
+            String base = cleanEmail.split("@")[0].replaceAll("[^a-zA-Z0-9._-]", "");
+            if (base.length() < 3) {
+                base = "user" + base;
+            }
+            usernameCandidate = base;
+            if (userRepository.existsByUsername(usernameCandidate)) {
+                usernameCandidate = base + "_" + orgId + "_" + UUID.randomUUID().toString().substring(0, 4);
+            }
         }
 
         // Determine password
@@ -376,12 +482,12 @@ public class RbacServiceImpl implements RbacService {
 
         // 3. Assign Direct Roles
         if (request.getRoleIds() != null && !request.getRoleIds().isEmpty()) {
-            assignRolesToMember(savedMembership.getId(), request.getRoleIds());
+            assignRolesToMember(orgId, savedMembership.getId(), request.getRoleIds());
         }
 
         // 4. Assign Groups
         if (request.getGroupIds() != null && !request.getGroupIds().isEmpty()) {
-            assignGroupsToMember(savedMembership.getId(), request.getGroupIds());
+            assignGroupsToMember(orgId, savedMembership.getId(), request.getGroupIds());
         }
 
         // 5. If Email Invite mode, dispatch OTP email onboarding handshake

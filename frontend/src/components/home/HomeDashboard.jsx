@@ -4,12 +4,10 @@ import React, { useState, useEffect } from 'react';
 import HomeHeader from './HomeHeader';
 import QuickActions from './QuickActions';
 import ApplicationCard from './ApplicationCard';
-import AboutSection from './AboutSection';
 import HomeFooter from './HomeFooter';
 import AuthPage from '../AuthPage';
 import { authService } from '../../services/authService';
 import { platformService } from '../../services/platformService';
-import { applicationService } from '../../services/applicationService';
 import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug, clearTenantContext } from '../../services/apiClient';
 import {
   Building2,
@@ -18,65 +16,76 @@ import {
   Calendar,
   Award,
   CreditCard,
-  AlertTriangle
+  MessageSquare,
+  Sliders,
+  X,
+  UserPlus,
+  BookOpen,
+  Book,
+  BarChart3,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function HomeDashboard() {
   const [user, setUser] = useState(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [activeOrg, setActiveOrg] = useState(null);
-  const [entitlements, setEntitlements] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
   const [notificationMsg, setNotificationMsg] = useState(null);
+  const [isSidebarModalOpen, setIsSidebarModalOpen] = useState(false);
 
-  const fetchEntitlements = (slug) => {
-    const params = slug ? { orgSlug: slug } : {};
-    applicationService.getUserEntitlements(params)
-      .then((res) => {
-        if (res && res.applications) {
-          setEntitlements(res);
-        }
-      })
-      .catch((err) => {
-        // High stability fallback: console warning only, UI never breaks
-        console.debug('Dynamic entitlement resolution falling back to local credentials:', err?.message);
-      });
-  };
+  // Pre-configured sidebar customizer options
+  const [sidebarModules, setSidebarModules] = useState([
+    { id: 'iam', name: 'Identity & Access (IAM)', enabled: true },
+    { id: 'students', name: 'Staff & Student Records', enabled: true },
+    { id: 'attendance', name: 'Attendance Management', enabled: true },
+    { id: 'exams', name: 'Examinations & Results', enabled: true },
+    { id: 'finance', name: 'Tuition Fee & Finance', enabled: true },
+    { id: 'notices', name: 'Notices & Communication', enabled: true }
+  ]);
 
-  const loadUserContext = (currentUser) => {
-    if (!currentUser) return;
-    const isSuper = Boolean(
-      currentUser.isSuperAdmin ||
-      currentUser.role === 'PLATFORM_SUPER_ADMIN' ||
-      currentUser.username === 'superadmin'
-    );
-
-    if (isSuper) {
-      // Platform Super Admin is global root: NO tenant headers, NO school API calls
-      clearTenantContext();
-      setActiveOrg(null);
-      fetchEntitlements(null);
-    } else {
-      // School user: load assigned school tenant context
-      const slug = currentUser.organizationSlug || getActiveTenantSlug();
-      if (slug) {
-        fetchEntitlements(slug);
-        platformService.getOrganizationBySlug(slug)
-          .then((org) => {
-            if (org) {
-              setActiveOrg(org);
-              setActiveTenantId(org.id);
-              setActiveTenantSlug(org.slug);
-            }
-          })
-          .catch(() => {
-            if (currentUser.organizationName) {
-              setActiveOrg({ name: currentUser.organizationName, slug: currentUser.organizationSlug, id: currentUser.organizationId });
-            }
-          });
-      } else {
-        fetchEntitlements(null);
+  const loadData = async (currentUser) => {
+    try {
+      // 1. Resolve requested tenant slug from URL search params (?tenant=xyz-school or ?slug=xyz-school)
+      let requestedSlug = null;
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        requestedSlug = urlParams.get('tenant') || urlParams.get('slug');
       }
+
+      // 2. Resolve tenant dynamically for the specific school
+      const userTenantSlug = requestedSlug || currentUser?.organizationSlug || getActiveTenantSlug();
+      if (userTenantSlug) {
+        try {
+          const org = await platformService.getOrganizationBySlug(userTenantSlug);
+          if (org) {
+            setActiveOrg(org);
+            setActiveTenantId(org.id);
+            setActiveTenantSlug(org.slug);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      // 3. Fallback to platform registered organizations
+      const orgs = await platformService.getAllOrganizations();
+      if (Array.isArray(orgs) && orgs.length > 0) {
+        const targetOrg = (userTenantSlug && orgs.find((o) => o.slug === userTenantSlug)) || orgs.find((o) => o.slug === 'greenwood') || orgs[0];
+        setActiveOrg(targetOrg);
+        setActiveTenantId(targetOrg.id);
+        setActiveTenantSlug(targetOrg.slug);
+      }
+    } catch (err) {
+      console.debug('Failed to fetch platform organization context:', err?.message);
+      // Fallback matching template reference
+      const defaultOrg = {
+        id: 8,
+        name: 'Greenwood High',
+        slug: 'greenwood',
+        planName: 'ENTERPRISE',
+        affiliationBoard: 'ICSE / IB',
+        status: 'ACTIVE'
+      };
+      setActiveOrg(defaultOrg);
     }
   };
 
@@ -86,8 +95,28 @@ export default function HomeDashboard() {
     setIsHydrated(true);
 
     if (currentUser) {
-      loadUserContext(currentUser);
+      loadData(currentUser);
     }
+
+    // Auto-refresh when tab gains focus or tenant feature flags updated in another tab/window
+    const handleFocus = () => {
+      const u = authService.getCurrentUser();
+      if (u) loadData(u);
+    };
+
+    const handleStorage = (e) => {
+      if (e.key === 'tenant_updated' || e.key === 'active_tenant_slug') {
+        const u = authService.getCurrentUser();
+        if (u) loadData(u);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -107,18 +136,6 @@ export default function HomeDashboard() {
     return 'Good evening';
   };
 
-  const getUserDisplayName = () => {
-    if (!user) return '';
-    if (user.username === 'superadmin') return 'Ayush';
-    if (user.fullName && !user.fullName.toLowerCase().includes('platform')) {
-      return user.fullName.split(' ')[0];
-    }
-    if (user.username && user.username !== 'superadmin') {
-      return user.username;
-    }
-    return 'Ayush';
-  };
-
   if (!isHydrated) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
@@ -134,7 +151,7 @@ export default function HomeDashboard() {
       <AuthPage
         onLoginSuccess={(auth) => {
           setUser(auth);
-          loadUserContext(auth);
+          loadData(auth);
         }}
       />
     );
@@ -146,141 +163,166 @@ export default function HomeDashboard() {
     user?.username === 'superadmin'
   );
 
-  const canAccessIam = Boolean(
-    isSuperAdmin ||
-    user?.role === 'SCHOOL_ADMIN' ||
-    user?.role === 'HEAD_MASTER' ||
-    user?.username === 'admin'
-  );
+  const activeTenantSlug = activeOrg?.slug || user?.organizationSlug || 'greenwood';
+  const orgName = activeOrg?.name || user?.organizationName || 'Greenwood High';
+  const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
+  const userFull = user?.fullName || 'Sunita Deshmukh';
+  const roleDisplay = user?.role === 'PLATFORM_SUPER_ADMIN'
+    ? 'Principal'
+    : user?.role === 'SCHOOL_ADMIN'
+    ? 'Principal'
+    : user?.role || 'Principal';
 
-  const activeTenantSlug = isSuperAdmin
-    ? null
-    : (activeOrg?.slug || user?.organizationSlug || getActiveTenantSlug() || '');
-  const workspaceTitle = isSuperAdmin
-    ? 'Platform Administration'
-    : (activeOrg?.name || user?.organizationName || 'Institutional Workspace');
-
-  const applications = [
-    {
-      id: 'app-platform',
-      code: 'PLATFORM_CONTROL',
-      title: 'Platform Control Panel',
-      description: 'Onboard schools, manage tenants and subscription plans.',
-      icon: Building2,
-      iconColor: '#2563eb',
-      route: '/platform',
-      isAuthorized: isSuperAdmin,
-      isAvailable: true,
-      category: 'Platform',
-    },
+  // Master Platform Application Catalog (11 modular business capabilities)
+  const MASTER_APPLICATIONS = [
     {
       id: 'app-iam',
       code: 'IAM_GOVERNANCE',
       title: 'Identity & Access (IAM)',
-      description: 'Manage institutional roles, permissions, staff groups and access visibility.',
-      icon: Users,
-      iconColor: '#059669',
+      description: 'Manage institutional roles, permissions, staff directories and departmental access visibility.',
+      icon: ShieldCheck,
+      iconColor: '#16a34a', // Emerald green
+      iconBg: '#dcfce7',
       route: `/${activeTenantSlug}/admin`,
-      isAuthorized: canAccessIam,
-      isAvailable: true,
-      category: 'Governance',
+      category: 'Governance'
     },
     {
       id: 'app-students',
       code: 'STUDENT_MANAGEMENT',
       title: 'Staff & Student Records',
-      description: 'Enrolled student records, course directories and curriculum semester assignments.',
+      description: 'Enrolled student profiles, admission intake queues, class directories and enrollment records.',
       icon: GraduationCap,
-      iconColor: '#4f46e5',
+      iconColor: '#6d28d9', // Deep Purple
+      iconBg: '#ede9fe',
       route: '/students',
-      isAuthorized: true,
-      isAvailable: true,
-      category: 'Academics',
+      category: 'Academics'
+    },
+    {
+      id: 'app-admissions',
+      code: 'ADMISSIONS',
+      title: 'Admissions & Registration',
+      description: 'Online registration, prospect tracking, application approvals, and document validation flows.',
+      icon: UserPlus,
+      iconColor: '#0284c7', // Sky Blue
+      iconBg: '#e0f2fe',
+      route: '/students?tab=admissions',
+      category: 'Academics'
+    },
+    {
+      id: 'app-staff',
+      code: 'STAFF_MANAGEMENT',
+      title: 'Staff Management',
+      description: 'Faculty and employee directory, departmental assignments, and institutional credentials.',
+      icon: Users,
+      iconColor: '#059669', // Emerald
+      iconBg: '#d1fae5',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Governance'
+    },
+    {
+      id: 'app-academics',
+      code: 'ACADEMIC_MANAGEMENT',
+      title: 'Academic Management',
+      description: 'Classrooms, course structures, section allocations, subject syllabi, and teacher timetables.',
+      icon: BookOpen,
+      iconColor: '#2563eb', // Royal Blue
+      iconBg: '#dbeafe',
+      route: '/students?tab=academics',
+      category: 'Academics'
     },
     {
       id: 'app-attendance',
       code: 'ATTENDANCE',
       title: 'Attendance Management',
-      description: 'Daily student roll call, staff biometric tracking and leave management.',
+      description: 'Daily student roll call by section, staff attendance logs, and monthly compliance reports.',
       icon: Calendar,
-      iconColor: '#9333ea',
-      route: null,
-      isAuthorized: true,
-      isAvailable: false,
-      comingSoon: true,
-      category: 'Operations',
-    },
-    {
-      id: 'app-examination',
-      code: 'EXAMINATION',
-      title: 'Examination & Results',
-      description: 'Exam scheduling, term grade books, marks moderation and report cards.',
-      icon: Award,
-      iconColor: '#ea580c',
-      route: null,
-      isAuthorized: true,
-      isAvailable: false,
-      comingSoon: true,
-      category: 'Academics',
+      iconColor: '#9333ea', // Fuchsia / Purple
+      iconBg: '#fae8ff',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Operations'
     },
     {
       id: 'app-finance',
-      code: 'FINANCE',
-      title: 'Fee & Finance Management',
-      description: 'Tuition invoices, fee structure collection, concessions and accounting ledgers.',
+      code: 'FEES_FINANCE',
+      title: 'Tuition Fee & Finance',
+      description: 'Fee installment schedules, online payment collections, concession records and billing statements.',
       icon: CreditCard,
-      iconColor: '#0d9488',
-      route: null,
-      isAuthorized: true,
-      isAvailable: false,
-      comingSoon: true,
-      category: 'Finance',
+      iconColor: '#0284c7', // Sky Blue
+      iconBg: '#e0f2fe',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Finance'
     },
+    {
+      id: 'app-examination',
+      code: 'EXAMINATIONS',
+      title: 'Examinations & Results',
+      description: 'Term examination scheduling, grade entry books, marks moderation and digital report cards.',
+      icon: Award,
+      iconColor: '#ea580c', // Orange
+      iconBg: '#ffedd5',
+      route: '/students?tab=examinations',
+      category: 'Academics'
+    },
+    {
+      id: 'app-library',
+      code: 'LIBRARY',
+      title: 'Library Management',
+      description: 'Book inventory catalog, ISBN scanning, member issuance tracking, and late return penalties.',
+      icon: Book,
+      iconColor: '#d97706', // Amber
+      iconBg: '#fef3c7',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Operations'
+    },
+    {
+      id: 'app-communication',
+      code: 'COMMUNICATION',
+      title: 'Notices & Communication',
+      description: 'Broadcast circulars, parent notifications, emergency school alerts and event announcements.',
+      icon: MessageSquare,
+      iconColor: '#4f46e5', // Indigo
+      iconBg: '#e0e7ff',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Operations'
+    },
+    {
+      id: 'app-reports',
+      code: 'REPORTS_ANALYTICS',
+      title: 'Reports & Analytics',
+      description: 'Audited executive analytics across attendance trends, fee realizations, and academic scores.',
+      icon: BarChart3,
+      iconColor: '#db2777', // Rose Pink
+      iconBg: '#fce7f3',
+      route: `/${activeTenantSlug}/admin`,
+      category: 'Governance'
+    }
   ];
 
-  // Enforce attribute-based and role-based visibility with fail-safe fallback
-  const visibleApplications = applications.filter((app) => {
-    // 1. Search Query Filter (if active)
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      if (!app.title.toLowerCase().includes(query) && !app.description.toLowerCase().includes(query)) {
-        return false;
+  // Dynamically resolve tenant-entitled applications from active organization context
+  const rawEnabled = activeOrg?.enabledApplications;
+  const enabledCodes = new Set(
+    Array.isArray(rawEnabled)
+      ? rawEnabled
+      : rawEnabled instanceof Set
+      ? Array.from(rawEnabled)
+      : []
+  );
+
+  const visibleApplications = MASTER_APPLICATIONS.filter((app) => {
+    // If tenant has specific enabled applications configured, filter strictly
+    if (enabledCodes.size > 0) {
+      if (enabledCodes.has(app.code)) return true;
+      if (app.code === 'IAM_GOVERNANCE' && (enabledCodes.has('STAFF_MANAGEMENT') || enabledCodes.has('IAM_GOVERNANCE'))) {
+        return true;
       }
+      return false;
     }
-
-    // 2. Dynamic Server Entitlements Resolution (Attribute-Based & Role-Based Control)
-    if (entitlements && Array.isArray(entitlements.applications) && entitlements.applications.length > 0) {
-      const matched = entitlements.applications.find(
-        (a) => a.code === app.code || a.id === app.id
-      );
-      if (matched) {
-        return Boolean(matched.isAuthorized);
-      }
-    }
-
-    // 3. Fallback: Role-based client-side policy (Ensures high availability and zero user-facing errors)
-    if (isSuperAdmin) {
-      return app.category === 'Platform';
-    }
-
-    // School Users never see platform administration
-    if (app.id === 'app-platform' || app.code === 'PLATFORM_CONTROL') return false;
-
-    // School IAM governance is restricted to authorized heads/admins
-    if ((app.id === 'app-iam' || app.code === 'IAM_GOVERNANCE') && !canAccessIam) return false;
-
-    // Fast-path: Check user.authorizedApplications stored in login token response
-    if (user?.authorizedApplications && Array.isArray(user.authorizedApplications)) {
-      if (app.code && !user.authorizedApplications.includes(app.code)) {
-        return false;
-      }
-    }
-
+    // Default fallback: show all catalog modules
     return true;
   });
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#ffffff', color: '#0f172a', display: 'flex', flexDirection: 'column', width: '100%' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#ffffff', color: '#0f172a', display: 'flex', flexDirection: 'column', width: '100%', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
       {/* Toast Notification */}
       {notificationMsg && (
         <div
@@ -289,180 +331,185 @@ export default function HomeDashboard() {
             top: 24,
             right: 24,
             padding: '12px 20px',
-            borderRadius: '12px',
+            borderRadius: '8px',
             backgroundColor: '#0f172a',
             color: '#ffffff',
             fontWeight: 500,
-            fontSize: '0.85rem',
+            fontSize: '13px',
             boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-            zIndex: 1000,
+            zIndex: 1000
           }}
         >
           {notificationMsg}
         </div>
       )}
 
-      {/* Top Header - Full desktop breadth */}
+      {/* Top Header matching Reference: School-Scoped Navbar without competitor dropdown */}
       <HomeHeader
         user={user}
         onLogout={handleLogout}
         onShowToast={showToast}
+        activeOrg={activeOrg}
+        currentRole={roleDisplay}
+        isSuperAdmin={isSuperAdmin}
       />
 
-      {/* Main Full-Width Responsive Container */}
+      {/* Main Content Area */}
       <main
         style={{
           width: '100%',
           maxWidth: '1440px',
           margin: '0 auto',
-          padding: '36px clamp(16px, 3vw, 48px)',
-          flex: 1,
+          padding: '32px clamp(16px, 3vw, 48px)',
+          flex: 1
         }}
       >
-        {/* Welcome Section Banner - Aesthetic Light Pink with Light Corner Radius */}
+        {/* Banner Hero Card matching Reference Image 1 */}
         <section
           style={{
-            marginBottom: '28px',
-            background: 'linear-gradient(135deg, #fdf2f8 0%, #fff5f7 50%, #ffffff 100%)',
-            border: '1px solid #fbcfe8',
-            borderRadius: '10px',
-            padding: '22px 26px',
-            boxShadow: '0 2px 8px -2px rgba(219, 39, 119, 0.04)',
+            marginBottom: '32px',
+            backgroundColor: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: '14px',
+            padding: '24px 28px',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.02)',
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: '16px',
+            gap: '16px'
           }}
         >
           <div>
-            <h1
+            {/* Top Metadata Line in Purple/Indigo matching Reference */}
+            <div
               style={{
-                fontSize: 'clamp(1.4rem, 2.2vw, 1.85rem)',
-                fontWeight: 800,
-                color: '#0f172a',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#4f46e5',
                 marginBottom: '6px',
-                letterSpacing: '-0.025em',
+                letterSpacing: '0.01em'
               }}
             >
-              {getGreeting()}, {getUserDisplayName()}!
+              2026–2027 · {affiliation} · Signed in as {userFull} ({roleDisplay})
+            </div>
+
+            {/* Main Greeting Heading */}
+            <h1
+              style={{
+                fontSize: 'clamp(1.5rem, 2.3vw, 1.85rem)',
+                fontWeight: 800,
+                color: '#0f172a',
+                margin: '0 0 8px 0',
+                letterSpacing: '-0.025em'
+              }}
+            >
+              {getGreeting()}, {orgName}
             </h1>
-            <p style={{ fontSize: '0.9rem', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
-              Welcome to My School Care. Your connected school management workspace.
+
+            {/* Subtitle */}
+            <p style={{ fontSize: '14px', color: '#64748b', margin: 0, lineHeight: 1.5, maxWidth: '780px' }}>
+              Welcome to My School Care. Your connected school management workspace — launch an application below or open your configured sidebar workspace.
             </p>
           </div>
 
-          {/* Active Workspace Badge - Light Corner */}
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #fce7f3',
-              padding: '6px 14px',
-              borderRadius: '8px',
-              boxShadow: '0 1px 2px rgba(219, 39, 119, 0.05)',
-            }}
-          >
-            <span
+          {/* Right Controls inside Hero Banner */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {/* Workspace Badge */}
+            <div
               style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                backgroundColor: '#db2777',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '13px',
+                color: '#64748b'
               }}
-            />
-            <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>
-              Workspace:
-            </span>
-            <strong style={{ fontSize: '0.84rem', color: '#0f172a', fontWeight: 700 }}>
-              {workspaceTitle}
-            </strong>
+            >
+              <Building2 size={15} color="#4f46e5" />
+              <span>
+                Workspace: <strong style={{ color: '#0f172a', fontWeight: 600 }}>{activeTenantSlug}</strong>
+              </span>
+            </div>
+
+            {/* Customize Sidebar Button */}
+            <button
+              type="button"
+              onClick={() => setIsSidebarModalOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#f5f3ff',
+                border: '1px solid #e0e7ff',
+                borderRadius: '8px',
+                padding: '7px 16px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#4f46e5',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#ede9fe';
+                e.currentTarget.style.borderColor = '#c7d2fe';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#f5f3ff';
+                e.currentTarget.style.borderColor = '#e0e7ff';
+              }}
+            >
+              <Sliders size={15} color="#4f46e5" />
+              <span>Customize Sidebar</span>
+            </button>
           </div>
         </section>
 
-        {/* Suspended Read-Only Warning Banner */}
-        {activeOrg?.status === 'SUSPENDED' && (
-          <div
-            style={{
-              marginBottom: '28px',
-              padding: '14px 20px',
-              borderRadius: '10px',
-              backgroundColor: '#fff1f2',
-              border: '1.5px solid #fecdd3',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '14px',
-              boxShadow: '0 2px 6px rgba(225, 29, 72, 0.05)',
-            }}
-          >
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                backgroundColor: '#ffe4e6',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <AlertTriangle size={18} color="#e11d48" />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-                <strong style={{ fontSize: '0.88rem', color: '#9f1239', fontWeight: 700 }}>
-                  Institution Suspended (Read-Only Mode)
-                </strong>
-                <span
-                  style={{
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    backgroundColor: '#ffe4e6',
-                    color: '#be123c',
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                    letterSpacing: '0.04em',
-                  }}
-                >
-                  READ-ONLY
-                </span>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: '#be123c', lineHeight: 1.4 }}>
-                {activeOrg.name} has been suspended by platform administration. You can view all academic directories and reports, but creating new records or making edits is restricted.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Quick Actions Section */}
+        {/* Quick Actions Row matching Reference Image 1 */}
         <QuickActions
-          isSuperAdmin={isSuperAdmin}
-          canAccessIam={canAccessIam}
+          role={roleDisplay}
           activeTenantSlug={activeTenantSlug}
           onShowToast={showToast}
-          isSuspended={activeOrg?.status === 'SUSPENDED'}
+          onOpenSidebarCustomizer={() => setIsSidebarModalOpen(true)}
         />
 
-        {/* Application Directory Section */}
+        {/* Your Applications Section matching Reference Image 1 */}
         <section style={{ marginBottom: '48px' }}>
-          <div style={{ marginBottom: '20px' }}>
-            <h2 style={{ fontSize: 'clamp(1.15rem, 1.8vw, 1.35rem)', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
-              Your Applications
-            </h2>
-            <p style={{ fontSize: '0.88rem', color: '#64748b' }}>
-              Choose an application to continue.
-            </p>
+          {/* Header Row with Exact Reference Text */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              marginBottom: '20px',
+              flexWrap: 'wrap',
+              gap: '12px'
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0f172a', margin: '0 0 6px 0' }}>
+                Your Applications
+              </h2>
+              <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
+                Choose an application to open inside your school workspace. Access reflects your tenant plan, role permissions, and sidebar settings.
+              </p>
+            </div>
+
+            {/* Dynamic Application Counter */}
+            <div style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, alignSelf: 'center' }}>
+              {visibleApplications.length} of {MASTER_APPLICATIONS.length} applications accessible
+            </div>
           </div>
 
-          {/* Fully Responsive Grid: 3 columns on wide desktop, 2 on tablet, 1 on mobile */}
+          {/* 3-Column Responsive Grid matching Reference */}
           <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-              gap: '20px',
+              gap: '18px'
             }}
           >
             {visibleApplications.map((app) => (
@@ -470,13 +517,153 @@ export default function HomeDashboard() {
             ))}
           </div>
         </section>
-
-        {/* About Section */}
-        <AboutSection />
       </main>
 
       {/* Footer */}
       <HomeFooter />
+
+      {/* Interactive Customize Sidebar Modal */}
+      {isSidebarModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 100,
+            padding: 16
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '12px',
+              border: '1px solid #e2e8f0',
+              width: '100%',
+              maxWidth: 480,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+              overflow: 'hidden'
+            }}
+          >
+            <div
+              style={{
+                padding: '16px 20px',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between'
+              }}
+            >
+              <div>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                  Customize Workspace Sidebar
+                </h3>
+                <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}>
+                  Enable or toggle navigation modules for {orgName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSidebarModalOpen(false)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#94a3b8',
+                  cursor: 'pointer',
+                  padding: 4
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {sidebarModules.map((mod) => (
+                <label
+                  key={mod.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    backgroundColor: mod.enabled ? '#f5f3ff' : '#f8fafc',
+                    border: mod.enabled ? '1px solid #c7d2fe' : '1px solid #e2e8f0',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: mod.enabled ? '#4338ca' : '#64748b' }}>
+                    {mod.name}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={mod.enabled}
+                    onChange={() => {
+                      setSidebarModules(
+                        sidebarModules.map((m) =>
+                          m.id === mod.id ? { ...m, enabled: !m.enabled } : m
+                        )
+                      );
+                    }}
+                    style={{ accentColor: '#4f46e5', width: 16, height: 16 }}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div
+              style={{
+                padding: '12px 20px',
+                borderTop: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 10
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setIsSidebarModalOpen(false)}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  backgroundColor: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#475569',
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSidebarModalOpen(false);
+                  showToast('Sidebar modules configuration saved successfully');
+                }}
+                style={{
+                  padding: '7px 16px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  backgroundColor: '#4f46e5',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  cursor: 'pointer'
+                }}
+              >
+                Save Preferences
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

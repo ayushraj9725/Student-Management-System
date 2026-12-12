@@ -1,5 +1,0 @@
-{
-  "/page": "app/page.js",
-  "/[slug]/admin/page": "app/[slug]/admin/page.js",
-  "/students/page": "app/students/page.js"
-}

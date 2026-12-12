@@ -57,6 +57,13 @@ public class User extends BaseEntity implements UserDetails {
     @Column(name = "is_super_admin")
     private Boolean isSuperAdmin = false;
 
+    @Column(name = "phone_number", length = 20)
+    private String phoneNumber;
+
+    @Builder.Default
+    @Column(name = "phone_verified")
+    private Boolean phoneVerified = false;
+
     public User(String username, String password, String fullName, String role) {
         this.username = username;
         this.password = password;

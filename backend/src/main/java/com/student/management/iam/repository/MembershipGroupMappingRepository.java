@@ -11,6 +11,8 @@ public interface MembershipGroupMappingRepository extends JpaRepository<Membersh
 
     List<MembershipGroupMapping> findAllByMembershipId(Long membershipId);
 
+    List<MembershipGroupMapping> findAllByMembershipIdIn(List<Long> membershipIds);
+
     List<MembershipGroupMapping> findAllByGroupId(Long groupId);
 
     boolean existsByMembershipIdAndGroupId(Long membershipId, Long groupId);

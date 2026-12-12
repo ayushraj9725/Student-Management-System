@@ -3,6 +3,7 @@ package com.student.management.platform.controller;
 import com.student.management.platform.dto.request.CreateOrganizationRequest;
 import com.student.management.platform.dto.request.UpdateOrganizationStatusRequest;
 import com.student.management.platform.dto.response.OrganizationResponse;
+import com.student.management.platform.dto.response.PublicOrganizationResponse;
 import com.student.management.platform.dto.response.SubscriptionPlanResponse;
 import com.student.management.platform.dto.response.TenantAnalyticsResponse;
 import com.student.management.platform.service.PlatformService;
@@ -28,26 +29,35 @@ public class PlatformAdminController {
     private final PlatformService platformService;
 
     @GetMapping("/plans")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS')")
     public ResponseEntity<List<SubscriptionPlanResponse>> getAllPlans() {
         log.debug("REST request to get all subscription plans");
         return ResponseEntity.ok(platformService.getAllPlans());
     }
 
     @GetMapping("/organizations")
-    @PreAuthorize("hasRole('PLATFORM_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS')")
     public ResponseEntity<List<OrganizationResponse>> getAllOrganizations() {
         log.debug("REST request to get all organizations");
         return ResponseEntity.ok(platformService.getAllOrganizations());
     }
 
     @GetMapping("/organizations/slug/{slug}")
-    public ResponseEntity<OrganizationResponse> getOrganizationBySlug(@PathVariable String slug) {
+    public ResponseEntity<PublicOrganizationResponse> getOrganizationBySlug(@PathVariable String slug) {
         log.debug("REST request to get organization by slug: {}", slug);
-        return ResponseEntity.ok(platformService.getOrganizationBySlug(slug));
+        OrganizationResponse org = platformService.getOrganizationBySlug(slug);
+        return ResponseEntity.ok(PublicOrganizationResponse.builder()
+                .id(org.getId())
+                .name(org.getName())
+                .slug(org.getSlug())
+                .planName(org.getPlanName())
+                .status(org.getStatus())
+                .enabledApplications(org.getEnabledApplications())
+                .build());
     }
 
     @PostMapping("/organizations")
-    @PreAuthorize("hasRole('PLATFORM_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST')")
     public ResponseEntity<OrganizationResponse> createOrganization(@Valid @RequestBody CreateOrganizationRequest request) {
         log.info("REST request to onboard organization: {}", request.getName());
         OrganizationResponse response = platformService.createOrganization(request);
@@ -55,7 +65,7 @@ public class PlatformAdminController {
     }
 
     @PatchMapping("/organizations/{id}/status")
-    @PreAuthorize("hasRole('PLATFORM_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST')")
     public ResponseEntity<OrganizationResponse> updateStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateOrganizationStatusRequest request) {
@@ -64,9 +74,25 @@ public class PlatformAdminController {
     }
 
     @GetMapping("/organizations/{id}/analytics")
-    @PreAuthorize("hasRole('PLATFORM_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS')")
     public ResponseEntity<TenantAnalyticsResponse> getTenantAnalytics(@PathVariable Long id) {
         log.debug("REST request to get analytics for organization ID: {}", id);
         return ResponseEntity.ok(platformService.getTenantAnalytics(id));
+    }
+
+    @PutMapping("/organizations/{id}/applications")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST')")
+    public ResponseEntity<OrganizationResponse> updateOrganizationApplications(
+            @PathVariable Long id,
+            @Valid @RequestBody com.student.management.platform.dto.request.UpdateOrganizationApplicationsRequest request) {
+        log.info("REST request to update applications for organization ID: {}", id);
+        return ResponseEntity.ok(platformService.updateOrganizationApplications(id, request));
+    }
+
+    @GetMapping("/applications/catalog")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS')")
+    public ResponseEntity<List<com.student.management.platform.dto.response.ApplicationModuleCatalogDto>> getApplicationCatalog() {
+        log.debug("REST request to get platform application catalog");
+        return ResponseEntity.ok(platformService.getApplicationCatalog());
     }
 }

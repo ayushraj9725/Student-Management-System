@@ -22,8 +22,21 @@ export interface OrganizationResponse {
   status: OrganizationStatus;
   contactEmail: string;
   activationOtp?: string;
+  enabledApplications?: string[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ApplicationModuleCatalogDto {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  route?: string;
+  category: string;
+  iconColor: string;
+  comingSoon: boolean;
+  requiredPermissions: string[];
 }
 
 export interface CreateOrganizationRequest {
@@ -45,6 +58,38 @@ export interface TenantAnalyticsResponse {
   status: OrganizationStatus;
   totalStudents: number;
   maxStudentsQuota: number;
+  totalStaff: number;
+  maxStaffQuota: number;
+  storageUsedBytes: number;
+  storageMaxBytes: number;
+  lastActive: string;
+}
+
+export type PlatformRole = 
+  | 'PLATFORM_SUPER_ADMIN' 
+  | 'ONBOARDING_SPECIALIST' 
+  | 'SUPPORT_ENGINEER' 
+  | 'BILLING_OPERATIONS';
+
+export interface OperatorResponse {
+  id: number;
+  fullName: string;
+  email: string;
+  role: PlatformRole | string;
+  status: 'ACTIVE' | 'INVITED' | string;
+  lastActive?: string;
+  createdAt?: string;
+  createdBy?: number;
+  isPendingInvite: boolean;
+  invitationToken?: string;
+}
+
+export interface InviteOperatorRequest {
+  fullName: string;
+  email: string;
+  role: PlatformRole | string;
+  phoneNumber?: string;
+}
   totalStaffMembers: number;
   maxStaffQuota: number;
 }
@@ -137,6 +182,8 @@ export interface Student {
 export interface LoginRequest {
   usernameOrEmail: string;
   password: string;
+  authScope?: 'PLATFORM' | 'TENANT';
+  targetOrgSlug?: string;
 }
 
 export interface AuthTokenResponse {

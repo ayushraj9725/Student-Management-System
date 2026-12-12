@@ -113,4 +113,14 @@
 - **Zero Premature Claims of Completion:** Never declare a feature or phase as complete until all workflows and edge cases are genuinely coded, compiled, and tested.
 - **Zero Stealth-Patching:** Never covertly modify code in the background when asked a question to pretend it was always there. Always provide 100% honesty and transparency on current code status.
 
+## 21. Smooth Custom Dropdowns Mandate (Zero Ugly Native OS Selects)
+- **Absolute Prohibition on Raw Native `<select>` Elements:** Under no circumstance should user-facing filters, dropdowns, tier switchers, or table actions use the raw HTML `<select>` tag, which renders harsh, platform-dependent Windows OS popups.
+- **Mandatory Reusable `SmoothDropdown` Component:** All dropdown controls must use `SmoothDropdown` (`frontend/src/components/common/SmoothDropdown.jsx`), which guarantees:
+  - Clean border (`#cbd5e1`), subtle border radius (`6px`), and soft hover interaction (`#f8fafc`).
+  - Smooth chevron rotation (`transform: rotate(180deg)`) on toggle.
+  - Floating popover menu with gentle box-shadow, rounded container (`8px`), and smooth fade/slide animation.
+  - Option items with rounded hover pills, checkmark icons for selected state, and responsive width handling.
+  - Outside-click dismiss listener and Escape key handling.
+
+
 
