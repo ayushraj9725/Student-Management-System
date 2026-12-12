@@ -49,10 +49,16 @@ public class RbacServiceImpl implements RbacService {
     private final OtpService otpService;
     private final OrganizationRepository organizationRepository;
     private final com.student.management.iam.security.service.RbacAuthorizationService rbacAuthorizationService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.student.management.applications.service.ApplicationEntitlementService applicationEntitlementService;
 
     private void evictOrgPermissionCache(Long orgId) {
         if (rbacAuthorizationService != null && orgId != null) {
             rbacAuthorizationService.evictOrg(orgId);
+        }
+        if (applicationEntitlementService != null && orgId != null) {
+            applicationEntitlementService.evictOrgFlagsCache(orgId);
         }
     }
 

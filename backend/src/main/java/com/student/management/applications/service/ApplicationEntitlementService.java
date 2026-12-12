@@ -13,5 +13,7 @@ public interface ApplicationEntitlementService {
     UserApplicationEntitlementResponse getEntitlementsForCurrentCaller(Long orgId, String orgSlug);
 
     List<String> getAuthorizedApplicationCodes(Long userId, Long orgId);
+
+    void evictOrgFlagsCache(Long orgId);
 }
 

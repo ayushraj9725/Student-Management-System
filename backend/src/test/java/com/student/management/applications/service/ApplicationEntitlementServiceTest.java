@@ -25,7 +25,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ApplicationEntitlementServiceTest {
@@ -110,7 +110,7 @@ class ApplicationEntitlementServiceTest {
                 .effectivePermissions(new HashSet<>(Arrays.asList("rbac:manage", "student:read", "attendance:mark")))
                 .directRoles(Collections.singletonList("PRINCIPAL"))
                 .build();
-        when(rbacService.getMemberPermissionSummary(501L)).thenReturn(summary);
+        when(rbacService.getMemberPermissionSummary(1L, 501L)).thenReturn(summary);
 
         UserApplicationEntitlementResponse response = entitlementService.getUserEntitlements(101L, 1L);
 
@@ -150,7 +150,7 @@ class ApplicationEntitlementServiceTest {
                 .effectivePermissions(new HashSet<>(Arrays.asList("student:read", "attendance:mark")))
                 .directRoles(Collections.singletonList("TEACHER"))
                 .build();
-        when(rbacService.getMemberPermissionSummary(502L)).thenReturn(summary);
+        when(rbacService.getMemberPermissionSummary(2L, 502L)).thenReturn(summary);
 
         UserApplicationEntitlementResponse response = entitlementService.getUserEntitlements(102L, 2L);
 
@@ -182,7 +182,7 @@ class ApplicationEntitlementServiceTest {
                 .effectivePermissions(new HashSet<>(Collections.singletonList("student:read")))
                 .directRoles(Collections.singletonList("TEACHER"))
                 .build();
-        when(rbacService.getMemberPermissionSummary(502L)).thenReturn(summary);
+        when(rbacService.getMemberPermissionSummary(1L, 502L)).thenReturn(summary);
 
         UserApplicationEntitlementResponse response = entitlementService.getUserEntitlements(102L, 1L);
 
@@ -212,7 +212,7 @@ class ApplicationEntitlementServiceTest {
                 .effectivePermissions(new HashSet<>(Arrays.asList("student:read", "attendance:mark")))
                 .directRoles(Collections.singletonList("TEACHER"))
                 .build();
-        when(rbacService.getMemberPermissionSummary(anyLong())).thenReturn(permAll);
+        when(rbacService.getMemberPermissionSummary(anyLong(), anyLong())).thenReturn(permAll);
 
         // Call for School A
         UserApplicationEntitlementResponse respA = entitlementService.getUserEntitlements(102L, 1L);
@@ -229,5 +229,122 @@ class ApplicationEntitlementServiceTest {
         assertTrue(mapA.get("ATTENDANCE").getIsAuthorized());
         // School B has Attendance disabled -> false (isolated!)
         assertFalse(mapB.get("ATTENDANCE").getIsAuthorized());
+    }
+
+    @Test
+    @DisplayName("L1 RAM Cache Hit: Repeated calls hit organizationRepository only once (0 DB queries on hot path)")
+    void testL1CachePreventsRepeatedDbQueries() {
+        when(userRepository.findById(101L)).thenReturn(Optional.of(principalUser));
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(schoolA));
+        Membership membership = Membership.builder().id(501L).userId(101L).organizationId(1L).status(MembershipStatus.ACTIVE).build();
+        when(membershipRepository.findByUserIdAndOrganizationId(101L, 1L)).thenReturn(Optional.of(membership));
+        when(rbacService.getMemberPermissionSummary(1L, 501L)).thenReturn(MemberPermissionSummaryResponse.builder()
+                .membershipId(501L)
+                .effectivePermissions(new HashSet<>(Arrays.asList("student:read", "attendance:mark", "rbac:manage")))
+                .build());
+
+        List<String> first = entitlementService.getAuthorizedApplicationCodes(101L, 1L);
+        List<String> second = entitlementService.getAuthorizedApplicationCodes(101L, 1L);
+        List<String> third = entitlementService.getAuthorizedApplicationCodes(101L, 1L);
+
+        assertEquals(first, second);
+        assertEquals(first, third);
+        assertTrue(first.contains("ATTENDANCE"));
+        verify(organizationRepository, times(1)).findById(1L);
+    }
+
+    @Test
+    @DisplayName("Immediate Write Eviction: evictOrgFlagsCache forces refresh of updated feature flags")
+    void testEvictOrgFlagsCacheRefreshesFlags() {
+        when(userRepository.findById(101L)).thenReturn(Optional.of(principalUser));
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(schoolA));
+        Membership membership = Membership.builder().id(501L).userId(101L).organizationId(1L).status(MembershipStatus.ACTIVE).build();
+        when(membershipRepository.findByUserIdAndOrganizationId(101L, 1L)).thenReturn(Optional.of(membership));
+        when(rbacService.getMemberPermissionSummary(1L, 501L)).thenReturn(MemberPermissionSummaryResponse.builder()
+                .membershipId(501L)
+                .effectivePermissions(new HashSet<>(Arrays.asList("student:read", "attendance:mark", "rbac:manage", "finance:read")))
+                .build());
+
+        List<String> before = entitlementService.getAuthorizedApplicationCodes(101L, 1L);
+        assertFalse(before.contains("FEES_FINANCE"));
+
+        // Admin enables FEES_FINANCE and evicts cache
+        schoolA.setEnabledApplications(new HashSet<>(Arrays.asList("STUDENT_MANAGEMENT", "IAM_GOVERNANCE", "ATTENDANCE", "FEES_FINANCE")));
+        entitlementService.evictOrgFlagsCache(1L);
+
+        List<String> after = entitlementService.getAuthorizedApplicationCodes(101L, 1L);
+        assertTrue(after.contains("FEES_FINANCE"));
+        verify(organizationRepository, times(2)).findById(1L);
+    }
+
+    @Test
+    @DisplayName("Availability Over Consistency: Stale-While-Error serves last known flags if DB fails")
+    void testStaleWhileErrorServesCachedFlagsWhenDbFails() {
+        when(userRepository.findById(101L)).thenReturn(Optional.of(principalUser));
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(schoolA));
+        Membership membership = Membership.builder().id(501L).userId(101L).organizationId(1L).status(MembershipStatus.ACTIVE).build();
+        when(membershipRepository.findByUserIdAndOrganizationId(101L, 1L)).thenReturn(Optional.of(membership));
+        when(rbacService.getMemberPermissionSummary(1L, 501L)).thenReturn(MemberPermissionSummaryResponse.builder()
+                .membershipId(501L)
+                .effectivePermissions(new HashSet<>(Arrays.asList("student:read", "attendance:mark", "rbac:manage")))
+                .build());
+
+        // 1. Warm up cache while DB is healthy
+        UserApplicationEntitlementResponse warm = entitlementService.getUserEntitlements(101L, 1L);
+        assertTrue(warm.getApplications().stream().anyMatch(a -> "ATTENDANCE".equals(a.getCode()) && a.getIsAuthorized()));
+
+        // 2. Simulate soft TTL expiry + DB outage
+        entitlementService.expireOrgFlagsCacheForTest(1L);
+        when(organizationRepository.findById(1L)).thenThrow(new RuntimeException("Simulated PostgreSQL connection timeout"));
+
+        // 3. Org feature flags stay available from stale RAM cache while RBAC permissions are verified
+        UserApplicationEntitlementResponse fallbackResp = entitlementService.getUserEntitlements(101L, 1L);
+        assertNotNull(fallbackResp);
+        assertTrue(fallbackResp.getApplications().stream().anyMatch(a -> "ATTENDANCE".equals(a.getCode()) && a.getIsAuthorized()));
+    }
+
+    @Test
+    @DisplayName("Security Fail-Closed: Missing or SUSPENDED membership denies all tenant apps regardless of User.role")
+    void testMissingOrSuspendedMembershipDenied() {
+        when(userRepository.findById(102L)).thenReturn(Optional.of(teacherUser));
+        when(membershipRepository.findByUserIdAndOrganizationId(102L, 1L)).thenReturn(Optional.empty());
+
+        UserApplicationEntitlementResponse noMember = entitlementService.getUserEntitlements(102L, 1L);
+        assertTrue(noMember.getApplications().isEmpty());
+
+        Membership suspended = Membership.builder().id(502L).userId(102L).organizationId(1L).status(MembershipStatus.SUSPENDED).build();
+        when(membershipRepository.findByUserIdAndOrganizationId(102L, 1L)).thenReturn(Optional.of(suspended));
+
+        UserApplicationEntitlementResponse suspendedResp = entitlementService.getUserEntitlements(102L, 1L);
+        assertTrue(suspendedResp.getApplications().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Security Fail-Closed: Role name TEACHER without permissions gets zero modules (no role/default bypass)")
+    void testNoRoleNameOrDefaultStudentBypass() {
+        when(userRepository.findById(102L)).thenReturn(Optional.of(teacherUser));
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(schoolA));
+        Membership membership = Membership.builder().id(502L).userId(102L).organizationId(1L).status(MembershipStatus.ACTIVE).build();
+        when(membershipRepository.findByUserIdAndOrganizationId(102L, 1L)).thenReturn(Optional.of(membership));
+        when(rbacService.getMemberPermissionSummary(1L, 502L)).thenReturn(MemberPermissionSummaryResponse.builder()
+                .membershipId(502L)
+                .effectivePermissions(Collections.emptySet())
+                .directRoles(Collections.singletonList("TEACHER"))
+                .build());
+
+        UserApplicationEntitlementResponse resp = entitlementService.getUserEntitlements(102L, 1L);
+        assertTrue(resp.getApplications().stream().noneMatch(ApplicationEntitlementDto::getIsAuthorized));
+    }
+
+    @Test
+    @DisplayName("Security Fail-Closed: RBAC lookup exception fails closed instead of granting fallback access")
+    void testRbacFailureFailsClosed() {
+        when(userRepository.findById(102L)).thenReturn(Optional.of(teacherUser));
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(schoolA));
+        Membership membership = Membership.builder().id(502L).userId(102L).organizationId(1L).status(MembershipStatus.ACTIVE).build();
+        when(membershipRepository.findByUserIdAndOrganizationId(102L, 1L)).thenReturn(Optional.of(membership));
+        when(rbacService.getMemberPermissionSummary(1L, 502L)).thenThrow(new RuntimeException("RBAC DB failure"));
+
+        assertThrows(RuntimeException.class, () -> entitlementService.getUserEntitlements(102L, 1L));
     }
 }
