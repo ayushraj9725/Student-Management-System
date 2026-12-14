@@ -18,10 +18,11 @@ import {
  */
 export const rbacService = {
   /**
-   * Fetch system capability permissions catalog.
+   * Fetch system capability permissions catalog (filtered by tenant enabled applications when orgId is supplied).
    */
-  async getAllPermissions(): Promise<PermissionResponse[]> {
-    return apiRequest<PermissionResponse[]>('/iam/permissions');
+  async getAllPermissions(orgId?: number): Promise<PermissionResponse[]> {
+    const query = orgId ? `?orgId=${orgId}` : '';
+    return apiRequest<PermissionResponse[]>(`/iam/permissions${query}`);
   },
 
   /**

@@ -66,8 +66,53 @@ public class RbacServiceImpl implements RbacService {
     @Transactional(readOnly = true)
     public List<PermissionResponse> getAllPermissions() {
         log.debug("Fetching all system capability permissions");
-        List<Permission> permissions = permissionRepository.findAll();
-        return rbacMapper.toPermissionResponseList(permissions);
+        return permissionRepository.findAll().stream()
+                .map(this::toEnrichedPermissionResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PermissionResponse> getPermissionsForOrganization(Long orgId) {
+        if (orgId == null) {
+            return getAllPermissions();
+        }
+        Optional<com.student.management.platform.entity.Organization> orgOpt = organizationRepository.findById(orgId);
+        if (orgOpt.isEmpty()) {
+            log.warn("Cannot resolve organization ID {} for permission catalog. Returning empty list.", orgId);
+            return Collections.emptyList();
+        }
+
+        Set<String> enabledApps = orgOpt.get().getEnabledApplicationCodes() != null
+                ? orgOpt.get().getEnabledApplicationCodes()
+                : Collections.emptySet();
+
+        Set<String> availableModuleCodes = Arrays.stream(com.student.management.applications.registry.ApplicationModule.values())
+                .filter(com.student.management.applications.registry.ApplicationModule::isAvailable)
+                .map(com.student.management.applications.registry.ApplicationModule::getCode)
+                .collect(Collectors.toSet());
+
+        log.debug("Fetching tenant-scoped capability permissions for orgId={} (enabledApps={})", orgId, enabledApps);
+        return permissionRepository.findAll().stream()
+                .map(this::toEnrichedPermissionResponse)
+                .filter(resp -> {
+                    String appCode = resp.getApplicationCode();
+                    if ("IAM_GOVERNANCE".equals(appCode)) {
+                        return true;
+                    }
+                    return availableModuleCodes.contains(appCode) && enabledApps.contains(appCode);
+                })
+                .collect(Collectors.toList());
+    }
+
+    private PermissionResponse toEnrichedPermissionResponse(Permission permission) {
+        PermissionResponse resp = rbacMapper.toResponse(permission);
+        String code = permission.getCode();
+        resp.setApplicationCode(com.student.management.iam.catalog.PermissionCatalog.resolveApplicationCode(code));
+        resp.setApplicationTitle(com.student.management.iam.catalog.PermissionCatalog.resolveApplicationTitle(code));
+        resp.setResource(com.student.management.iam.catalog.PermissionCatalog.resolveResource(code));
+        resp.setAction(com.student.management.iam.catalog.PermissionCatalog.resolveAction(code));
+        return resp;
     }
 
     @Override
@@ -83,7 +128,7 @@ public class RbacServiceImpl implements RbacService {
                         Collectors.mapping(RolePermission::getPermissionId, Collectors.toList())));
 
         Map<Long, PermissionResponse> permResponseMap = permissionRepository.findAll().stream()
-                .collect(Collectors.toMap(Permission::getId, rbacMapper::toResponse));
+                .collect(Collectors.toMap(Permission::getId, this::toEnrichedPermissionResponse));
 
         return roles.stream().map(role -> {
             List<Long> permIds = roleToPermIds.getOrDefault(role.getId(), Collections.emptyList());

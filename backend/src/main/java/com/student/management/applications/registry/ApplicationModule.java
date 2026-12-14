@@ -39,7 +39,7 @@ public enum ApplicationModule {
             "#4f46e5",
             true,
             false,
-            new HashSet<>(Arrays.asList("student:read", "student:create", "STUDENT_CRUD"))
+            new HashSet<>(Arrays.asList("student:read", "student:create", "student:update", "student:delete", "student:export", "student:manage", "STUDENT_CRUD"))
     ),
 
     ADMISSIONS(
@@ -52,7 +52,7 @@ public enum ApplicationModule {
             "#0284c7",
             true,
             false,
-            new HashSet<>(Arrays.asList("admission:manage", "admission:read"))
+            new HashSet<>(Arrays.asList("admission:read", "admission:create", "admission:update", "admission:approve", "admission:delete", "admission:manage"))
     ),
 
     STAFF_MANAGEMENT(
@@ -65,7 +65,7 @@ public enum ApplicationModule {
             "#059669",
             true,
             false,
-            new HashSet<>(Arrays.asList("staff:read", "staff:manage"))
+            new HashSet<>(Arrays.asList("staff:read", "staff:create", "staff:update", "staff:delete", "staff:export", "staff:manage"))
     ),
 
     ACADEMIC_MANAGEMENT(
@@ -78,7 +78,7 @@ public enum ApplicationModule {
             "#2563eb",
             true,
             false,
-            new HashSet<>(Arrays.asList("academic:manage", "academic:read"))
+            new HashSet<>(Arrays.asList("academic:read", "academic:create", "academic:update", "academic:delete", "academic:export", "academic:manage", "course:read", "course:manage"))
     ),
 
     ATTENDANCE(
@@ -91,7 +91,7 @@ public enum ApplicationModule {
             "#9333ea",
             true,
             false,
-            new HashSet<>(Arrays.asList("attendance:mark", "ATTENDANCE_MODULE"))
+            new HashSet<>(Arrays.asList("attendance:read", "attendance:mark", "attendance:update", "attendance:delete", "attendance:export", "attendance:manage", "ATTENDANCE_MODULE"))
     ),
 
     FEES_FINANCE(
@@ -104,7 +104,7 @@ public enum ApplicationModule {
             "#0d9488",
             true,
             false,
-            new HashSet<>(Arrays.asList("finance:read", "finance:manage", "fee:read"))
+            new HashSet<>(Arrays.asList("finance:read", "finance:collect", "finance:update", "finance:void", "finance:export", "finance:manage", "fee:read"))
     ),
 
     EXAMINATIONS(
@@ -117,7 +117,7 @@ public enum ApplicationModule {
             "#ea580c",
             true,
             false,
-            new HashSet<>(Arrays.asList("grade:enter", "exam:manage"))
+            new HashSet<>(Arrays.asList("exam:read", "exam:create", "exam:marks_entry", "exam:publish", "exam:delete", "exam:manage", "grade:enter"))
     ),
 
     LIBRARY(
@@ -130,7 +130,7 @@ public enum ApplicationModule {
             "#d97706",
             true,
             false,
-            new HashSet<>(Arrays.asList("library:read", "library:manage"))
+            new HashSet<>(Arrays.asList("library:read", "library:create", "library:update", "library:delete", "library:manage"))
     ),
 
     COMMUNICATION(
@@ -143,7 +143,7 @@ public enum ApplicationModule {
             "#7c3aed",
             true,
             false,
-            new HashSet<>(Arrays.asList("communication:broadcast", "notice:create"))
+            new HashSet<>(Arrays.asList("communication:read", "communication:broadcast", "communication:manage", "notice:create"))
     ),
 
     REPORTS_ANALYTICS(
@@ -156,7 +156,7 @@ public enum ApplicationModule {
             "#db2777",
             true,
             false,
-            new HashSet<>(Arrays.asList("report:read", "analytics:view"))
+            new HashSet<>(Arrays.asList("report:read", "report:export", "analytics:view"))
     ),
 
     IAM_GOVERNANCE(
@@ -169,7 +169,7 @@ public enum ApplicationModule {
             "#059669",
             true,
             false,
-            new HashSet<>(Arrays.asList("rbac:manage", "role:admin"))
+            new HashSet<>(Arrays.asList("iam:read", "iam:invite", "iam:update", "iam:suspend", "rbac:manage", "role:admin"))
     );
 
     private final String id;

@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 /**
@@ -54,11 +55,13 @@ public class ApplicationEntitlementServiceImpl implements ApplicationEntitlement
     ) {}
 
     private final ConcurrentHashMap<Long, CachedOrgFlags> orgFlagsCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, Object> orgRefreshLocks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, ReentrantLock> orgRefreshLocks = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, CachedUserAuthApps> userAuthAppsCache = new ConcurrentHashMap<>();
 
     private static final long ORG_FLAGS_TTL_MS = 60_000L;
     private static final long USER_AUTH_TTL_MS = 30_000L;
+    private static final int MAX_USER_CACHE_ENTRIES = 50_000;
+    private static final int MAX_ORG_LOCK_ENTRIES = 10_000;
 
     @Override
     public void evictOrgFlagsCache(Long orgId) {
@@ -242,6 +245,12 @@ public class ApplicationEntitlementServiceImpl implements ApplicationEntitlement
                 .filter(a -> Boolean.TRUE.equals(a.getIsAuthorized()))
                 .map(ApplicationEntitlementDto::getCode)
                 .collect(Collectors.toList());
+        if (userAuthAppsCache.size() >= MAX_USER_CACHE_ENTRIES) {
+            userAuthAppsCache.entrySet().removeIf(e -> (now - e.getValue().fetchedAtMs()) >= USER_AUTH_TTL_MS);
+            if (userAuthAppsCache.size() >= MAX_USER_CACHE_ENTRIES) {
+                userAuthAppsCache.clear();
+            }
+        }
         userAuthAppsCache.put(cacheKey, new CachedUserAuthApps(List.copyOf(codes), now));
         return codes;
     }
@@ -269,8 +278,12 @@ public class ApplicationEntitlementServiceImpl implements ApplicationEntitlement
             return cached;
         }
 
-        Object lock = orgRefreshLocks.computeIfAbsent(targetOrgId, k -> new Object());
-        synchronized (lock) {
+        if (orgRefreshLocks.size() >= MAX_ORG_LOCK_ENTRIES && !orgRefreshLocks.containsKey(targetOrgId)) {
+            orgRefreshLocks.entrySet().removeIf(e -> !e.getValue().isLocked() && !orgFlagsCache.containsKey(e.getKey()));
+        }
+        ReentrantLock lock = orgRefreshLocks.computeIfAbsent(targetOrgId, k -> new ReentrantLock());
+        lock.lock();
+        try {
             long innerNow = System.currentTimeMillis();
             CachedOrgFlags rechecked = orgFlagsCache.get(targetOrgId);
             if (rechecked != null && (innerNow - rechecked.fetchedAtMs()) < ORG_FLAGS_TTL_MS) {
@@ -300,6 +313,8 @@ public class ApplicationEntitlementServiceImpl implements ApplicationEntitlement
                 log.error("Cold-start DB failure resolving flags for orgId={}: failing closed.", targetOrgId, ex);
                 return null;
             }
+        } finally {
+            lock.unlock();
         }
     }
 

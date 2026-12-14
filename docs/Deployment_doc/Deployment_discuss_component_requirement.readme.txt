@@ -1,0 +1,1068 @@
+# MySchool Care
+# Deployment Architecture & CI/CD Setup Document
+
+**Document Type:** Technical Architecture & Engineering Setup  
+**Project:** MySchool Care — Multi-Tenant School Management SaaS  
+**Scope:** Infrastructure, Environment Configuration, Docker, CI/CD, Release Management and Deployment Security  
+**Status:** Architecture Planning  
+**Hosting Provider:** To be decided  
+**Repository:** Private GitHub Repository
+
+---
+
+# 1. Purpose and Objective
+
+Before integrating additional application features, we want to establish a reliable deployment foundation for MySchool Care.
+
+The objective is to avoid treating deployment as a one-time activity at the end of development. Instead, the application should have a repeatable deployment process from the beginning.
+
+We want to establish three independent deployment environments:
+
+1. Development (Dev)
+2. Testing (Testing)
+3. Production (Production)
+
+Each environment should have its own application deployment, database, configuration and secrets.
+
+The deployment system should allow us to move a reviewed application version through these environments without rebuilding a different application artifact for each environment.
+
+## Expected outcome
+
+- A repeatable deployment process.
+- Environment-specific configuration.
+- Docker-based application packaging.
+- Automated CI/CD through GitHub Actions.
+- Controlled deployment permissions.
+- Secure secrets management.
+- Database migration management.
+- Release version tracking.
+- Rollback and recovery procedures.
+- A foundation that can support future application growth.
+
+# 2. Current Project Context
+
+MySchool Care currently uses:
+
+| Component | Technology |
+|---|---|
+| Backend | Java + Spring Boot |
+| Frontend | React |
+| Database | PostgreSQL |
+| Architecture | Modular Monolith |
+| Authentication | JWT-based authentication |
+| Authorization | Tenant-aware RBAC |
+| Repository | Private GitHub repository |
+| Source control | Git |
+| Deployment packaging | Docker (planned) |
+| CI/CD | GitHub Actions (planned) |
+
+The system follows a shared PostgreSQL database architecture with tenant-level data isolation.
+
+The deployment architecture must preserve this separation across Dev, Testing and Production.
+
+# 3. Deployment Environment Architecture
+
+## 3.1 Why three environments?
+
+Each environment has a different responsibility.
+
+| Environment | Responsibility | Deployment control |
+|---|---|---|
+| Dev | Continuous development integration | Frequent automated deployment |
+| Testing | Controlled release preparation | Controlled deployment |
+| Production | Live customer application | Explicit release approval |
+
+These are separate running environments, not simply different Git branches.
+
+Each environment must have isolated infrastructure and application configuration.
+
+## 3.2 Environment isolation
+
+Each environment should have:
+
+- Independent backend deployment.
+- Independent frontend deployment.
+- Independent PostgreSQL database.
+- Independent credentials and secrets.
+- Environment-specific domain or URL.
+- Separate application configuration.
+- Separate database migration execution.
+- Separate resource allocation.
+
+Example:
+
+| Configuration | Dev | Testing | Production |
+|---|---|---|---|
+| Backend | dev-api | test-api | api |
+| Frontend | dev-app | test-app | app |
+| Database | dev database | testing database | production database |
+| Domain | dev.example.com | testing.example.com | example.com |
+| JWT secrets | Dev secret | Test secret | Production secret |
+| Database user | Dev DB user | Test DB user | Production DB user |
+
+The domains above are illustrative. Actual domain names will be selected later.
+
+## 3.3 Environment architecture diagram
+
+```mermaid
+flowchart TB
+    U[Developers and Users]
+
+    subgraph DEV[Development Environment]
+        DFE[React Frontend]
+        DBE[Spring Boot Backend]
+        DDB[(Dev PostgreSQL)]
+        DFE --> DBE
+        DBE --> DDB
+    end
+
+    subgraph TEST[Testing Environment]
+        TFE[React Frontend]
+        TBE[Spring Boot Backend]
+        TDB[(Testing PostgreSQL)]
+        TFE --> TBE
+        TBE --> TDB
+    end
+
+    subgraph PROD[Production Environment]
+        PFE[React Frontend]
+        PBE[Spring Boot Backend]
+        PDB[(Production PostgreSQL)]
+        PFE --> PBE
+        PBE --> PDB
+    end
+
+    U --> DEV
+    U --> TEST
+    U --> PROD
+```
+
+**Important:** Production must never share its database or credentials with Dev or Testing.
+
+# 4. Source Control and Branch Strategy
+
+We have already established protected branches and a pull-request approval process.
+
+The deployment workflow should follow the same governance structure.
+
+## 4.1 Branch responsibilities
+
+| Branch | Responsibility |
+|---|---|
+| Feature branches | Individual feature development |
+| dev_main | Latest integrated development code |
+| Testing | Release candidate preparation |
+| main | Production-approved code |
+| Backup branch | Recovery/reference branch, not a deployment environment |
+
+## 4.2 Branch promotion flow
+
+```mermaid
+flowchart TD
+    A[Developer creates feature branch]
+    B[Developer pushes changes]
+    C[Pull Request to dev_main]
+    D[Code Review and Approval]
+    E[Merge to dev_main]
+    F[Deploy to Dev]
+    G[Promotion PR to Testing]
+    H[Review and Approval]
+    I[Merge to Testing]
+    J[Deploy to Testing]
+    K[Production Release PR]
+    L[Final Approval]
+    M[Merge to main]
+    N[Deploy to Production]
+
+    A --> B --> C --> D --> E --> F
+    F --> G --> H --> I --> J
+    J --> K --> L --> M --> N
+```
+
+## 4.3 Governance principles
+
+- Developers should not directly push to protected branches.
+- Feature integration should happen through pull requests.
+- Every protected-branch promotion should follow the approval rules.
+- Production deployment should require a separate deployment authorization.
+- The account responsible for repository ownership and approval should retain final release control.
+- Deployment credentials should not be available to ordinary feature-development workflows.
+
+The pull-request approval and deployment approval are two different controls.
+
+# 5. Deployment Technology Stack
+
+The initial deployment architecture should remain simple and cost-effective.
+
+| Component | Proposed technology | Responsibility |
+|---|---|---|
+| Source control | GitHub | Version control |
+| CI/CD | GitHub Actions | Automated build and deployment |
+| Application packaging | Docker | Consistent application packaging |
+| Image registry | GHCR or another container registry | Store application images |
+| Backend | Spring Boot container | Backend execution |
+| Frontend | React production build served by a web server/container | Frontend delivery |
+| Database | PostgreSQL | Persistent application data |
+| Reverse proxy | Nginx or equivalent | Routing and TLS termination |
+| HTTPS | Let's Encrypt or managed TLS | Encrypted communication |
+| Configuration | Environment variables and environment-specific files | Runtime configuration |
+| Database migration | Flyway or Liquibase | Controlled schema evolution |
+| Infrastructure | VPS or cloud provider | Application hosting |
+
+This is the proposed initial stack. Final choices depend on the hosting provider, pricing, available services and operational requirements.
+
+# 6. Docker Architecture
+
+## 6.1 Why Docker?
+
+Docker packages the application and its runtime dependencies into a consistent image.
+
+Without consistent packaging, the application may behave differently between local development and deployment environments.
+
+With Docker, we can deploy the same application artifact across Dev, Testing and Production.
+
+## 6.2 Container separation
+
+We should maintain separate Docker build definitions for the frontend and backend.
+
+### Backend container
+
+Responsibilities:
+
+- Run the Spring Boot application.
+- Load environment-specific configuration.
+- Connect to the correct PostgreSQL database.
+- Expose the application port internally.
+- Provide an appropriate health endpoint.
+- Use a non-root runtime user where practical.
+
+### Frontend container
+
+Responsibilities:
+
+- Build the React production assets.
+- Serve static application files.
+- Route API requests through the intended backend URL or reverse proxy.
+- Avoid embedding environment secrets in frontend assets.
+
+### Database container or managed database
+
+For an initial VPS deployment, PostgreSQL can run in a separate container with persistent storage, provided backup, recovery, resource isolation and database security are properly configured.
+
+For production, a managed PostgreSQL service is another option and should be compared before making the final decision.
+
+The database should not be treated as disposable container storage.
+
+## 6.3 Docker image lifecycle
+
+```mermaid
+flowchart TD
+    A[Source Code]
+    B[Docker Build]
+    C[Image Created]
+    D[Image Scanned and Published]
+    E[Image Stored in Registry]
+
+    A --> B --> C --> D --> E
+
+    E --> F[Dev Deployment]
+    F --> G[Testing Deployment]
+    G --> H[Production Deployment]
+```
+
+## 6.4 Immutable image promotion
+
+This is one of the most important deployment decisions.
+
+Build the image once and promote that exact image through all environments.
+
+Example:
+
+```text
+myschool-backend:commit-abc123
+myschool-frontend:commit-abc123
+```
+
+The same image version should be used in Dev, Testing and Production.
+
+Only the runtime configuration should change.
+
+Benefits:
+
+- No environment-specific rebuild differences.
+- Easier release tracking.
+- Easier rollback.
+- Better reproducibility.
+- Less ambiguity about which code is running.
+
+Production deployments should ideally reference immutable image digests rather than mutable tags such as `latest`.
+
+# 7. Container Registry
+
+The container registry stores the Docker images produced by CI/CD.
+
+Proposed options:
+
+- GitHub Container Registry (GHCR).
+- Docker Hub.
+- A cloud-provider container registry.
+
+For the initial GitHub-based workflow, GHCR is a reasonable candidate.
+
+## Requirements
+
+- Private image storage.
+- Authentication for image publishing.
+- Authentication for deployment servers to pull images.
+- Versioned images.
+- Image retention and cleanup policy.
+- Production deployment by immutable image digest.
+
+We should avoid rebuilding images directly on production servers.
+
+The CI/CD pipeline should build and publish them; the deployment environment should pull the approved artifact.
+
+# 8. CI/CD Architecture
+
+CI/CD will connect the repository, build process, image registry and deployment infrastructure.
+
+We should separate Continuous Integration from Continuous Deployment.
+
+## 8.1 Continuous Integration (CI)
+
+CI runs when developers create or update pull requests.
+
+Its deployment-related responsibility is to produce a valid, buildable application artifact.
+
+Expected workflow:
+
+```mermaid
+flowchart TD
+    A[Pull Request]
+    B[Checkout Source]
+    C[Set Up Java and Node]
+    D[Build Backend]
+    E[Build Frontend]
+    F[Build Docker Images]
+    G[Publish CI Result]
+    H[PR Ready for Review and Merge]
+
+    A --> B --> C
+    C --> D
+    C --> E
+    D --> F
+    E --> F
+    F --> G --> H
+```
+
+The detailed automated test and code-quality stages will be defined in the separate Testing and Quality Engineering document.
+
+## 8.2 Continuous Deployment (CD)
+
+CD is responsible for moving approved application versions into the correct environment.
+
+Expected workflow:
+
+```mermaid
+flowchart TD
+    A[Approved Merge to dev_main]
+    B[Build and Publish Versioned Images]
+    C[Deploy to Dev]
+    D[Promote Approved Version to Testing]
+    E[Deploy to Testing]
+    F[Production Release Approval]
+    G[Deploy to Production]
+    H[Record Release Version]
+
+    A --> B --> C --> D --> E --> F --> G --> H
+```
+
+The deployment pipeline should not silently select an arbitrary image. It must know the exact version approved for deployment.
+
+## 8.3 GitHub Actions workflow organization
+
+Proposed repository structure:
+
+```text
+.github/
+    workflows/
+        pull-request.yml
+        build-and-publish.yml
+        deploy-dev.yml
+        deploy-testing.yml
+        deploy-production.yml
+```
+
+Responsibilities:
+
+| Workflow | Responsibility |
+|---|---|
+| pull-request.yml | PR-triggered CI |
+| build-and-publish.yml | Build and publish versioned images |
+| deploy-dev.yml | Deploy approved image to Dev |
+| deploy-testing.yml | Deploy selected release to Testing |
+| deploy-production.yml | Deploy approved release to Production |
+
+These workflows are logical responsibilities. We can combine or separate workflow files depending on how the implementation evolves.
+
+# 9. Deployment Configuration Management
+
+One of the most important requirements is keeping application code separate from environment configuration.
+
+The application should not require code changes just because it is moving from Dev to Testing or Production.
+
+## 9.1 Configuration categories
+
+### Backend configuration
+
+- Active Spring profile.
+- Database URL.
+- Database username.
+- Database password.
+- JWT signing secret or key reference.
+- Refresh token settings.
+- CORS allowed origins.
+- Frontend base URL.
+- File storage configuration.
+- External service configuration.
+- Application port.
+- Logging configuration.
+- Connection pool configuration.
+
+### Frontend configuration
+
+- Backend API base URL.
+- Public application URL.
+- Environment-specific non-secret public settings.
+
+Frontend configuration must never contain:
+
+- Database passwords.
+- JWT signing secrets.
+- Private API credentials.
+- Internal infrastructure credentials.
+
+Frontend build-time environment variables can become visible in browser assets. Treat them as public information.
+
+## 9.2 Configuration separation
+
+Example:
+
+```text
+Dev:
+    SPRING_PROFILES_ACTIVE=dev
+    DATABASE_URL=dev_database
+    FRONTEND_URL=dev_domain
+
+Testing:
+    SPRING_PROFILES_ACTIVE=testing
+    DATABASE_URL=testing_database
+    FRONTEND_URL=testing_domain
+
+Production:
+    SPRING_PROFILES_ACTIVE=production
+    DATABASE_URL=production_database
+    FRONTEND_URL=production_domain
+```
+
+These are illustrative variable names and values, not actual credentials.
+
+## 9.3 Where configuration should live
+
+Separate configuration into two categories.
+
+**Non-sensitive configuration**
+
+Can be maintained through version-controlled environment configuration templates.
+
+**Sensitive configuration**
+
+Must be stored in GitHub environment secrets, a cloud secret manager or another secure secret-management system.
+
+Never commit actual production credentials into Git.
+
+## 9.4 Configuration ownership
+
+| Configuration | Ownership |
+|---|---|
+| Dev credentials | Dev environment |
+| Testing credentials | Testing environment |
+| Production credentials | Production environment |
+| Shared application defaults | Application configuration |
+| Deployment credentials | Deployment system |
+| Database credentials | Environment secret store |
+
+Each environment should use its own credentials.
+
+# 10. GitHub Environments and Deployment Protection
+
+GitHub Actions environments can be used to separate deployment permissions and secrets.
+
+Create three GitHub environments:
+
+- `development`
+- `testing`
+- `production`
+
+## Development
+
+- Dev deployment credentials.
+- Dev database secrets.
+- Dev application configuration.
+- Automatic deployment after the appropriate merge.
+
+## Testing
+
+- Testing deployment credentials.
+- Testing database secrets.
+- Testing application configuration.
+- Controlled release promotion.
+
+## Production
+
+- Production deployment credentials.
+- Production database secrets.
+- Production application configuration.
+- Required release authorization where supported.
+
+### Important GitHub plan consideration
+
+GitHub environment features, especially required reviewers and protection rules for private repositories, depend on the GitHub plan.
+
+Our repository is private and currently uses GitHub Free, so we must verify the available protection features before depending on them.
+
+If the required environment protection is unavailable, we must not assume that a YAML approval step provides equivalent protection. We should select a supported plan or use a properly secured alternative release-authorization process.
+
+# 11. Server and Infrastructure Requirements
+
+The final server architecture depends on the hosting provider.
+
+However, the following infrastructure requirements remain applicable.
+
+## 11.1 Compute resources
+
+We need sufficient resources for:
+
+- Spring Boot backend.
+- React frontend serving.
+- PostgreSQL if self-hosted.
+- Reverse proxy.
+- Operating system and container runtime.
+- Deployment operations.
+
+Avoid choosing server capacity based only on an arbitrary user count.
+
+Initial resource sizing should consider actual application memory usage, database size, connection count and expected workload.
+
+## 11.2 Storage
+
+Requirements:
+
+- Persistent PostgreSQL storage.
+- Space for application and container logs.
+- Space for database backups.
+- File/object storage for future user-uploaded documents.
+- Defined storage retention and cleanup policies.
+
+Application containers should be replaceable without losing business data.
+
+## 11.3 Networking
+
+Required networking components:
+
+- Public domain and DNS configuration.
+- HTTPS termination.
+- Reverse proxy.
+- Internal backend communication.
+- Private database access.
+- Firewall rules.
+- Restricted SSH or administrative access.
+
+The database should not be publicly accessible.
+
+A simplified request path:
+
+```mermaid
+flowchart TD
+    A[User Browser]
+    B[DNS]
+    C[HTTPS Reverse Proxy]
+    D[React Frontend]
+    E[Spring Boot Backend]
+    F[(Private PostgreSQL)]
+
+    A --> B --> C
+    C --> D
+    C --> E
+    E --> F
+```
+
+The exact frontend hosting and routing arrangement can change depending on the selected provider.
+
+# 12. Reverse Proxy and Domain Configuration
+
+A reverse proxy provides a controlled entry point for application traffic.
+
+For the initial deployment, Nginx is a reasonable candidate.
+
+Responsibilities:
+
+- Route frontend requests.
+- Route backend API requests.
+- Handle HTTPS termination.
+- Forward requests to the correct internal service.
+- Apply suitable request-size and timeout limits.
+- Avoid exposing internal service ports directly.
+
+Example routing:
+
+```text
+https://example.com
+        |
+        v
+     Nginx
+        |
+        +----> React Frontend
+        |
+        +----> /api/* ----> Spring Boot Backend
+```
+
+Each environment should have its own domain or subdomain.
+
+TLS certificates should be renewed automatically or through the provider's managed certificate service.
+
+# 13. PostgreSQL Deployment and Database Management
+
+PostgreSQL contains the most important persistent business data in MySchool Care.
+
+It needs separate deployment and management rules.
+
+## 13.1 Database isolation
+
+| Environment | Database |
+|---|---|
+| Dev | Independent development database |
+| Testing | Independent testing database |
+| Production | Independent production database |
+
+Production credentials must never be reused in Dev or Testing.
+
+## 13.2 Database migration management
+
+Use Flyway or Liquibase for controlled schema changes.
+
+A migration should be:
+
+- Version-controlled.
+- Reviewed with the associated application change.
+- Applied in the correct environment.
+- Traceable to a release.
+- Designed to avoid accidental data loss.
+
+Do not depend on automatic Hibernate schema updates in Production.
+
+Prefer deliberate migrations over uncontrolled schema modification.
+
+## 13.3 Migration deployment sequence
+
+```mermaid
+flowchart TD
+    A[New Application Release]
+    B[Identify Pending Migrations]
+    C[Review Migration]
+    D[Create Required Recovery Plan]
+    E[Apply Migration]
+    F[Deploy Compatible Application Version]
+    G[Record Migration Version]
+
+    A --> B --> C --> D --> E --> F --> G
+```
+
+The sequence may need adjustment for zero-downtime releases. For incompatible changes, use an expand-and-contract approach:
+
+1. Add compatible schema changes.
+2. Deploy code that supports the transition.
+3. Migrate or backfill data where necessary.
+4. Remove old schema elements only after compatibility is confirmed.
+
+Never assume that rolling back an application image automatically rolls back its database schema.
+
+# 14. Deployment Release Management
+
+Every release should have a traceable identity.
+
+A release record should contain:
+
+- Release version.
+- Git commit SHA.
+- Backend image digest.
+- Frontend image digest.
+- Database migration version.
+- Target environment.
+- Deployment timestamp.
+- Deployment initiator or approval reference.
+
+Example:
+
+```text
+Release: v1.0.0
+Commit: abc123
+Backend: sha256:...
+Frontend: sha256:...
+Environment: Production
+```
+
+The example is illustrative.
+
+## 14.1 Versioning strategy
+
+Use a consistent image tagging approach.
+
+Recommended:
+
+- Commit SHA for exact identification.
+- Semantic version tag for release identification.
+- Immutable image digest for deployment.
+
+Avoid relying on `latest` for controlled deployments.
+
+## 14.2 Promotion strategy
+
+The release candidate should be identifiable and promoted through environments.
+
+The image deployed to Dev should be the same artifact selected for Testing and Production, unless a new code change creates a new release candidate.
+
+A change after Testing approval must produce a new identifiable artifact and follow the promotion process again.
+
+# 15. Deployment Recovery and Rollback
+
+Deployment recovery must be designed before the first Production release.
+
+Potential scenarios:
+
+| Scenario | Required response |
+|---|---|
+| Application container fails | Restart or replace container |
+| New release has a critical defect | Restore previous application image |
+| Server becomes unavailable | Recover or recreate infrastructure |
+| Database connection fails | Investigate database availability and connectivity |
+| Database data is corrupted | Restore from verified backup |
+| Configuration is incorrect | Restore known-good configuration |
+| Image pull fails | Restore registry access or use a retained image |
+
+## 15.1 Application rollback
+
+```mermaid
+flowchart TD
+    A[New Release Deployed]
+    B[Deployment Problem Identified]
+    C[Stop Further Promotion]
+    D[Select Previous Approved Image]
+    E[Check Schema Compatibility]
+    F[Restore Previous Application Version]
+    G[Record Recovery Event]
+
+    A --> B --> C --> D --> E --> F --> G
+```
+
+A rollback should only use an application version compatible with the current database schema.
+
+## 15.2 Database recovery
+
+Database recovery is separate from application rollback.
+
+Required provisions:
+
+- Automated backups.
+- Retention policy.
+- Secure backup storage.
+- Recovery access control.
+- Documented restoration procedure.
+- Periodic restoration verification.
+
+Define Recovery Point Objective (RPO) and Recovery Time Objective (RTO) before Production launch.
+
+- RPO: maximum acceptable data loss measured in time.
+- RTO: maximum acceptable time to restore service.
+
+Actual targets must be decided based on business requirements and infrastructure budget.
+
+# 16. Deployment Security Requirements
+
+Security must apply to the repository, CI/CD pipeline, deployment infrastructure and application runtime.
+
+## Repository and pipeline security
+
+- Protected branches.
+- Pull-request review.
+- Restricted workflow permissions.
+- Minimal GitHub token permissions.
+- Trusted and pinned third-party Actions.
+- Protected deployment environments.
+- No hardcoded secrets.
+- Restricted production deployment access.
+
+## Infrastructure security
+
+- HTTPS for public application traffic.
+- Database not publicly exposed.
+- Restricted administrative access.
+- Firewall configuration.
+- Non-root containers where practical.
+- Updated operating system and container images.
+- Restricted registry credentials.
+- Secure SSH access or provider-native deployment identity.
+
+## Application configuration security
+
+- Different JWT secrets across environments.
+- Different database credentials across environments.
+- Production CORS restrictions.
+- Secure cookie and token configuration where applicable.
+- No production data copied into Dev without approved sanitization.
+
+# 17. Deployment Repository Structure
+
+The deployment configuration should remain organized and version-controlled.
+
+Proposed structure:
+
+```text
+myschool-care/
+│
+├── backend/
+│
+├── frontend/
+│
+├── deployment/
+│   │
+│   ├── docker/
+│   │   ├── backend.Dockerfile
+│   │   └── frontend.Dockerfile
+│   │
+│   ├── environments/
+│   │   ├── dev/
+│   │   ├── testing/
+│   │   └── production/
+│   │
+│   ├── proxy/
+│   │   └── nginx/
+│   │
+│   ├── database/
+│   │   └── migrations/
+│   │
+│   ├── scripts/
+│   │
+│   └── documentation/
+│
+└── .github/
+    └── workflows/
+        ├── pull-request.yml
+        ├── build-and-publish.yml
+        ├── deploy-dev.yml
+        ├── deploy-testing.yml
+        └── deploy-production.yml
+```
+
+This is a logical organization. Actual files and deployment manifests should be added only when their responsibilities are finalized.
+
+Never put real credentials in this directory.
+
+# 18. Deployment Implementation Roadmap
+
+The implementation should happen in a controlled order.
+
+## Phase 1 — Deployment decisions
+
+- [ ] Select hosting provider.
+- [ ] Compare VPS and managed cloud infrastructure.
+- [ ] Confirm hosting budget.
+- [ ] Decide where PostgreSQL will run.
+- [ ] Select container registry.
+- [ ] Decide domain and DNS structure.
+- [ ] Confirm GitHub Actions plan limitations.
+
+**Outcome:** Infrastructure and technology decisions are finalized.
+
+## Phase 2 — Application packaging
+
+- [ ] Prepare backend Dockerfile.
+- [ ] Prepare frontend Dockerfile.
+- [ ] Define container runtime users and ports.
+- [ ] Define runtime configuration requirements.
+- [ ] Define container image tagging.
+- [ ] Define persistent data requirements.
+
+**Outcome:** Application can be packaged consistently.
+
+## Phase 3 — Infrastructure preparation
+
+- [ ] Provision Dev infrastructure.
+- [ ] Provision Testing infrastructure.
+- [ ] Provision Production infrastructure.
+- [ ] Configure domains and DNS.
+- [ ] Configure HTTPS.
+- [ ] Configure reverse proxy.
+- [ ] Configure firewall and private networking.
+- [ ] Configure persistent database storage.
+
+**Outcome:** Three independent environments are ready.
+
+## Phase 4 — Configuration and secrets
+
+- [ ] Define Spring profiles.
+- [ ] Define environment variables.
+- [ ] Separate public and sensitive configuration.
+- [ ] Create environment-specific secrets.
+- [ ] Configure database credentials.
+- [ ] Configure JWT secrets.
+- [ ] Configure CORS and frontend URLs.
+- [ ] Restrict access to Production secrets.
+
+**Outcome:** Each environment can run independently using its own configuration.
+
+## Phase 5 — CI/CD implementation
+
+- [ ] Configure GitHub Actions.
+- [ ] Configure CI workflow.
+- [ ] Configure Docker image build.
+- [ ] Configure container registry.
+- [ ] Configure environment-specific deployment workflows.
+- [ ] Configure image promotion.
+- [ ] Configure deployment permissions.
+- [ ] Configure Production release authorization.
+
+**Outcome:** Approved releases can move through the three environments.
+
+## Phase 6 — Database deployment management
+
+- [ ] Select Flyway or Liquibase.
+- [ ] Establish migration naming conventions.
+- [ ] Configure migration execution.
+- [ ] Define database backup policy.
+- [ ] Define database restoration procedure.
+- [ ] Define migration compatibility and recovery rules.
+
+**Outcome:** Database changes are managed independently and safely.
+
+## Phase 7 — Release and recovery preparation
+
+- [ ] Define release versioning.
+- [ ] Define deployment records.
+- [ ] Define image retention.
+- [ ] Define application rollback procedure.
+- [ ] Define database recovery procedure.
+- [ ] Define RPO and RTO.
+- [ ] Document operational ownership.
+
+**Outcome:** Releases are traceable and recovery procedures are documented.
+
+# 19. Important Deployment Scenarios to Account For
+
+These scenarios should be considered while designing the deployment architecture.
+
+### Scenario 1: Developer merges a feature
+
+A developer creates a pull request. After approval and merge, the pipeline should identify the target environment and deploy the approved version.
+
+Requirement: branch-to-environment mapping and controlled deployment permissions.
+
+### Scenario 2: Same application runs in different environments
+
+The backend should use different database credentials, JWT secrets, domains and application settings without changing its source code.
+
+Requirement: environment-based configuration.
+
+### Scenario 3: Production release contains a defect
+
+The team needs to identify the previously approved release and restore a compatible application version.
+
+Requirement: immutable images, release history and rollback procedures.
+
+### Scenario 4: Application and database schema change together
+
+A release may require a database migration. The application must not be deployed against an incompatible schema.
+
+Requirement: version-controlled migrations and compatibility planning.
+
+### Scenario 5: Production server is replaced
+
+The application should be recoverable without losing persistent business data.
+
+Requirement: infrastructure documentation, externalized configuration, persistent storage and database recovery.
+
+### Scenario 6: Production credentials are compromised
+
+Credentials must be replaceable without modifying application source code.
+
+Requirement: centralized secret ownership, access restrictions and credential rotation.
+
+### Scenario 7: Multiple developers deploy changes
+
+One developer should not accidentally overwrite another release or bypass the approved release process.
+
+Requirement: controlled promotion, deployment serialization and release identity.
+
+### Scenario 8: Hosting costs increase
+
+Infrastructure should allow us to increase compute, database or storage capacity without redesigning the entire application.
+
+Requirement: resource separation, capacity planning and documented scaling boundaries.
+
+# 20. Final Deployment Architecture Principles
+
+The following principles should guide all future deployment decisions.
+
+1. Three separate environments, each with independent runtime configuration and data.
+2. Docker-based packaging for consistent application deployment.
+3. Build once and promote the same immutable artifact.
+4. GitHub Actions as the initial CI/CD platform.
+5. Environment-specific secrets and configuration.
+6. Controlled deployment permissions.
+7. Version-controlled database migrations.
+8. Persistent database storage.
+9. HTTPS and restricted infrastructure access.
+10. Traceable application releases.
+11. Application rollback and database recovery procedures.
+12. Cost-conscious infrastructure that can evolve as the product grows.
+
+# 21. Decisions Still Pending
+
+The architecture is defined at a logical level, but the following decisions must be finalized before implementation.
+
+| Decision | Current status |
+|---|---|
+| Hosting provider | Pending |
+| VPS vs managed infrastructure | Pending |
+| PostgreSQL hosting approach | Pending |
+| Container registry | GHCR proposed |
+| Domain and DNS provider | Pending |
+| Reverse proxy | Nginx proposed |
+| Database migration tool | Flyway or Liquibase |
+| GitHub plan and environment protections | Must verify |
+| Initial server sizing | Pending |
+| Backup retention and recovery targets | Pending |
+
+These decisions should be made based on cost, reliability, security, operational complexity and future growth.
+
+# 22. Definition of Deployment Foundation Complete
+
+We can consider the deployment foundation established when:
+
+- Dev, Testing and Production are independently running.
+- Each environment has isolated configuration and credentials.
+- Backend and frontend are packaged consistently.
+- Docker images are stored in a registry.
+- The CI/CD pipeline can deploy the correct version.
+- Approved releases follow the established branch and deployment governance.
+- Database changes use controlled migrations.
+- Production is protected from unauthorized deployment.
+- Release versions are traceable.
+- Application rollback and database recovery procedures exist.
+- Infrastructure and deployment ownership are documented.
+
+**Final objective:** When we begin integrating new MySchool Care applications, developers should be able to focus on product functionality while the deployment foundation already provides a consistent, secure and repeatable route from development to production.
+
+---
+
+**Document boundary:** This document covers deployment architecture and release infrastructure only. Testing strategy, test automation, performance benchmarks, load testing, Prometheus, Grafana and application observability will be handled in a separate engineering document.

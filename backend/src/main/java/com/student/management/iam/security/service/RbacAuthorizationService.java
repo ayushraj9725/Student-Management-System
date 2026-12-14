@@ -32,6 +32,7 @@ public class RbacAuthorizationService {
     private record CachedPermissions(Set<String> permissions, long expiresAtMs) {}
     private final ConcurrentHashMap<String, CachedPermissions> cache = new ConcurrentHashMap<>();
     private static final long CACHE_TTL_MS = 30_000L;
+    private static final int MAX_USER_CACHE_ENTRIES = 50_000;
 
     public RbacAuthorizationService(MembershipRepository membershipRepository, @Lazy RbacService rbacService) {
         this.membershipRepository = membershipRepository;
@@ -55,18 +56,10 @@ public class RbacAuthorizationService {
             userId = user.getId();
             role = user.getRole();
             isSuperAdmin = Boolean.TRUE.equals(user.getIsSuperAdmin())
-                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(role)
-                    || "superadmin".equalsIgnoreCase(user.getUsername());
+                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(role);
         }
 
         if (isSuperAdmin) {
-            return true;
-        }
-
-        // School-level administrators hold full institutional capability within their own tenant
-        if ("SCHOOL_ADMIN".equalsIgnoreCase(role)
-                || "ADMIN".equalsIgnoreCase(role)
-                || "HEAD_MASTER".equalsIgnoreCase(role)) {
             return true;
         }
 
@@ -108,6 +101,12 @@ public class RbacAuthorizationService {
         Set<String> perms = summary != null && summary.getEffectivePermissions() != null
                 ? summary.getEffectivePermissions()
                 : Collections.emptySet();
+        if (cache.size() >= MAX_USER_CACHE_ENTRIES) {
+            cache.entrySet().removeIf(e -> e.getValue().expiresAtMs() <= now);
+            if (cache.size() >= MAX_USER_CACHE_ENTRIES) {
+                cache.clear();
+            }
+        }
         cache.put(key, new CachedPermissions(perms, now + CACHE_TTL_MS));
         return perms;
     }

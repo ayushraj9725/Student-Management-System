@@ -5,6 +5,7 @@ import com.student.management.exception.ResourceNotFoundException;
 import com.student.management.iam.dto.request.CreateStaffUserRequest;
 import com.student.management.iam.dto.request.UpdateMembershipStatusRequest;
 import com.student.management.iam.dto.response.MemberPermissionSummaryResponse;
+import com.student.management.iam.dto.response.PermissionResponse;
 import com.student.management.iam.entity.*;
 import com.student.management.iam.enums.MembershipStatus;
 import com.student.management.iam.mapper.RbacMapper;
@@ -12,6 +13,7 @@ import com.student.management.iam.repository.*;
 import com.student.management.iam.service.impl.RbacServiceImpl;
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
+import com.student.management.platform.entity.Organization;
 import com.student.management.platform.repository.OrganizationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -241,6 +243,65 @@ class RbacServiceTest {
         assertThrows(ResourceNotFoundException.class, () ->
                 rbacService.approveStaffMembership(testOrgId, foreignMembershipId, 10L, null, null)
         );
+    }
+
+    @Test
+    @DisplayName("Tenant-scoped permission picker: filters permissions by organization's enabled feature flags")
+    void testGetPermissionsForOrganization_FiltersByEnabledFeatureFlags() {
+        Organization schoolB = Organization.builder()
+                .id(20L)
+                .name("School B")
+                .slug("school-b")
+                .enabledApplications(new HashSet<>(Arrays.asList("ATTENDANCE", "ACADEMIC_MANAGEMENT")))
+                .build();
+
+        Permission attMark = new Permission("attendance:mark", "Record attendance");
+        attMark.setId(1L);
+        Permission acaRead = new Permission("academic:read", "View timetable");
+        acaRead.setId(2L);
+        Permission finCollect = new Permission("finance:collect", "Collect fees");
+        finCollect.setId(3L);
+        Permission rbacManage = new Permission("rbac:manage", "Manage IAM");
+        rbacManage.setId(4L);
+
+        when(organizationRepository.findById(20L)).thenReturn(Optional.of(schoolB));
+        when(permissionRepository.findAll()).thenReturn(Arrays.asList(attMark, acaRead, finCollect, rbacManage));
+        when(rbacMapper.toResponse(any(Permission.class))).thenAnswer(inv -> {
+            Permission p = inv.getArgument(0);
+            return PermissionResponse.builder()
+                    .id(p.getId())
+                    .code(p.getCode())
+                    .description(p.getDescription())
+                    .build();
+        });
+
+        List<PermissionResponse> result = rbacService.getPermissionsForOrganization(20L);
+        Set<String> codes = new HashSet<>();
+        result.forEach(r -> codes.add(r.getCode()));
+
+        assertTrue(codes.contains("attendance:mark"));
+        assertTrue(codes.contains("academic:read"));
+        assertTrue(codes.contains("rbac:manage"));
+        assertFalse(codes.contains("finance:collect"), "Disabled app finance:* must not be returned to School B");
+
+        PermissionResponse acaResp = result.stream()
+                .filter(r -> "academic:read".equals(r.getCode()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("ACADEMIC_MANAGEMENT", acaResp.getApplicationCode());
+        assertEquals("academic", acaResp.getResource());
+        assertEquals("read", acaResp.getAction());
+    }
+
+    @Test
+    @DisplayName("Tenant-scoped permission picker: unknown organization returns empty list (fail-closed)")
+    void testGetPermissionsForOrganization_UnknownOrgReturnsEmpty() {
+        when(organizationRepository.findById(999L)).thenReturn(Optional.empty());
+
+        List<PermissionResponse> result = rbacService.getPermissionsForOrganization(999L);
+
+        assertTrue(result.isEmpty());
+        verify(permissionRepository, never()).findAll();
     }
 }
 

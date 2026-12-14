@@ -78,7 +78,7 @@ export default function IamWorkspaceView({
         rbacService.getMembers(orgId),
         rbacService.getGroups(orgId),
         rbacService.getRoles(orgId),
-        rbacService.getAllPermissions()
+        rbacService.getAllPermissions(orgId)
       ]);
       setMembers(Array.isArray(m) ? m : []);
       setGroups(Array.isArray(g) ? g : []);
@@ -844,24 +844,58 @@ export default function IamWorkspaceView({
             </div>
             <input required placeholder="Role Name (e.g. EXAM_COORDINATOR)" value={roleForm.name} onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })} style={inputStyle} />
             <input placeholder="Description" value={roleForm.description} onChange={(e) => setRoleForm({ ...roleForm, description: e.target.value })} style={inputStyle} />
-            <div style={{ maxHeight: 180, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {permissions.map((p) => (
-                <label key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '12px', color: '#334155', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={roleForm.permissionIds.includes(p.id)}
-                    onChange={() =>
-                      setRoleForm((prev) => ({
-                        ...prev,
-                        permissionIds: prev.permissionIds.includes(p.id)
-                          ? prev.permissionIds.filter((id) => id !== p.id)
-                          : [...prev.permissionIds, p.id]
-                      }))
-                    }
-                  />
-                  <span><strong>{p.code}</strong> — {p.description}</span>
-                </label>
-              ))}
+            <div style={{ maxHeight: 260, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {Object.entries(
+                permissions.reduce((groups, p) => {
+                  const groupTitle = p.applicationTitle || p.applicationCode || 'General Capabilities';
+                  if (!groups[groupTitle]) groups[groupTitle] = [];
+                  groups[groupTitle].push(p);
+                  return groups;
+                }, {})
+              ).map(([appTitle, appPerms]) => {
+                const allSelected = appPerms.every((p) => roleForm.permissionIds.includes(p.id));
+                return (
+                  <div key={appTitle} style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{appTitle}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const appIds = appPerms.map((p) => p.id);
+                          setRoleForm((prev) => ({
+                            ...prev,
+                            permissionIds: allSelected
+                              ? prev.permissionIds.filter((id) => !appIds.includes(id))
+                              : Array.from(new Set([...prev.permissionIds, ...appIds]))
+                          }));
+                        }}
+                        style={{ fontSize: '11px', fontWeight: 600, color: '#172b4d', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      >
+                        {allSelected ? 'Clear all' : 'Select all'}
+                      </button>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, paddingLeft: 4 }}>
+                      {appPerms.map((p) => (
+                        <label key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '12px', color: '#334155', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={roleForm.permissionIds.includes(p.id)}
+                            onChange={() =>
+                              setRoleForm((prev) => ({
+                                ...prev,
+                                permissionIds: prev.permissionIds.includes(p.id)
+                                  ? prev.permissionIds.filter((id) => id !== p.id)
+                                  : [...prev.permissionIds, p.id]
+                              }))
+                            }
+                          />
+                          <span><strong>{p.code}</strong> — {p.description}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
             <button type="submit" disabled={submitting} style={{ ...primaryBtnStyle, justifyContent: 'center' }}>
               {submitting ? 'Saving...' : editingRoleId ? 'Save Changes' : 'Create Role'}

@@ -1,10 +1,15 @@
 package com.student.management.iam.controller;
 
+import com.student.management.iam.entity.MemberRoleMapping;
 import com.student.management.iam.entity.Membership;
 import com.student.management.iam.entity.Permission;
+import com.student.management.iam.entity.Role;
+import com.student.management.iam.entity.RolePermission;
 import com.student.management.iam.enums.MembershipStatus;
+import com.student.management.iam.repository.MemberRoleMappingRepository;
 import com.student.management.iam.repository.MembershipRepository;
 import com.student.management.iam.repository.PermissionRepository;
+import com.student.management.iam.repository.RolePermissionRepository;
 import com.student.management.iam.repository.RoleRepository;
 import com.student.management.iam.security.jwt.JwtTokenProvider;
 import com.student.management.iam.user.entity.User;
@@ -72,6 +77,12 @@ class RbacControllerSecurityAndConcurrencyTest {
     private RoleRepository roleRepository;
 
     @Autowired
+    private RolePermissionRepository rolePermissionRepository;
+
+    @Autowired
+    private MemberRoleMappingRepository memberRoleMappingRepository;
+
+    @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
     @Autowired
@@ -106,8 +117,18 @@ class RbacControllerSecurityAndConcurrencyTest {
         User adminA = userRepository.findByUsername("admin_a_test")
                 .orElseGet(() -> userRepository.save(
                         new User("admin_a_test", "admina@test.edu", passwordEncoder.encode("Pass@123"), "Admin A", "SCHOOL_ADMIN", false)));
-        if (!membershipRepository.existsByUserIdAndOrganizationId(adminA.getId(), orgA.getId())) {
-            membershipRepository.save(new Membership(adminA.getId(), orgA.getId(), MembershipStatus.ACTIVE));
+        Membership adminAMembership = membershipRepository.findByUserIdAndOrganizationId(adminA.getId(), orgA.getId())
+                .orElseGet(() -> membershipRepository.save(new Membership(adminA.getId(), orgA.getId(), MembershipStatus.ACTIVE)));
+
+        Permission rbacManagePerm = permissionRepository.findByCode("rbac:manage")
+                .orElseGet(() -> permissionRepository.save(new Permission("rbac:manage", "Manage RBAC")));
+        Role schoolAdminRole = roleRepository.findByNameAndOrganizationIdIsNull("SCHOOL_ADMIN")
+                .orElseGet(() -> roleRepository.save(new Role(null, "SCHOOL_ADMIN", "Full administrative control")));
+        if (!rolePermissionRepository.existsByRoleIdAndPermissionId(schoolAdminRole.getId(), rbacManagePerm.getId())) {
+            rolePermissionRepository.save(new RolePermission(schoolAdminRole.getId(), rbacManagePerm.getId()));
+        }
+        if (!memberRoleMappingRepository.existsByMembershipIdAndRoleId(adminAMembership.getId(), schoolAdminRole.getId())) {
+            memberRoleMappingRepository.save(new MemberRoleMapping(adminAMembership.getId(), schoolAdminRole.getId()));
         }
 
         User staffA = userRepository.findByUsername("staff_a_test")
@@ -193,6 +214,37 @@ class RbacControllerSecurityAndConcurrencyTest {
         mockMvc.perform(get("/api/v1/iam/members/" + memberB.getId() + "/permissions")
                         .header("Authorization", "Bearer " + adminAToken))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Gap 1 Fix: Suspended SCHOOL_ADMIN or cross-tenant SCHOOL_ADMIN is rejected with 403 Forbidden")
+    void suspendedOrCrossTenantSchoolAdminRejectedWith403() throws Exception {
+        String suffix = String.valueOf(System.nanoTime());
+        User suspendedAdmin = userRepository.save(
+                new User("suspended_admin_" + suffix, "susp_" + suffix + "@test.edu",
+                        passwordEncoder.encode("Pass@123"), "Suspended Admin", "SCHOOL_ADMIN", false));
+        Membership suspendedMem = membershipRepository.save(
+                new Membership(suspendedAdmin.getId(), orgA.getId(), MembershipStatus.SUSPENDED));
+        Role schoolAdminRole = roleRepository.findByNameAndOrganizationIdIsNull("SCHOOL_ADMIN").orElseThrow();
+        memberRoleMappingRepository.save(new MemberRoleMapping(suspendedMem.getId(), schoolAdminRole.getId()));
+
+        String suspendedToken = jwtTokenProvider.generateAccessToken(
+                suspendedAdmin.getId(), suspendedAdmin.getUsername(), suspendedAdmin.getEmail(),
+                "SCHOOL_ADMIN", false, Map.of("org_id", orgA.getId(), "org_slug", orgA.getSlug()));
+
+        // Suspended SCHOOL_ADMIN must NOT bypass @perm.has('rbac:manage')
+        mockMvc.perform(get("/api/v1/iam/members")
+                        .header("Authorization", "Bearer " + suspendedToken))
+                .andExpect(status().isForbidden());
+
+        // Active SCHOOL_ADMIN of orgA attempting to access orgB with a token scoped to orgB (no membership in orgB) must get 403 Forbidden
+        User adminAUser = userRepository.findByUsername("admin_a_test").orElseThrow();
+        String crossTenantToken = jwtTokenProvider.generateAccessToken(
+                adminAUser.getId(), adminAUser.getUsername(), adminAUser.getEmail(),
+                "SCHOOL_ADMIN", false, Map.of("org_id", orgB.getId(), "org_slug", orgB.getSlug()));
+        mockMvc.perform(get("/api/v1/iam/members")
+                        .header("Authorization", "Bearer " + crossTenantToken))
+                .andExpect(status().isForbidden());
     }
 
     @Test

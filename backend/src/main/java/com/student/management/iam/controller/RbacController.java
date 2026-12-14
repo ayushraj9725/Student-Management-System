@@ -37,8 +37,7 @@ public class RbacController {
         boolean isSuperAdmin = false;
         if (auth != null && auth.getPrincipal() instanceof User user) {
             isSuperAdmin = Boolean.TRUE.equals(user.getIsSuperAdmin())
-                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole())
-                    || "superadmin".equalsIgnoreCase(user.getUsername());
+                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole());
         }
         if (!isSuperAdmin && contextOrgId != null) {
             return contextOrgId;
@@ -68,8 +67,13 @@ public class RbacController {
 
     @GetMapping("/permissions")
     @PreAuthorize("@perm.has('rbac:manage')")
-    public ResponseEntity<List<PermissionResponse>> getAllPermissions() {
-        log.debug("REST request to get all permissions");
+    public ResponseEntity<List<PermissionResponse>> getAllPermissions(@RequestParam(required = false) Long orgId) {
+        Long activeOrgId = resolveEffectiveOrgId(orgId);
+        if (activeOrgId != null) {
+            log.debug("REST request to get tenant-scoped permissions for activeOrgId: {}", activeOrgId);
+            return ResponseEntity.ok(rbacService.getPermissionsForOrganization(activeOrgId));
+        }
+        log.debug("REST request to get all system permissions");
         return ResponseEntity.ok(rbacService.getAllPermissions());
     }
 
