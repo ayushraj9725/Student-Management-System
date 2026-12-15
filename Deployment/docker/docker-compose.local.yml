@@ -1,0 +1,51 @@
+# ===================================================================
+# Local Full-Stack Docker Parity Check (Backend + PostgreSQL)
+# Run from repo root: docker compose -f Deployment/docker/docker-compose.local.yml --env-file Deployment/docker/.env up --build
+# ===================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: myschoolcare-local-db
+    environment:
+      POSTGRES_DB: myschoolcare_local
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: local_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_local:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d myschoolcare_local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: myschoolcare-local-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/myschoolcare_local
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: local_dev_password
+      JWT_SECRET: ${JWT_SECRET:-replace-with-256-bit-local-test-secret-key-min-32-chars}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4000}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:4000}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      STORAGE_S3_ENDPOINT: ${STORAGE_S3_ENDPOINT:-}
+      STORAGE_S3_ACCESS_KEY: ${STORAGE_S3_ACCESS_KEY:-}
+      STORAGE_S3_SECRET_KEY: ${STORAGE_S3_SECRET_KEY:-}
+      STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-school-management-storage}
+
+volumes:
+  pgdata_local:

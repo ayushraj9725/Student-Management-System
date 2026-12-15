@@ -3,9 +3,15 @@
  * and tenant context headers across all frontend service requests.
  */
 
-const API_BASE = typeof window !== 'undefined'
-  ? (process.env.NEXT_PUBLIC_API_URL || `http://${window.location.hostname}:8085/api/v1`)
-  : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8085/api/v1');
+const isLocalBrowser =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL
+  ? process.env.NEXT_PUBLIC_API_URL
+  : isLocalBrowser
+  ? `http://${window.location.hostname}:8085/api/v1`
+  : '/api/v1';
 
 let activeTenantId: number | null = null;
 let activeTenantSlug: string | null = null;

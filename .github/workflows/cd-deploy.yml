@@ -1,0 +1,174 @@
+name: CD - Build Image & Promote Across Environments
+
+on:
+  push:
+    branches:
+      - dev_main
+      - testing
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}-backend
+
+jobs:
+  verify-and-publish-image:
+    name: Test, Build & Publish Immutable Backend Image
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.sha_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run Backend H2 Test Suite
+        working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: h2
+        run: |
+          chmod +x mvnw
+          ./mvnw test -B -Dspring.profiles.active=h2
+
+      - name: Set up Node.js 20 & Verify Frontend Build
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend Build Verification
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute Versioned Image Tags
+        id: meta
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          ENV_TAG="${GITHUB_REF_NAME}"
+          echo "sha_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "env_tag=${ENV_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Build & Push Backend Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.sha_tag }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.env_tag }}-latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-dev:
+    name: Deploy to Development (Render + Vercel)
+    runs-on: ubuntu-latest
+    needs: verify-and-publish-image
+    if: github.ref == 'refs/heads/dev_main'
+    environment:
+      name: development
+      url: https://dev.myschoolcare.com
+    steps:
+      - name: Trigger Render Dev Deploy Hook
+        env:
+          RENDER_HOOK: ${{ secrets.RENDER_DEV_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_HOOK" ]; then
+            curl -fsS -X POST "$RENDER_HOOK"
+            echo "Render Dev deployment triggered."
+          else
+            echo "RENDER_DEV_DEPLOY_HOOK_URL not configured yet; skipping hook."
+          fi
+
+      - name: Trigger Vercel Dev Deploy Hook (Optional)
+        env:
+          VERCEL_HOOK: ${{ secrets.VERCEL_DEV_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_HOOK" ]; then
+            curl -fsS -X POST "$VERCEL_HOOK"
+            echo "Vercel Dev deployment triggered."
+          else
+            echo "Vercel Git integration handles dev_main automatically."
+          fi
+
+  deploy-testing:
+    name: Promote to Testing (Render + Vercel)
+    runs-on: ubuntu-latest
+    needs: verify-and-publish-image
+    if: github.ref == 'refs/heads/testing'
+    environment:
+      name: testing
+      url: https://test.myschoolcare.com
+    steps:
+      - name: Trigger Render Testing Deploy Hook
+        env:
+          RENDER_HOOK: ${{ secrets.RENDER_TESTING_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_HOOK" ]; then
+            curl -fsS -X POST "$RENDER_HOOK"
+            echo "Render Testing deployment triggered."
+          else
+            echo "RENDER_TESTING_DEPLOY_HOOK_URL not configured yet; skipping hook."
+          fi
+
+      - name: Trigger Vercel Testing Deploy Hook (Optional)
+        env:
+          VERCEL_HOOK: ${{ secrets.VERCEL_TESTING_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_HOOK" ]; then
+            curl -fsS -X POST "$VERCEL_HOOK"
+            echo "Vercel Testing deployment triggered."
+          else
+            echo "Vercel Git integration handles testing branch automatically."
+          fi
+
+  deploy-production:
+    name: Deploy to Production (AWS ECS — Manual Approval Gate)
+    runs-on: ubuntu-latest
+    needs: verify-and-publish-image
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: https://app.myschoolcare.com
+    steps:
+      - name: Configure AWS Credentials (OIDC)
+        if: secrets.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
+
+      - name: Deploy Approved Release to AWS ECS Fargate
+        if: secrets.AWS_ROLE_ARN != ''
+        env:
+          ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
+          ECS_SERVICE: ${{ vars.AWS_ECS_SERVICE }}
+        run: |
+          echo "Deploying image ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.verify-and-publish-image.outputs.image_tag }}"
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"

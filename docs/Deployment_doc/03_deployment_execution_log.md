@@ -123,3 +123,27 @@ Student_management_system/
   4. Permitted `/actuator/health/**` and `/actuator/info` in `SecurityConfig.java` for Render & AWS ALB health probes (`show-details: never`).
 - **Verification:**
   - Ran `ApplicationEntitlementServiceTest`, `RbacControllerSecurityAndConcurrencyTest`, `TenantRbacAndEntitlementIntegrationTest`, and `RbacServiceTest` -> **32/32 PASSED** (`0` failures, `0` errors, `0` skipped).
+
+### Step 1B — Backend Docker Packaging, Portable Frontend Routing & Cloud Templates (**DONE & VERIFIED**)
+- **Date:** 2026-12-15
+- **Changes Made:**
+  1. Created multi-stage `backend/Dockerfile` (Java 21 JDK build -> non-root JRE runtime, dynamic `${PORT:8085}`, container-aware `-XX:MaxRAMPercentage=75.0`, and `/actuator/health/readiness` Docker `HEALTHCHECK`) plus `backend/.dockerignore`.
+  2. Updated `frontend/next.config.mjs` to route `/api/*` via `BACKEND_INTERNAL_URL` (with `BACKEND_URL` and `127.0.0.1:8085` fallback) and updated `frontend/src/services/apiClient.ts` so deployed HTTPS domains (`dev.myschoolcare.com`, `test.myschoolcare.com`, `app.myschoolcare.com`) automatically use same-origin `/api/v1` without mixed-content or hardcoded host issues.
+  3. Created `frontend/.env.example`, `Deployment/docker/docker-compose.local.yml`, `Deployment/docker/.env.example`, and `Deployment/render/render.yaml` (Render Blueprint for `dev_main` and `testing` backend services).
+- **Verification:**
+  - Ran `npm run build` in `frontend/` -> **PASSED** (`Compiled successfully in 3.0s`, `Generating static pages (8/8)`).
+
+### Step 1B.1 — Provider-Neutral Storage Vars & Zero-Secret Git Cleanup (**DONE & VERIFIED**)
+- **Date:** 2026-12-15
+- **Changes Made:**
+  1. Renamed `AWS_*` storage env vars to provider-neutral `STORAGE_S3_*` (`STORAGE_S3_ENDPOINT`, `STORAGE_S3_BUCKET`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY`, `STORAGE_S3_SECRET_KEY`) across `application.yml`, `application-dev.yml`, `render.yaml`, `docker-compose.local.yml`, and `Deployment/docker/.env.example`.
+  2. Removed all hardcoded local Neon DB, SMTP, Neon Storage, and JWT credentials from `application-dev.yml` so zero secrets exist in Git (all secrets are injected via local env vars locally, Render encrypted Env Vars for Dev/Testing, and AWS Secrets Manager for Production).
+
+### Step 1C — GitHub Actions CI/CD Workflows & Full H2 Suite Verification (**DONE & VERIFIED**)
+- **Date:** 2026-12-15
+- **Changes Made:**
+  1. Created `.github/workflows/ci-pr-verify.yml` (runs on PRs to `dev_main`, `testing`, `main`): executes full backend Maven suite with `SPRING_PROFILES_ACTIVE=h2`, Next.js `npm ci && npm run build`, and `backend/Dockerfile` build verification.
+  2. Created `.github/workflows/cd-deploy.yml` (runs on push to `dev_main`, `testing`, `main`): verifies tests & build, publishes SHA-tagged immutable Docker images to GHCR (`ghcr.io`), triggers Render/Vercel hooks for `dev` & `testing`, and gates `production` behind manual GitHub Environment approval + AWS OIDC ECS deploy.
+  3. Fixed an outdated exception message assertion in `AuthServiceTest.java` (`Platform Operators` vs `Platform Super Administrators`) discovered when running the full 10-class test suite.
+- **Verification:**
+  - Ran the **entire** backend Maven test suite (`./mvnw.cmd test -o -Dspring.profiles.active=h2`) across all 10 test classes -> **56/56 PASSED** (`0` failures, `0` errors, `0` skipped).

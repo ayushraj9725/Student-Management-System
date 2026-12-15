@@ -72,11 +72,11 @@ management:
 
 storage:
   s3:
-    endpoint: ${AWS_ENDPOINT_URL_S3:}
-    access-key: ${AWS_ACCESS_KEY_ID:}
-    secret-key: ${AWS_SECRET_ACCESS_KEY:}
-    region: ${AWS_REGION:ap-southeast-1}
-    bucket: ${AWS_S3_BUCKET:school-management-storage}
+    endpoint: ${STORAGE_S3_ENDPOINT:}
+    access-key: ${STORAGE_S3_ACCESS_KEY:}
+    secret-key: ${STORAGE_S3_SECRET_KEY:}
+    region: ${STORAGE_S3_REGION:ap-southeast-1}
+    bucket: ${STORAGE_S3_BUCKET:school-management-storage}
 
 security:
   jwt:

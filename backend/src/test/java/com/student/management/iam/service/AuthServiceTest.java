@@ -198,7 +198,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login(request))
                 .isInstanceOf(ForbiddenException.class)
-                .hasMessageContaining("strictly reserved for Platform Super Administrators");
+                .hasMessageContaining("strictly reserved for Platform Operators");
 
         // Verify zero tokens were generated
         verify(jwtTokenProvider, never()).generateAccessToken(any(), any(), any(), any(), any(), any());
