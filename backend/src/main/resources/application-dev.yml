@@ -1,0 +1,46 @@
+# ===================================================================
+# DEVELOPMENT PROFILE: Localhost Execution (Active by Default)
+# ===================================================================
+
+server:
+  port: ${PORT:8085}
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://ep-winter-rice-aorpr84f-pooler.c-2.ap-southeast-1.aws.neon.tech/school-management-db?sslmode=require}
+    username: ${SPRING_DATASOURCE_USERNAME:school-management-db_owner}
+    password: ${SPRING_DATASOURCE_PASSWORD:npg_YUf6AunR3JrL}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: always
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+  mail:
+    username: ${MAIL_USERNAME:ayushrajtech01@gmail.com}
+    password: ${MAIL_PASSWORD:uvjxplrtdochuoti}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+
+storage:
+  s3:
+    endpoint: ${AWS_ENDPOINT_URL_S3:https://br-holy-band-ao78ni4l.storage.c-2.ap-southeast-1.aws.neon.tech}
+    access-key: ${AWS_ACCESS_KEY_ID:nak_live_0aa7f0e5fc424a45b1794acdecb68e01}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:nsk_live_183dd4e9ce92378c24e4c3d55816be20ff3eccf99ec3c926ce791a0e47be469a}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4000,http://127.0.0.1:4000,http://localhost:4001,http://127.0.0.1:4001,http://localhost:3000}
+
+logging:
+  level:
+    com.student.management: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG

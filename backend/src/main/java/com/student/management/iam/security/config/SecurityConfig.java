@@ -82,6 +82,9 @@ public class SecurityConfig {
                         // Swagger & OpenApi
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         
+                        // Health probes (Render / AWS ALB)
+                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+
                         // Error handling
                         .requestMatchers("/error").permitAll()
                         

@@ -109,4 +109,17 @@ Student_management_system/
 
 ## Completed Steps Log
 
-*(Step 1 entries will be appended here as each sub-step is implemented and verified.)*
+### Step 1A — YAML Config Migration, Externalized Secrets, Flyway & Actuator Health Probes (**DONE & VERIFIED**)
+- **Date:** 2026-12-15
+- **Changes Made:**
+  1. Converted all Spring Boot `.properties` files to YAML:
+     - `backend/src/main/resources/application.yml` (base config with `${...}` env-var placeholders, HikariCP pool bounds, `open-in-view: false`, Flyway settings, Actuator probes, virtual threads, and `${PORT:8085}`)
+     - `backend/src/main/resources/application-dev.yml` (local dev profile)
+     - `backend/src/main/resources/application-prod.yml` (hardened cloud profile for Render & AWS with `ddl-auto: validate` and `flyway.enabled: true`)
+     - `backend/src/main/resources/application-h2.yml` (H2 test profile with `flyway.enabled: false`)
+     - Removed legacy `application*.properties` files.
+  2. Added `spring-boot-starter-actuator`, `flyway-core`, and `flyway-database-postgresql` to `backend/pom.xml`.
+  3. Created `backend/src/main/resources/db/migration/V1__baseline_schema.sql` from `schema.sql`.
+  4. Permitted `/actuator/health/**` and `/actuator/info` in `SecurityConfig.java` for Render & AWS ALB health probes (`show-details: never`).
+- **Verification:**
+  - Ran `ApplicationEntitlementServiceTest`, `RbacControllerSecurityAndConcurrencyTest`, `TenantRbacAndEntitlementIntegrationTest`, and `RbacServiceTest` -> **32/32 PASSED** (`0` failures, `0` errors, `0` skipped).
