@@ -70,8 +70,10 @@ jobs:
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           ENV_TAG="${GITHUB_REF_NAME}"
+          LOWER_IMAGE=$(echo "${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
           echo "sha_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
           echo "env_tag=${ENV_TAG}" >> "$GITHUB_OUTPUT"
+          echo "image_name=${LOWER_IMAGE}" >> "$GITHUB_OUTPUT"
 
       - name: Build & Push Backend Docker Image
         uses: docker/build-push-action@v6
@@ -80,8 +82,8 @@ jobs:
           file: ./backend/Dockerfile
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.sha_tag }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.env_tag }}-latest
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.sha_tag }}
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.env_tag }}-latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -157,14 +159,14 @@ jobs:
       url: https://app.myschoolcare.com
     steps:
       - name: Configure AWS Credentials (OIDC)
-        if: secrets.AWS_ROLE_ARN != ''
+        if: vars.AWS_ECS_CLUSTER != ''
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
 
       - name: Deploy Approved Release to AWS ECS Fargate
-        if: secrets.AWS_ROLE_ARN != ''
+        if: vars.AWS_ECS_CLUSTER != ''
         env:
           ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
           ECS_SERVICE: ${{ vars.AWS_ECS_SERVICE }}
