@@ -80,29 +80,22 @@ public class DataInitializer {
                 defaultOrg = organizationRepository.findBySlug("delhi-public-school").orElse(null);
             }
 
-            // 3. Seed System Permission Capabilities Catalog
+            // 3. Seed / Sync System Permission Capabilities Catalog idempotently
             Map<String, Permission> permMap = new HashMap<>();
-            if (permissionRepository.count() == 0) {
-                List<Permission> standardPerms = Arrays.asList(
-                        new Permission("student:read", "View student records and rosters"),
-                        new Permission("student:create", "Enroll new students"),
-                        new Permission("student:update", "Modify student details"),
-                        new Permission("student:delete", "Remove student records"),
-                        new Permission("course:read", "View academic courses"),
-                        new Permission("course:manage", "Create and modify academic courses"),
-                        new Permission("rbac:manage", "Manage roles, groups, and staff memberships"),
-                        new Permission("attendance:mark", "Record daily student attendance"),
-                        new Permission("grade:enter", "Submit academic marks and grades"),
-                        new Permission("report:export", "Export student and academic reports")
-                );
-                for (Permission p : standardPerms) {
-                    permMap.put(p.getCode(), permissionRepository.save(p));
+            for (Permission existing : permissionRepository.findAll()) {
+                permMap.put(existing.getCode(), existing);
+            }
+            int addedPerms = 0;
+            for (com.student.management.iam.catalog.PermissionCatalog.PermissionDefinition def :
+                    com.student.management.iam.catalog.PermissionCatalog.allDefinitions()) {
+                if (!permMap.containsKey(def.code())) {
+                    Permission saved = permissionRepository.save(new Permission(def.code(), def.description()));
+                    permMap.put(saved.getCode(), saved);
+                    addedPerms++;
                 }
-                log.info("Seeded 10 standard capability permissions");
-            } else {
-                for (Permission p : permissionRepository.findAll()) {
-                    permMap.put(p.getCode(), p);
-                }
+            }
+            if (addedPerms > 0) {
+                log.info("Synced {} capability permissions from PermissionCatalog (total: {})", addedPerms, permMap.size());
             }
 
             // 4. Seed Standard Template Roles (SCHOOL_ADMIN, TEACHER, REGISTRAR)

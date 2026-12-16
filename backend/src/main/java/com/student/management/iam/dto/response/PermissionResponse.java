@@ -13,4 +13,8 @@ public class PermissionResponse {
     private Long id;
     private String code;
     private String description;
+    private String applicationCode;
+    private String applicationTitle;
+    private String resource;
+    private String action;
 }

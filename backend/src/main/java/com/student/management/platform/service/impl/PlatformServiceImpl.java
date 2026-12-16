@@ -53,6 +53,7 @@ public class PlatformServiceImpl implements PlatformService {
     private final RoleRepository roleRepository;
     private final MemberRoleMappingRepository memberRoleMappingRepository;
     private final OtpService otpService;
+    private final com.student.management.applications.service.ApplicationEntitlementService applicationEntitlementService;
 
     @Override
     @Transactional(readOnly = true)
@@ -236,6 +237,9 @@ public class PlatformServiceImpl implements PlatformService {
 
         org.setEnabledApplications(new java.util.HashSet<>(request.getEnabledApplications()));
         Organization updated = organizationRepository.save(org);
+        if (applicationEntitlementService != null) {
+            applicationEntitlementService.evictOrgFlagsCache(updated.getId());
+        }
 
         String planName = subscriptionPlanRepository.findById(updated.getPlanId())
                 .map(SubscriptionPlan::getName)

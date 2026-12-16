@@ -98,6 +98,10 @@ export interface PermissionResponse {
   id: number;
   code: string;
   description: string;
+  applicationCode?: string;
+  applicationTitle?: string;
+  resource?: string;
+  action?: string;
 }
 
 export interface RoleResponse {

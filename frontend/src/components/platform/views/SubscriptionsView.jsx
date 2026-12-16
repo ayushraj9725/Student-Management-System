@@ -91,9 +91,9 @@ export default function SubscriptionsView({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              backgroundColor: '#1d4ed8', // Enterprise Navy Blue
+              backgroundColor: '#172b4d', // Enterprise Midnight Navy
               color: '#ffffff',
-              border: '1px solid #1d4ed8',
+              border: '1px solid #172b4d',
               borderRadius: '6px',
               padding: '8px 16px',
               fontSize: '13px',

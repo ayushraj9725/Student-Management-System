@@ -175,19 +175,19 @@ export default function PlatformUsersView({ showToast, currentUser }) {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
-              backgroundColor: '#1d4ed8',
+              backgroundColor: '#172b4d',
               color: '#ffffff',
               padding: '8px 16px',
               borderRadius: 6,
               fontWeight: 600,
               fontSize: '13px',
-              border: 'none',
+              border: '1px solid #172b4d',
               cursor: 'pointer',
               boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
               transition: 'background-color 0.15s ease'
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1e40af')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1d4ed8')}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#112038')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#172b4d')}
           >
             <Plus size={16} />
             <span>Invite Platform Operator</span>

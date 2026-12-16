@@ -37,8 +37,7 @@ public class RbacController {
         boolean isSuperAdmin = false;
         if (auth != null && auth.getPrincipal() instanceof User user) {
             isSuperAdmin = Boolean.TRUE.equals(user.getIsSuperAdmin())
-                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole())
-                    || "superadmin".equalsIgnoreCase(user.getUsername());
+                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole());
         }
         if (!isSuperAdmin && contextOrgId != null) {
             return contextOrgId;
@@ -67,14 +66,19 @@ public class RbacController {
     }
 
     @GetMapping("/permissions")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
-    public ResponseEntity<List<PermissionResponse>> getAllPermissions() {
-        log.debug("REST request to get all permissions");
+    @PreAuthorize("@perm.has('rbac:manage')")
+    public ResponseEntity<List<PermissionResponse>> getAllPermissions(@RequestParam(required = false) Long orgId) {
+        Long activeOrgId = resolveEffectiveOrgId(orgId);
+        if (activeOrgId != null) {
+            log.debug("REST request to get tenant-scoped permissions for activeOrgId: {}", activeOrgId);
+            return ResponseEntity.ok(rbacService.getPermissionsForOrganization(activeOrgId));
+        }
+        log.debug("REST request to get all system permissions");
         return ResponseEntity.ok(rbacService.getAllPermissions());
     }
 
     @GetMapping("/roles")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<List<RoleResponse>> getRoles(@RequestParam(required = false) Long orgId) {
         Long activeOrgId = resolveEffectiveOrgId(orgId);
         log.debug("REST request to get roles for activeOrgId: {}", activeOrgId);
@@ -82,7 +86,7 @@ public class RbacController {
     }
 
     @PostMapping("/roles")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<RoleResponse> createCustomRole(
             @RequestParam(required = false) Long orgId,
             @Valid @RequestBody CreateRoleRequest request) {
@@ -92,8 +96,19 @@ public class RbacController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @PutMapping("/roles/{roleId}")
+    @PreAuthorize("@perm.has('rbac:manage')")
+    public ResponseEntity<RoleResponse> updateCustomRole(
+            @PathVariable Long roleId,
+            @RequestParam(required = false) Long orgId,
+            @Valid @RequestBody CreateRoleRequest request) {
+        Long activeOrgId = requireEffectiveOrgId(orgId);
+        log.info("REST request to update custom role ID {} for tenant ID: {}", roleId, activeOrgId);
+        return ResponseEntity.ok(rbacService.updateCustomRole(activeOrgId, roleId, request));
+    }
+
     @GetMapping("/groups")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<List<SchoolGroupResponse>> getGroups(@RequestParam(required = false) Long orgId) {
         Long activeOrgId = requireEffectiveOrgId(orgId);
         log.debug("REST request to get school groups for tenant ID: {}", activeOrgId);
@@ -101,7 +116,7 @@ public class RbacController {
     }
 
     @PostMapping("/groups")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<SchoolGroupResponse> createGroup(
             @RequestParam(required = false) Long orgId,
             @Valid @RequestBody CreateGroupRequest request) {
@@ -112,7 +127,7 @@ public class RbacController {
     }
 
     @PostMapping("/groups/{groupId}/roles")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<Void> assignRolesToGroup(
             @PathVariable Long groupId,
             @RequestParam(required = false) Long orgId,
@@ -124,7 +139,7 @@ public class RbacController {
     }
 
     @PostMapping("/members/{memberId}/groups")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<Void> assignGroupsToMember(
             @PathVariable Long memberId,
             @RequestParam(required = false) Long orgId,
@@ -136,7 +151,7 @@ public class RbacController {
     }
 
     @PostMapping("/members/{memberId}/roles")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<Void> assignRolesToMember(
             @PathVariable Long memberId,
             @RequestParam(required = false) Long orgId,
@@ -148,7 +163,7 @@ public class RbacController {
     }
 
     @GetMapping("/members/{memberId}/permissions")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<MemberPermissionSummaryResponse> getMemberPermissions(
             @PathVariable Long memberId,
             @RequestParam(required = false) Long orgId) {
@@ -158,7 +173,7 @@ public class RbacController {
     }
 
     @GetMapping({"/members", "/users"})
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<List<MemberPermissionSummaryResponse>> getMembers(
             @RequestParam(required = false) Long orgId,
             @RequestParam(required = false) com.student.management.iam.enums.MembershipStatus status) {
@@ -168,7 +183,7 @@ public class RbacController {
     }
 
     @PostMapping({"/members", "/users"})
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<MemberPermissionSummaryResponse> provisionStaffUser(
             @RequestParam(required = false) Long orgId,
             @Valid @RequestBody CreateStaffUserRequest request) {
@@ -179,7 +194,7 @@ public class RbacController {
     }
 
     @PatchMapping("/members/{membershipId}/status")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<MemberPermissionSummaryResponse> updateMembershipStatus(
             @PathVariable Long membershipId,
             @RequestParam(required = false) Long orgId,
@@ -192,7 +207,7 @@ public class RbacController {
     }
 
     @PostMapping("/members/{memberId}/approve")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<MemberPermissionSummaryResponse> approveMember(
             @PathVariable Long memberId,
             @RequestParam(required = false) Long orgId,
@@ -206,7 +221,7 @@ public class RbacController {
     }
 
     @PostMapping("/members/{memberId}/reject")
-    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'SCHOOL_ADMIN', 'ADMIN', 'HEAD_MASTER')")
+    @PreAuthorize("@perm.has('rbac:manage')")
     public ResponseEntity<MemberPermissionSummaryResponse> rejectMember(
             @PathVariable Long memberId,
             @RequestParam(required = false) Long orgId) {

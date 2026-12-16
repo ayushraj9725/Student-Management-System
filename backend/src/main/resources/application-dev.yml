@@ -1,0 +1,50 @@
+# ===================================================================
+# DEVELOPMENT PROFILE: Localhost Execution (Active by Default)
+# Inject secrets via local environment variables or gitignored .env
+# ===================================================================
+
+server:
+  port: ${PORT:8085}
+
+spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:./backend/.env[.properties]
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: ${SQL_INIT_MODE:always}
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+  mail:
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:}
+
+storage:
+  s3:
+    endpoint: ${STORAGE_S3_ENDPOINT:}
+    access-key: ${STORAGE_S3_ACCESS_KEY:}
+    secret-key: ${STORAGE_S3_SECRET_KEY:}
+    bucket: ${STORAGE_S3_BUCKET:school-management-storage}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4000,http://127.0.0.1:4000,http://localhost:4001,http://127.0.0.1:4001,http://localhost:3000}
+
+logging:
+  level:
+    com.student.management: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG

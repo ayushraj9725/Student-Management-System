@@ -1,8 +1,9 @@
 /** @type {import('next').NextConfig} */
-// Dynamically reads BACKEND_URL:
-// - Localhost Development: defaults to 'http://127.0.0.1:8085' (using IPv4 127.0.0.1 to avoid Windows Node.js ::1 ECONNREFUSED)
-// - Deployed Production: set environment variable BACKEND_URL=https://api.yourproductiondomain.com
-const BACKEND_URL = process.env.BACKEND_URL || 'http://127.0.0.1:8085';
+// Dynamically reads BACKEND_INTERNAL_URL (or legacy BACKEND_URL):
+// - Localhost Development: defaults to 'http://127.0.0.1:8085' (IPv4 127.0.0.1 avoids Windows Node ::1 ECONNREFUSED)
+// - Vercel Dev/Testing: set BACKEND_INTERNAL_URL=https://<render-service>.onrender.com
+// - Production: set BACKEND_INTERNAL_URL=https://<aws-alb-or-api-domain>
+const BACKEND_URL = process.env.BACKEND_INTERNAL_URL || process.env.BACKEND_URL || 'http://127.0.0.1:8085';
 
 const nextConfig = {
   reactStrictMode: true,

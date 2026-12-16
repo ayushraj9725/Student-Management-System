@@ -18,10 +18,11 @@ import {
  */
 export const rbacService = {
   /**
-   * Fetch system capability permissions catalog.
+   * Fetch system capability permissions catalog (filtered by tenant enabled applications when orgId is supplied).
    */
-  async getAllPermissions(): Promise<PermissionResponse[]> {
-    return apiRequest<PermissionResponse[]>('/iam/permissions');
+  async getAllPermissions(orgId?: number): Promise<PermissionResponse[]> {
+    const query = orgId ? `?orgId=${orgId}` : '';
+    return apiRequest<PermissionResponse[]>(`/iam/permissions${query}`);
   },
 
   /**
@@ -39,6 +40,17 @@ export const rbacService = {
     const query = orgId ? `?orgId=${orgId}` : '';
     return apiRequest<RoleResponse>(`/iam/roles${query}`, {
       method: 'POST',
+      body: JSON.stringify(request),
+    }, true);
+  },
+
+  /**
+   * Update an existing custom role and its assigned capability permissions.
+   */
+  async updateCustomRole(roleId: number, request: CreateRoleRequest, orgId?: number): Promise<RoleResponse> {
+    const query = orgId ? `?orgId=${orgId}` : '';
+    return apiRequest<RoleResponse>(`/iam/roles/${roleId}${query}`, {
+      method: 'PUT',
       body: JSON.stringify(request),
     }, true);
   },

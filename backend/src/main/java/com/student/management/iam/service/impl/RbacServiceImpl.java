@@ -48,13 +48,71 @@ public class RbacServiceImpl implements RbacService {
     private final PasswordEncoder passwordEncoder;
     private final OtpService otpService;
     private final OrganizationRepository organizationRepository;
+    private final com.student.management.iam.security.service.RbacAuthorizationService rbacAuthorizationService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.student.management.applications.service.ApplicationEntitlementService applicationEntitlementService;
+
+    private void evictOrgPermissionCache(Long orgId) {
+        if (rbacAuthorizationService != null && orgId != null) {
+            rbacAuthorizationService.evictOrg(orgId);
+        }
+        if (applicationEntitlementService != null && orgId != null) {
+            applicationEntitlementService.evictOrgFlagsCache(orgId);
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
     public List<PermissionResponse> getAllPermissions() {
         log.debug("Fetching all system capability permissions");
-        List<Permission> permissions = permissionRepository.findAll();
-        return rbacMapper.toPermissionResponseList(permissions);
+        return permissionRepository.findAll().stream()
+                .map(this::toEnrichedPermissionResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PermissionResponse> getPermissionsForOrganization(Long orgId) {
+        if (orgId == null) {
+            return getAllPermissions();
+        }
+        Optional<com.student.management.platform.entity.Organization> orgOpt = organizationRepository.findById(orgId);
+        if (orgOpt.isEmpty()) {
+            log.warn("Cannot resolve organization ID {} for permission catalog. Returning empty list.", orgId);
+            return Collections.emptyList();
+        }
+
+        Set<String> enabledApps = orgOpt.get().getEnabledApplicationCodes() != null
+                ? orgOpt.get().getEnabledApplicationCodes()
+                : Collections.emptySet();
+
+        Set<String> availableModuleCodes = Arrays.stream(com.student.management.applications.registry.ApplicationModule.values())
+                .filter(com.student.management.applications.registry.ApplicationModule::isAvailable)
+                .map(com.student.management.applications.registry.ApplicationModule::getCode)
+                .collect(Collectors.toSet());
+
+        log.debug("Fetching tenant-scoped capability permissions for orgId={} (enabledApps={})", orgId, enabledApps);
+        return permissionRepository.findAll().stream()
+                .map(this::toEnrichedPermissionResponse)
+                .filter(resp -> {
+                    String appCode = resp.getApplicationCode();
+                    if ("IAM_GOVERNANCE".equals(appCode)) {
+                        return true;
+                    }
+                    return availableModuleCodes.contains(appCode) && enabledApps.contains(appCode);
+                })
+                .collect(Collectors.toList());
+    }
+
+    private PermissionResponse toEnrichedPermissionResponse(Permission permission) {
+        PermissionResponse resp = rbacMapper.toResponse(permission);
+        String code = permission.getCode();
+        resp.setApplicationCode(com.student.management.iam.catalog.PermissionCatalog.resolveApplicationCode(code));
+        resp.setApplicationTitle(com.student.management.iam.catalog.PermissionCatalog.resolveApplicationTitle(code));
+        resp.setResource(com.student.management.iam.catalog.PermissionCatalog.resolveResource(code));
+        resp.setAction(com.student.management.iam.catalog.PermissionCatalog.resolveAction(code));
+        return resp;
     }
 
     @Override
@@ -70,7 +128,7 @@ public class RbacServiceImpl implements RbacService {
                         Collectors.mapping(RolePermission::getPermissionId, Collectors.toList())));
 
         Map<Long, PermissionResponse> permResponseMap = permissionRepository.findAll().stream()
-                .collect(Collectors.toMap(Permission::getId, rbacMapper::toResponse));
+                .collect(Collectors.toMap(Permission::getId, this::toEnrichedPermissionResponse));
 
         return roles.stream().map(role -> {
             List<Long> permIds = roleToPermIds.getOrDefault(role.getId(), Collections.emptyList());
@@ -120,6 +178,58 @@ public class RbacServiceImpl implements RbacService {
         }
 
         log.info("Custom role '{}' created with ID: {}", savedRole.getName(), savedRole.getId());
+        return RoleResponse.builder()
+                .id(savedRole.getId())
+                .name(savedRole.getName())
+                .description(savedRole.getDescription())
+                .organizationId(savedRole.getOrganizationId())
+                .isSystemTemplate(false)
+                .permissions(assignedPermissions)
+                .createdAt(savedRole.getCreatedAt())
+                .updatedAt(savedRole.getUpdatedAt())
+                .createdBy(savedRole.getCreatedBy())
+                .updatedBy(savedRole.getUpdatedBy())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public RoleResponse updateCustomRole(Long orgId, Long roleId, CreateRoleRequest request) {
+        log.info("Updating custom role ID {} for organization ID: {}", roleId, orgId);
+        Role role = roleRepository.findById(roleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Role ID " + roleId + " not found."));
+
+        if (role.getOrganizationId() == null) {
+            throw new com.student.management.exception.ForbiddenException(
+                    "System template roles cannot be modified. Create or edit a custom school role instead.");
+        }
+        if (!role.getOrganizationId().equals(orgId)) {
+            throw new ResourceNotFoundException("Role ID " + roleId + " not found in organization ID " + orgId);
+        }
+
+        Optional<Role> existingByName = roleRepository.findByNameAndOrganizationId(request.getName(), orgId);
+        if (existingByName.isPresent() && !existingByName.get().getId().equals(roleId)) {
+            throw new DuplicateResourceException("Role '" + request.getName() + "' already exists for this organization.");
+        }
+
+        role.setName(request.getName());
+        role.setDescription(request.getDescription());
+        Role savedRole = roleRepository.save(role);
+
+        rolePermissionRepository.deleteAllByRoleId(savedRole.getId());
+        List<PermissionResponse> assignedPermissions = new ArrayList<>();
+        Set<Long> uniquePermIds = request.getPermissionIds() != null
+                ? new LinkedHashSet<>(request.getPermissionIds())
+                : Collections.emptySet();
+        for (Long permId : uniquePermIds) {
+            Permission perm = permissionRepository.findById(permId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Permission ID " + permId + " does not exist."));
+            rolePermissionRepository.save(new RolePermission(savedRole.getId(), perm.getId()));
+            assignedPermissions.add(rbacMapper.toResponse(perm));
+        }
+
+        evictOrgPermissionCache(orgId);
+
         return RoleResponse.builder()
                 .id(savedRole.getId())
                 .name(savedRole.getName())
@@ -190,6 +300,7 @@ public class RbacServiceImpl implements RbacService {
                 groupRoleMappingRepository.save(new GroupRoleMapping(group.getId(), roleId));
             }
         }
+        evictOrgPermissionCache(group.getOrganizationId());
     }
 
     @Override
@@ -211,6 +322,7 @@ public class RbacServiceImpl implements RbacService {
                 membershipGroupMappingRepository.save(new MembershipGroupMapping(membershipId, groupId));
             }
         }
+        evictOrgPermissionCache(member.getOrganizationId());
     }
 
     @Override
@@ -232,6 +344,7 @@ public class RbacServiceImpl implements RbacService {
                 memberRoleMappingRepository.save(new MemberRoleMapping(membershipId, roleId));
             }
         }
+        evictOrgPermissionCache(member.getOrganizationId());
     }
 
     @Override
@@ -521,6 +634,7 @@ public class RbacServiceImpl implements RbacService {
         if (request.getStatus() != null) {
             membership.setStatus(request.getStatus());
             membershipRepository.save(membership);
+            evictOrgPermissionCache(orgId);
         }
 
         return getMemberPermissionSummary(membership.getId());

@@ -14,6 +14,10 @@ import java.util.List;
 @Mapper(componentModel = "spring", builder = @Builder(disableBuilder = true))
 public interface RbacMapper {
 
+    @Mapping(target = "applicationCode", ignore = true)
+    @Mapping(target = "applicationTitle", ignore = true)
+    @Mapping(target = "resource", ignore = true)
+    @Mapping(target = "action", ignore = true)
     PermissionResponse toResponse(Permission permission);
 
     List<PermissionResponse> toPermissionResponseList(List<Permission> permissions);

@@ -18,9 +18,13 @@ public interface RbacService {
 
     List<PermissionResponse> getAllPermissions();
 
+    List<PermissionResponse> getPermissionsForOrganization(Long orgId);
+
     List<RoleResponse> getRoles(Long orgId);
 
     RoleResponse createCustomRole(Long orgId, CreateRoleRequest request);
+
+    RoleResponse updateCustomRole(Long orgId, Long roleId, CreateRoleRequest request);
 
     List<SchoolGroupResponse> getGroups(Long orgId);
 

@@ -107,8 +107,7 @@ export function filterNavigation(
 
   const isSuper = Boolean(
     user.isSuperAdmin ||
-    user.role === 'PLATFORM_SUPER_ADMIN' ||
-    user.username === 'superadmin'
+    user.role === 'PLATFORM_SUPER_ADMIN'
   );
 
   // 1. SuperAdmin Persona: Exclusively Platform Control
@@ -119,15 +118,9 @@ export function filterNavigation(
   }
 
   // 2. School Personas (Principal, Teachers, Staff):
-  // Strictly filter by Tier 1 & 2 (authorizedApplications) and Tier 3 (permissions)
+  // Strictly filter by Tier 1 & 2 (authorizedApplications) and Tier 3 (effective permissions only)
   const authorizedSet = new Set(user.authorizedApplications || []);
   const permSet = new Set(user.permissions || []);
-  const isSchoolAdmin = (user.role && (
-    user.role.toUpperCase().includes('ADMIN') ||
-    user.role.toUpperCase().includes('PRINCIPAL') ||
-    user.role.toUpperCase().includes('HEAD_MASTER') ||
-    user.role.toUpperCase().includes('HEADMASTER')
-  )) || permSet.has('rbac:manage');
 
   return items
     .filter((item) => {
@@ -146,8 +139,8 @@ export function filterNavigation(
         return false;
       }
 
-      // Tier 3 Check: School Admins see all school-enabled modules; staff members require granular permission
-      if (!isSchoolAdmin && item.requiredPermission && !permSet.has(item.requiredPermission)) {
+      // Tier 3 Check: Granular permission check (never bypass by role name)
+      if (item.requiredPermission && !permSet.has(item.requiredPermission)) {
         return false;
       }
 

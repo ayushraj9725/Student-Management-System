@@ -1,0 +1,82 @@
+# ===================================================================
+# Render Blueprint Reference for MySchool Care Backend (Dev & Testing)
+# ===================================================================
+
+services:
+  - type: web
+    name: myschoolcare-dev-api
+    runtime: docker
+    repo: https://github.com/<your-org>/<your-repo>
+    branch: dev_main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health/readiness
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: 8085
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://dev.myschoolcare.com
+      - key: APP_FRONTEND_URL
+        value: https://dev.myschoolcare.com
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: STORAGE_S3_ENDPOINT
+        sync: false
+      - key: STORAGE_S3_BUCKET
+        sync: false
+      - key: STORAGE_S3_ACCESS_KEY
+        sync: false
+      - key: STORAGE_S3_SECRET_KEY
+        sync: false
+
+  - type: web
+    name: myschoolcare-test-api
+    runtime: docker
+    repo: https://github.com/<your-org>/<your-repo>
+    branch: testing
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health/readiness
+    autoDeploy: false
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: 8085
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://test.myschoolcare.com
+      - key: APP_FRONTEND_URL
+        value: https://test.myschoolcare.com
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: STORAGE_S3_ENDPOINT
+        sync: false
+      - key: STORAGE_S3_BUCKET
+        sync: false
+      - key: STORAGE_S3_ACCESS_KEY
+        sync: false
+      - key: STORAGE_S3_SECRET_KEY
+        sync: false
