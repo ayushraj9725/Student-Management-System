@@ -148,3 +148,11 @@ Student_management_system/
 - **Verification:**
   - Ran the **entire** backend Maven test suite (`./mvnw.cmd test -o -Dspring.profiles.active=h2`) across all 10 test classes -> **56/56 PASSED** (`0` failures, `0` errors, `0` skipped).
   - Configured `application-dev.yml` with `spring.config.import: optional:file:.env[.properties],optional:file:./backend/.env[.properties]` and verified `backend/.env` is gitignored (`git check-ignore -v backend/.env`).
+
+### Step 2A — Render Dev Backend Live & Frontend Routing Configured (**DONE**)
+- **Date:** 2026-12-16
+- **Live Dev Backend URL:** `https://student-management-system-erp-dno2.onrender.com`
+- **Changes Made:**
+  1. Added `spring-boot-starter-flyway` to `backend/pom.xml` and `V2__convert_audit_columns_to_bigint.sql` to resolve Spring Boot 4 Flyway auto-config and migrate legacy `created_by`/`updated_by` columns to `BIGINT`.
+  2. Configured `frontend/.env.example` with `BACKEND_INTERNAL_URL=https://student-management-system-erp-dno2.onrender.com`.
+  3. Created [04_routing_and_environment_configuration_guide.md](./04_routing_and_environment_configuration_guide.md) documenting Local, Dev, Testing, and Production routing flows and Vercel deployment steps.
