@@ -7,6 +7,8 @@ server:
   port: ${PORT:8085}
 
 spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:./backend/.env[.properties]
   datasource:
     url: ${SPRING_DATASOURCE_URL:}
     username: ${SPRING_DATASOURCE_USERNAME:}

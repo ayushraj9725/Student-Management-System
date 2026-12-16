@@ -147,3 +147,4 @@ Student_management_system/
   3. Fixed an outdated exception message assertion in `AuthServiceTest.java` (`Platform Operators` vs `Platform Super Administrators`) discovered when running the full 10-class test suite.
 - **Verification:**
   - Ran the **entire** backend Maven test suite (`./mvnw.cmd test -o -Dspring.profiles.active=h2`) across all 10 test classes -> **56/56 PASSED** (`0` failures, `0` errors, `0` skipped).
+  - Configured `application-dev.yml` with `spring.config.import: optional:file:.env[.properties],optional:file:./backend/.env[.properties]` and verified `backend/.env` is gitignored (`git check-ignore -v backend/.env`).
