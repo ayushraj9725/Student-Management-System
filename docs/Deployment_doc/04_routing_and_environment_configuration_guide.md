@@ -244,4 +244,5 @@ When you purchase `myschoolcare.com` (managed via **Cloudflare DNS**), no code c
 | **Invitation / Reset Password Email Links Point to `localhost:4000`** | `APP_FRONTEND_URL` on Render is still `http://localhost:4000`. | Set `APP_FRONTEND_URL=https://<your-vercel-dev>.vercel.app` in Render Environment. |
 | **Cross-Tenant `X-Tenant-ID` Header Appears Ignored** | Expected security behavior! `TenantContextFilter` cryptographically pins `org_id` from the signed JWT for non-superadmin users. | Re-authenticate for the target school or inspect JWT claims. |
 | **Vercel Build Fails Looking for `package.json`** | Vercel **Root Directory** was left at repo root instead of `frontend`. | Set **Root Directory = `frontend`** in Vercel Project Settings -> General. |
+| **Vercel "Redeploy" Still Builds `main` After Switching Branch Tracking to `dev_main`** | Vercel's **Redeploy** button re-runs the *exact same commit* of the selected deployment. | Use **Deployments -> Create Deployment (`dev_main`)** or push a new commit to `dev_main` so Vercel builds from the newly tracked `dev_main` branch. |
 

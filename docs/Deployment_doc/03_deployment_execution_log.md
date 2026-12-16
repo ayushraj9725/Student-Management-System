@@ -155,4 +155,4 @@ Student_management_system/
 - **Changes Made:**
   1. Added `spring-boot-starter-flyway` to `backend/pom.xml` and `V2__convert_audit_columns_to_bigint.sql` to resolve Spring Boot 4 Flyway auto-config and migrate legacy `created_by`/`updated_by` columns to `BIGINT`.
   2. Configured `frontend/.env.example` with `BACKEND_INTERNAL_URL=https://student-management-system-erp-dno2.onrender.com`.
-  3. Created [04_routing_and_environment_configuration_guide.md](./04_routing_and_environment_configuration_guide.md) documenting Local, Dev, Testing, and Production routing flows and Vercel deployment steps.
+  3. Created [04_routing_and_environment_configuration_guide.md](./04_routing_and_environment_configuration_guide.md) documenting Local, Dev, Testing, and Production routing flows and Vercel deployment steps (including **Environments -> Production -> Branch Tracking = `dev_main`** and triggering a fresh deployment rather than redeploying an older `main` commit).
