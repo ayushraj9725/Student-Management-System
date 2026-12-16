@@ -18,7 +18,7 @@ services:
       - key: PORT
         value: 8085
       - key: JPA_DDL_AUTO
-        value: none
+        value: validate
       - key: CORS_ALLOWED_ORIGINS
         value: https://dev.myschoolcare.com
       - key: APP_FRONTEND_URL
