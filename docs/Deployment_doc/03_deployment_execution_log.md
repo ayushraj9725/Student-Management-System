@@ -156,3 +156,13 @@ Student_management_system/
   1. Added `spring-boot-starter-flyway` to `backend/pom.xml` and `V2__convert_audit_columns_to_bigint.sql` to resolve Spring Boot 4 Flyway auto-config and migrate legacy `created_by`/`updated_by` columns to `BIGINT`.
   2. Configured `frontend/.env.example` with `BACKEND_INTERNAL_URL=https://student-management-system-erp-dno2.onrender.com`.
   3. Created [04_routing_and_environment_configuration_guide.md](./04_routing_and_environment_configuration_guide.md) documenting Local, Dev, Testing, and Production routing flows and Vercel deployment steps (including **Environments -> Production -> Branch Tracking = `dev_main`** and triggering a fresh deployment rather than redeploying an older `main` commit).
+
+### Step 2B — Vercel Dev Live, Portal Isolation & Pluggable EmailTransport (**DONE & VERIFIED**)
+- **Date:** 2026-12-17
+- **Live Dev Frontend URL:** `https://myschoolcare-dev.vercel.app`
+- **Changes Made:**
+  1. **Strict Platform vs. School Isolation:** Enforced `authScope = "SCHOOL"` rejection for Platform Operators in `AuthServiceImpl`, removed the `orgs[0]` random-school fallback and `PLATFORM_SUPER_ADMIN -> Principal` mapping in `HomeDashboard.jsx`, and removed `isSuperAdmin` bypasses in `[slug]/admin/page.jsx`.
+  2. **Pluggable `EmailTransport` Strategy (OCP/DIP):** Extracted `EmailTransport` interface with `SmtpEmailTransport` (default for Local/AWS) and `BrevoEmailTransport` (HTTPS port `443` for Render Free Tier via `MAIL_PROVIDER=brevo` + `BREVO_API_KEY`), keeping `EmailNotificationServiceImpl` and all callers unchanged.
+- **Verification:**
+  - Full backend Maven suite (`-Dspring.profiles.active=h2`): **61/61 PASSED** (`0` failures, `0` errors, `0` skipped).
+  - Frontend production build (`npm run build`): **PASSED**.
