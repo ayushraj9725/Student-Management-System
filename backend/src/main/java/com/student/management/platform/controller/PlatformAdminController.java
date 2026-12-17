@@ -73,6 +73,13 @@ public class PlatformAdminController {
         return ResponseEntity.ok(platformService.updateOrganizationStatus(id, request));
     }
 
+    @PostMapping("/organizations/{id}/resend-invite")
+    @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST')")
+    public ResponseEntity<OrganizationResponse> resendOnboardingInvite(@PathVariable Long id) {
+        log.info("REST request to resend onboarding invite for organization ID: {}", id);
+        return ResponseEntity.ok(platformService.resendOnboardingInvite(id));
+    }
+
     @GetMapping("/organizations/{id}/analytics")
     @PreAuthorize("hasAnyRole('PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS')")
     public ResponseEntity<TenantAnalyticsResponse> getTenantAnalytics(@PathVariable Long id) {

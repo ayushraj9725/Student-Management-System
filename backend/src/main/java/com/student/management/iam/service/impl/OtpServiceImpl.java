@@ -12,7 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
-import java.time.ZonedDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Concrete implementation for OTP generation, rate limiting, and email dispatch.
@@ -55,7 +56,7 @@ public class OtpServiceImpl implements OtpService {
                 .email(cleanEmail)
                 .otpCode(otpCode)
                 .purpose(purpose)
-                .expiresAt(ZonedDateTime.now().plusMinutes(validityMinutes))
+                .expiresAt(Instant.now().plus(validityMinutes, ChronoUnit.MINUTES))
                 .attemptCount(0)
                 .isVerified(false)
                 .build();

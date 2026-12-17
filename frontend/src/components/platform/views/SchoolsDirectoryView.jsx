@@ -6,7 +6,8 @@ import {
   Clock,
   Plus,
   MoreHorizontal,
-  X
+  X,
+  Mail
 } from 'lucide-react';
 import SmoothDropdown from '../../common/SmoothDropdown';
 
@@ -28,7 +29,7 @@ export function getOnboardingStatus(org) {
   const apps = org.enabledApplications || [];
   const appCount = Array.isArray(apps) ? apps.length : (apps.size || 0);
 
-  if (org.status === 'PENDING' || org.status === 'INACTIVE') {
+  if (org.status === 'PENDING_ACTIVATION' || org.status === 'PENDING' || org.status === 'INACTIVE') {
     return {
       key: 'PENDING',
       label: 'Pending Setup',
@@ -80,8 +81,10 @@ export default function SchoolsDirectoryView({
   organizations = [],
   plans = [],
   onSelectSchool,
-  onOpenOnboard
+  onOpenOnboard,
+  onResendInvite
 }) {
+  const [resendingId, setResendingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // ALL, ACTIVE, SUSPENDED
   const [planFilter, setPlanFilter] = useState('ALL');
@@ -365,7 +368,7 @@ export default function SchoolsDirectoryView({
               ) : (
                 filteredOrgs.map((org) => {
                   const isSuspended = org.status === 'SUSPENDED';
-                  const isPending = org.status === 'PENDING';
+                  const isPending = org.status === 'PENDING_ACTIVATION' || org.status === 'PENDING';
                   const appCount = (org.enabledApplications || []).length;
                   const createdDate = org.createdAt ? org.createdAt.slice(0, 10) : '—';
                   const contactEmail = org.contactEmail || `${org.slug}@myschoolcare.in`;
@@ -461,7 +464,7 @@ export default function SchoolsDirectoryView({
                             }}
                           >
                             <Clock size={11} color="#b45309" />
-                            <span>Pending</span>
+                            <span>Pending Setup</span>
                           </span>
                         ) : (
                           <span
@@ -517,6 +520,42 @@ export default function SchoolsDirectoryView({
                       {/* Actions */}
                       <td style={{ padding: '14px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                          {onResendInvite && org.status !== 'SUSPENDED' && org.status !== 'INACTIVE' && (
+                            <button
+                              type="button"
+                              disabled={resendingId === org.id}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                setResendingId(org.id);
+                                try {
+                                  await onResendInvite(org.id);
+                                } catch {
+                                  // toast handled by parent
+                                } finally {
+                                  setResendingId(null);
+                                }
+                              }}
+                              title="Resend setup email and fresh OTP"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                backgroundColor: '#eff6ff',
+                                border: '1px solid #bfdbfe',
+                                borderRadius: 6,
+                                padding: '4px 10px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: '#1d4ed8',
+                                cursor: resendingId === org.id ? 'wait' : 'pointer',
+                                opacity: resendingId === org.id ? 0.7 : 1,
+                                transition: 'all 0.15s ease'
+                              }}
+                            >
+                              <Mail size={12} />
+                              <span>{resendingId === org.id ? 'Sending...' : 'Resend Invite'}</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={(e) => {
