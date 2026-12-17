@@ -44,6 +44,16 @@ export default function HomeDashboard() {
   ]);
 
   const loadData = async (currentUser) => {
+    const isPlatformUser = Boolean(
+      currentUser?.isSuperAdmin ||
+      ['PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS'].includes(
+        (currentUser?.role || '').toUpperCase()
+      )
+    );
+    if (isPlatformUser) {
+      return;
+    }
+
     try {
       // 1. Resolve requested tenant slug from URL search params (?tenant=xyz-school or ?slug=xyz-school)
       let requestedSlug = null;
@@ -52,40 +62,18 @@ export default function HomeDashboard() {
         requestedSlug = urlParams.get('tenant') || urlParams.get('slug');
       }
 
-      // 2. Resolve tenant dynamically for the specific school
+      // 2. Resolve tenant strictly for the authenticated school user (never fall back to orgs[0])
       const userTenantSlug = requestedSlug || currentUser?.organizationSlug || getActiveTenantSlug();
       if (userTenantSlug) {
-        try {
-          const org = await platformService.getOrganizationBySlug(userTenantSlug);
-          if (org) {
-            setActiveOrg(org);
-            setActiveTenantId(org.id);
-            setActiveTenantSlug(org.slug);
-            return;
-          }
-        } catch (_) {}
-      }
-
-      // 3. Fallback to platform registered organizations
-      const orgs = await platformService.getAllOrganizations();
-      if (Array.isArray(orgs) && orgs.length > 0) {
-        const targetOrg = (userTenantSlug && orgs.find((o) => o.slug === userTenantSlug)) || orgs.find((o) => o.slug === 'greenwood') || orgs[0];
-        setActiveOrg(targetOrg);
-        setActiveTenantId(targetOrg.id);
-        setActiveTenantSlug(targetOrg.slug);
+        const org = await platformService.getOrganizationBySlug(userTenantSlug);
+        if (org) {
+          setActiveOrg(org);
+          setActiveTenantId(org.id);
+          setActiveTenantSlug(org.slug);
+        }
       }
     } catch (err) {
-      console.debug('Failed to fetch platform organization context:', err?.message);
-      // Fallback matching template reference
-      const defaultOrg = {
-        id: 8,
-        name: 'Greenwood High',
-        slug: 'greenwood',
-        planName: 'ENTERPRISE',
-        affiliationBoard: 'ICSE / IB',
-        status: 'ACTIVE'
-      };
-      setActiveOrg(defaultOrg);
+      console.debug('Failed to fetch organization context:', err?.message);
     }
   };
 
@@ -157,21 +145,52 @@ export default function HomeDashboard() {
     );
   }
 
-  const isSuperAdmin = Boolean(
+  const isPlatformOperator = Boolean(
     user?.isSuperAdmin ||
-    user?.role === 'PLATFORM_SUPER_ADMIN' ||
-    user?.username === 'superadmin'
+    ['PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS'].includes(
+      (user?.role || '').toUpperCase()
+    )
   );
 
-  const activeTenantSlug = activeOrg?.slug || user?.organizationSlug || 'greenwood';
-  const orgName = activeOrg?.name || user?.organizationName || 'Greenwood High';
+  if (isPlatformOperator) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', padding: 24, fontFamily: 'Inter, system-ui, sans-serif' }}>
+        <div style={{ maxWidth: 460, textAlign: 'center', background: '#ffffff', padding: 32, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0f172a', margin: '0 0 8px 0' }}>
+            Platform Operator Isolation
+          </h2>
+          <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 20px 0', lineHeight: 1.5 }}>
+            Platform Operators can only access the Platform Control Console and cannot enter school tenant workspaces.
+          </p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+            <a
+              href="/platform"
+              style={{ backgroundColor: '#172b4d', color: '#ffffff', borderRadius: 6, padding: '9px 18px', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}
+            >
+              Go to Platform Console
+            </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={{ backgroundColor: '#ffffff', color: '#334155', border: '1px solid #cbd5e1', borderRadius: 6, padding: '9px 18px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isSuperAdmin = false;
+
+  const activeTenantSlug = activeOrg?.slug || user?.organizationSlug || '';
+  const orgName = activeOrg?.name || user?.organizationName || 'School Workspace';
   const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
-  const userFull = user?.fullName || 'Sunita Deshmukh';
-  const roleDisplay = user?.role === 'PLATFORM_SUPER_ADMIN'
+  const userFull = user?.fullName || user?.username || 'Staff Member';
+  const roleDisplay = user?.role === 'SCHOOL_ADMIN'
     ? 'Principal'
-    : user?.role === 'SCHOOL_ADMIN'
-    ? 'Principal'
-    : user?.role || 'Principal';
+    : user?.role || 'Staff';
 
   // Master Platform Application Catalog (11 modular business capabilities)
   const MASTER_APPLICATIONS = [

@@ -246,4 +246,33 @@ class AuthServiceTest {
         assertThat(response.getIsSuperAdmin()).isTrue();
         verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
     }
+
+    @Test
+    @DisplayName("Scope Test: SuperAdmin attempting login via SCHOOL portal is blocked with ForbiddenException")
+    void login_schoolScope_superAdmin_throwsForbiddenException() {
+        User superAdminUser = User.builder()
+                .id(1L)
+                .username("superadmin")
+                .email("superadmin@platform.internal")
+                .fullName("Platform Super Admin")
+                .role("PLATFORM_SUPER_ADMIN")
+                .isSuperAdmin(true)
+                .password("encoded_pass")
+                .build();
+
+        LoginRequest request = LoginRequest.builder()
+                .usernameOrEmail("superadmin")
+                .password("supersecret")
+                .authScope("SCHOOL")
+                .build();
+
+        when(userRepository.findByUsernameOrEmail("superadmin", "superadmin")).thenReturn(Optional.of(superAdminUser));
+        when(passwordEncoder.matches("supersecret", "encoded_pass")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(request))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("Platform Operators cannot enter school workspaces");
+
+        verify(jwtTokenProvider, never()).generateAccessToken(any(), any(), any(), any(), any(), any());
+    }
 }

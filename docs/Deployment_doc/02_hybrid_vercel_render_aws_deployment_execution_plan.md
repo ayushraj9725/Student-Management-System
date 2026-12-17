@@ -239,9 +239,13 @@ When the first school client onboarding is confirmed:
 1. Run `terraform apply` in `infra/terraform/environments/production` to provision VPC, RDS PostgreSQL, S3 bucket, ALB, and ECS Cluster.
 2. Populate Production secrets in AWS Secrets Manager (`SPRING_DATASOURCE_*`, `JWT_SECRET`, `MAIL_*`) and GitHub `production` Environment variables.
 3. Configure Cloudflare DNS (`app.myschoolcare.com` -> AWS ALB) with Full (Strict) TLS and ACM certificate validation.
-4. Approve the `production` GitHub Actions deployment for the release tag; Flyway automatically executes `V1__...` migrations on the clean Production RDS instance.
-5. Verify `/actuator/health/readiness`, run smoke checks (Super Admin login -> Onboard first school -> Principal login -> Entitlement check), and confirm RDS automated backup & CloudWatch/alerting readiness.
-6. Hand over workspace credentials and onboard the live client.
+4. **Production Email & OTP Privacy Hardening (Before Client Onboarding):**
+   - Switch from personal Gmail / Dev Brevo sender (`ayushrajtech01@gmail.com`) to **AWS SES** (`MAIL_PROVIDER=smtp`) with verified domain identity `noreply@myschoolcare.com` (SPF, DKIM, DMARC) — ensuring **no human inbox or `Sent` folder** ever retains school OTPs or setup links.
+   - Ensure Production logs and API responses never expose raw `activationOtp` or reset tokens to Platform UI or server logs.
+   - Finalize clean, simple plain-style email templates separated by purpose (`ONBOARDING_SETUP`, `STAFF_INVITE`, `PASSWORD_RESET`) without internal multi-tenant jargon.
+5. Approve the `production` GitHub Actions deployment for the release tag; Flyway automatically executes `V1__...` migrations on the clean Production RDS instance.
+6. Verify `/actuator/health/readiness`, run smoke checks (Super Admin login -> Onboard first school -> Principal login -> Entitlement check), and confirm RDS automated backup & CloudWatch/alerting readiness.
+7. Hand over workspace credentials and onboard the live client.
 
 ### 8.2 Rollback & Flyway Migration Safety Strategy
 1. **Backward-Compatible Migrations (Expand-and-Contract):**

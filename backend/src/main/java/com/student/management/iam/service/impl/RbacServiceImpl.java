@@ -606,8 +606,8 @@ public class RbacServiceImpl implements RbacService {
         // 5. If Email Invite mode, dispatch OTP email onboarding handshake
         if ("EMAIL_INVITE".equalsIgnoreCase(request.getProvisionMode())) {
             try {
-                otpService.generateAndSendOtp(cleanEmail, "ONBOARDING_SETUP");
-                log.info("Onboarding invitation OTP successfully dispatched to {}", cleanEmail);
+                otpService.generateAndSendOtp(cleanEmail, "STAFF_INVITE");
+                log.info("Staff invitation OTP successfully dispatched to {}", cleanEmail);
             } catch (Exception ex) {
                 log.error("Failed to send onboarding email to {}: {}", cleanEmail, ex.getMessage());
                 // Non-fatal to transaction so membership is created, but log error

@@ -106,20 +106,25 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Invalid username or password.");
         }
 
-        // Scope Enforcement Guard: If request arrived at PLATFORM gateway, ensure user has an authorized platform operator role
-        if ("PLATFORM".equalsIgnoreCase(request.getAuthScope())) {
-            boolean isPlatformRole = Boolean.TRUE.equals(user.getIsSuperAdmin())
-                    || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole())
-                    || "ONBOARDING_SPECIALIST".equalsIgnoreCase(user.getRole())
-                    || "SUPPORT_ENGINEER".equalsIgnoreCase(user.getRole())
-                    || "BILLING_OPERATIONS".equalsIgnoreCase(user.getRole())
-                    || "superadmin".equalsIgnoreCase(user.getUsername());
-            if (!isPlatformRole) {
-                log.warn("SECURITY REJECTION: User '{}' with role '{}' attempted authentication via PLATFORM gateway",
-                        user.getUsername(), user.getRole());
-                throw new com.student.management.exception.ForbiddenException(
-                        "Access Denied: This gateway is strictly reserved for Platform Operators. Please sign in at your institutional portal.");
-            }
+        // Scope Enforcement Guard: Strictly isolate Platform Operators (/platform) from School Portals (/)
+        boolean isPlatformRole = Boolean.TRUE.equals(user.getIsSuperAdmin())
+                || "PLATFORM_SUPER_ADMIN".equalsIgnoreCase(user.getRole())
+                || "ONBOARDING_SPECIALIST".equalsIgnoreCase(user.getRole())
+                || "SUPPORT_ENGINEER".equalsIgnoreCase(user.getRole())
+                || "BILLING_OPERATIONS".equalsIgnoreCase(user.getRole());
+
+        if ("PLATFORM".equalsIgnoreCase(request.getAuthScope()) && !isPlatformRole) {
+            log.warn("SECURITY REJECTION: User '{}' with role '{}' attempted authentication via PLATFORM gateway",
+                    user.getUsername(), user.getRole());
+            throw new com.student.management.exception.ForbiddenException(
+                    "Access Denied: This gateway is strictly reserved for Platform Operators. Please sign in at your institutional portal.");
+        }
+
+        if ("SCHOOL".equalsIgnoreCase(request.getAuthScope()) && isPlatformRole) {
+            log.warn("SECURITY REJECTION: Platform operator '{}' with role '{}' attempted authentication via SCHOOL portal",
+                    user.getUsername(), user.getRole());
+            throw new com.student.management.exception.ForbiddenException(
+                    "Access Denied: Platform Operators cannot enter school workspaces. Please sign in at /platform.");
         }
 
         OrganizationContext orgCtx = resolveUserOrganization(user);

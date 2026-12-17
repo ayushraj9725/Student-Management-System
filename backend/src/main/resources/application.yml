@@ -86,6 +86,10 @@ security:
 
 app:
   mail:
+    provider: ${MAIL_PROVIDER:smtp}
+    sender-email: ${MAIL_SENDER_EMAIL:${MAIL_USERNAME:ayushrajtech01@gmail.com}}
     from-name: ${MAIL_FROM_NAME:My School Care}
     reply-to: ${MAIL_REPLY_TO:noreply@myschoolcare.com}
     frontend-url: ${APP_FRONTEND_URL:${FRONTEND_BASE_URL:http://localhost:4000}}
+    brevo:
+      api-key: ${BREVO_API_KEY:}
