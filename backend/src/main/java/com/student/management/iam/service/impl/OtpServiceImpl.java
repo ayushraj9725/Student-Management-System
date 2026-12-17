@@ -48,7 +48,8 @@ public class OtpServiceImpl implements OtpService {
         int codeInt = 100000 + secureRandom.nextInt(900000);
         String otpCode = String.valueOf(codeInt);
 
-        int validityMinutes = "ONBOARDING_SETUP".equalsIgnoreCase(purpose) ? 15 : 5;
+        int validityMinutes = ("ONBOARDING_SETUP".equalsIgnoreCase(purpose)
+                || "STAFF_INVITE".equalsIgnoreCase(purpose)) ? 15 : 5;
 
         OtpVerification verification = OtpVerification.builder()
                 .email(cleanEmail)
@@ -103,89 +104,59 @@ public class OtpServiceImpl implements OtpService {
     }
 
     private void sendOtpEmail(String toEmail, String code, String purpose) {
-        boolean isOnboarding = "ONBOARDING_SETUP".equalsIgnoreCase(purpose);
-        String subject = isOnboarding
-                ? "Congratulations! Your School Has Been Onboarded on My School Care"
-                : "My School Care - Security Verification Code";
+        boolean isSchoolOnboarding = "ONBOARDING_SETUP".equalsIgnoreCase(purpose);
+        boolean isStaffInvite = "STAFF_INVITE".equalsIgnoreCase(purpose);
+        boolean isSetupFlow = isSchoolOnboarding || isStaffInvite;
 
         String setupUrl = frontendBaseUrl + "/setup-password?email=" + toEmail;
+        String validityText = isSetupFlow ? "15 minutes" : "5 minutes";
 
-        String plainText = isOnboarding
-                ? "Congratulations! Your school has been onboarded by Platform Administration on My School Care.\n\n"
-                + "To set up your administrator password and start managing your workspace, please visit:\n"
-                + setupUrl + "\n\n"
-                + "Your 6-digit security verification code is: [ " + code + " ]\n\n"
-                + "This verification code is valid for 15 minutes.\n"
-                + "Welcome aboard,\nMy School Care Platform Team"
-                : "Your My School Care security verification code is: " + code + "\n\n"
-                + "This code is valid for 5 minutes. If you did not request this code, please ignore this email.";
+        String subject;
+        String introLine;
+        if (isSchoolOnboarding) {
+            subject = "Set up your administrator password - My School Care";
+            introLine = "Your school account has been created on My School Care. Use the link and verification code below to set up your password and activate your account.";
+        } else if (isStaffInvite) {
+            subject = "You are invited to join My School Care";
+            introLine = "Your school administrator has created an account for you on My School Care. Use the link and verification code below to set up your password and sign in.";
+        } else {
+            subject = "Password reset verification code - My School Care";
+            introLine = "A password reset was requested for your My School Care account. Use the verification code below to continue.";
+        }
 
-        String htmlContent = buildHtmlEmail(toEmail, code, isOnboarding, setupUrl);
+        StringBuilder plain = new StringBuilder();
+        plain.append("Hello,\n\n").append(introLine).append("\n\n");
+        if (isSetupFlow) {
+            plain.append("Setup Link: ").append(setupUrl).append("\n");
+        }
+        plain.append("Verification Code (OTP): ").append(code).append("\n");
+        plain.append("Valid For: ").append(validityText).append("\n\n");
+        plain.append("If you did not expect this email, you can safely ignore it.\n\n");
+        plain.append("Regards,\nMy School Care");
 
-        // Gap 5 Fix: Non-blocking asynchronous email dispatch decoupled from DB transaction
-        emailNotificationService.sendEmailAsync(toEmail, subject, plainText, htmlContent);
+        String htmlContent = buildSimpleHtmlEmail(introLine, code, validityText, isSetupFlow ? setupUrl : null);
+
+        // Non-blocking asynchronous email dispatch decoupled from DB transaction
+        emailNotificationService.sendEmailAsync(toEmail, subject, plain.toString(), htmlContent);
     }
 
-    private String buildHtmlEmail(String toEmail, String code, boolean isOnboarding, String setupUrl) {
-        String title = isOnboarding ? "Welcome to My School Care" : "Security Verification Code";
-        String message = isOnboarding
-                ? "Congratulations! Your school tenant has been successfully provisioned by the platform administration. Use the verification code below to set up your administrator password and activate your institutional workspace."
-                : "A request was made to verify your account credentials. Please enter the security verification code below to complete the verification process.";
-
-        String validityText = isOnboarding ? "15 minutes" : "5 minutes";
-
-        String actionButton = isOnboarding
-                ? "<div style='text-align: center; margin: 28px 0;'>"
-                + "<a href='" + setupUrl + "' style='background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: 600; font-size: 15px; display: inline-block; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);'>Set Up Administrator Password &rarr;</a>"
-                + "</div>"
+    private String buildSimpleHtmlEmail(String introLine, String code, String validityText, String setupUrl) {
+        String linkSection = setupUrl != null
+                ? "<p style='margin: 12px 0;'><strong>Setup Link:</strong> <a href='" + setupUrl + "' style='color: #172b4d;'>" + setupUrl + "</a></p>"
                 : "";
 
         return "<!DOCTYPE html>"
-                + "<html>"
-                + "<head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'></head>"
-                + "<body style='margin:0; padding:0; background-color:#f1f5f9; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; color:#1e293b;'>"
-                + "<table width='100%' cellpadding='0' cellspacing='0' style='background-color:#f1f5f9; padding: 32px 16px;'>"
-                + "  <tr>"
-                + "    <td align='center'>"
-                + "      <table width='100%' cellpadding='0' cellspacing='0' style='max-width: 560px; background-color:#ffffff; border-radius: 14px; overflow:hidden; box-shadow: 0 10px 25px -5px rgba(15,23,42,0.08); border: 1px solid #e2e8f0;'>"
-                + "        <!-- Top Gradient Accent -->"
-                + "        <tr><td style='height: 4px; background: linear-gradient(90deg, #0284c7 0%, #38bdf8 35%, #f472b6 65%, #db2777 100%);'></td></tr>"
-                + "        <!-- Header -->"
-                + "        <tr>"
-                + "          <td style='padding: 28px 32px 16px 32px; text-align: center; border-bottom: 1px solid #f1f5f9;'>"
-                + "            <h2 style='margin: 0; color: #0284c7; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;'>My School Care</h2>"
-                + "            <p style='margin: 4px 0 0 0; color: #64748b; font-size: 13px;'>Institutional Multi-Tenant Management Platform</p>"
-                + "          </td>"
-                + "        </tr>"
-                + "        <!-- Body -->"
-                + "        <tr>"
-                + "          <td style='padding: 32px 32px 24px 32px;'>"
-                + "            <h3 style='margin: 0 0 12px 0; color: #0f172a; font-size: 18px; font-weight: 700;'>" + title + "</h3>"
-                + "            <p style='margin: 0 0 24px 0; color: #475569; font-size: 14px; line-height: 1.6;'>" + message + "</p>"
-                + "            <!-- Code Box -->"
-                + "            <div style='background: #f0f9ff; border: 1.5px dashed #0284c7; border-radius: 10px; padding: 20px; text-align: center; margin: 24px 0;'>"
-                + "              <div style='font-size: 12px; font-weight: 600; color: #0369a1; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;'>Your 6-Digit Security Code</div>"
-                + "              <div style='font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #0284c7; font-family: Consolas, monospace;'>" + code + "</div>"
-                + "              <div style='font-size: 12px; color: #64748b; margin-top: 8px;'>Valid for <strong>" + validityText + "</strong> &bull; Do not share this code</div>"
-                + "            </div>"
-                + actionButton
-                + "            <p style='margin: 20px 0 0 0; color: #64748b; font-size: 12px; line-height: 1.5;'>"
-                + "              If you did not initiate this request or have questions about your institutional workspace, please reach out to your Platform Administrator."
-                + "            </p>"
-                + "          </td>"
-                + "        </tr>"
-                + "        <!-- Footer -->"
-                + "        <tr>"
-                + "          <td style='background-color: #f8fafc; padding: 18px 32px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.5;'>"
-                + "            This is an automated security dispatch from <strong>My School Care Platform</strong>.<br/>"
-                + "            Replies to this email are routed to <code>" + mailReplyTo + "</code> and are not monitored."
-                + "          </td>"
-                + "        </tr>"
-                + "      </table>"
-                + "    </td>"
-                + "  </tr>"
-                + "</table>"
-                + "</body>"
-                + "</html>";
+                + "<html><head><meta charset='UTF-8'></head>"
+                + "<body style='margin:0; padding:24px; font-family: Arial, sans-serif; color:#1e293b; background-color:#ffffff; font-size:14px; line-height:1.6;'>"
+                + "<div style='max-width:520px;'>"
+                + "<p style='margin:0 0 12px 0;'>Hello,</p>"
+                + "<p style='margin:0 0 14px 0;'>" + introLine + "</p>"
+                + linkSection
+                + "<p style='margin: 12px 0;'><strong>Verification Code (OTP):</strong> <span style='font-family: Consolas, monospace; font-size:18px; font-weight:700; letter-spacing:2px; color:#172b4d;'>" + code + "</span></p>"
+                + "<p style='margin: 0 0 16px 0; color:#475569; font-size:13px;'>This code is valid for <strong>" + validityText + "</strong>. Do not share it with anyone.</p>"
+                + "<p style='margin: 0 0 16px 0; color:#64748b; font-size:13px;'>If you did not expect this email, you can safely ignore it.</p>"
+                + "<p style='margin: 0; color:#334155;'>Regards,<br/>My School Care</p>"
+                + "</div>"
+                + "</body></html>";
     }
 }

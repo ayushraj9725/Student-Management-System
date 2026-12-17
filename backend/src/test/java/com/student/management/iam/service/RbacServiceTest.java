@@ -156,7 +156,7 @@ class RbacServiceTest {
         assertEquals(502L, response.getMembershipId());
 
         // Verify OTP WAS dispatched for Email Invite mode
-        verify(otpService, times(1)).generateAndSendOtp("ananya@school.edu", "ONBOARDING_SETUP");
+        verify(otpService, times(1)).generateAndSendOtp("ananya@school.edu", "STAFF_INVITE");
     }
 
     @Test

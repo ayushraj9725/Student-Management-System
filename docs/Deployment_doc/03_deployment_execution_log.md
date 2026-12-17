@@ -166,3 +166,5 @@ Student_management_system/
 - **Verification:**
   - Full backend Maven suite (`-Dspring.profiles.active=h2`): **61/61 PASSED** (`0` failures, `0` errors, `0` skipped).
   - Frontend production build (`npm run build`): **PASSED**.
+- **Production Deferral Note (Recorded for Step 7 Client Onboarding):**
+  - Keep `BrevoEmailTransport` + `ayushrajtech01@gmail.com` for Dev/Testing; before live Production onboarding, switch to **AWS SES (`noreply@myschoolcare.com` with SPF/DKIM/DMARC, zero human `Sent` folder)**, suppress any raw OTP exposure in Prod logs/responses, and finalize simple purpose-separated templates (`ONBOARDING_SETUP`, `STAFF_INVITE`, `PASSWORD_RESET`).

@@ -1,7 +1,9 @@
 package com.student.management.iam.service;
 
+import com.student.management.iam.security.repository.OtpVerificationRepository;
 import com.student.management.iam.service.impl.BrevoEmailTransport;
 import com.student.management.iam.service.impl.EmailNotificationServiceImpl;
+import com.student.management.iam.service.impl.OtpServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +32,12 @@ class EmailDeliveryTest {
 
     @Mock
     private EmailTransport emailTransport;
+
+    @Mock
+    private OtpVerificationRepository otpVerificationRepository;
+
+    @Mock
+    private EmailNotificationService emailNotificationService;
 
     @Test
     @DisplayName("BrevoEmailTransport returns false when BREVO_API_KEY is missing")
@@ -92,5 +100,37 @@ class EmailDeliveryTest {
         CompletableFuture<Boolean> future = service.sendEmailAsync("staff@school.edu", "Subject", "Plain", "<p>Hi</p>");
         assertTrue(future.get());
         verify(emailTransport, times(1)).send("staff@school.edu", "Subject", "Plain", "<p>Hi</p>");
+    }
+
+    @Test
+    @DisplayName("OtpServiceImpl sends simple, jargon-free templates for ONBOARDING_SETUP, STAFF_INVITE, and PASSWORD_RESET")
+    void otpServiceSendsSimplePurposeSeparatedTemplates() {
+        OtpServiceImpl otpService = new OtpServiceImpl(otpVerificationRepository, emailNotificationService);
+        ReflectionTestUtils.setField(otpService, "frontendBaseUrl", "https://myschoolcare-dev.vercel.app");
+
+        // 1. School Onboarding
+        otpService.generateAndSendOtp("principal@school.edu", "ONBOARDING_SETUP");
+        ArgumentCaptor<String> subjectCap = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> plainCap = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> htmlCap = ArgumentCaptor.forClass(String.class);
+        verify(emailNotificationService).sendEmailAsync(eq("principal@school.edu"), subjectCap.capture(), plainCap.capture(), htmlCap.capture());
+        assertEquals("Set up your administrator password - My School Care", subjectCap.getValue());
+        assertTrue(plainCap.getValue().contains("https://myschoolcare-dev.vercel.app/setup-password?email=principal@school.edu"));
+        assertTrue(plainCap.getValue().contains("15 minutes"));
+        assertFalse(htmlCap.getValue().toLowerCase().contains("tenant"));
+
+        // 2. Staff Invite
+        otpService.generateAndSendOtp("teacher@school.edu", "STAFF_INVITE");
+        verify(emailNotificationService).sendEmailAsync(eq("teacher@school.edu"), subjectCap.capture(), plainCap.capture(), htmlCap.capture());
+        assertEquals("You are invited to join My School Care", subjectCap.getValue());
+        assertTrue(plainCap.getValue().contains("https://myschoolcare-dev.vercel.app/setup-password?email=teacher@school.edu"));
+        assertTrue(plainCap.getValue().contains("15 minutes"));
+
+        // 3. Password Reset
+        otpService.generateAndSendOtp("user@school.edu", "PASSWORD_RESET");
+        verify(emailNotificationService).sendEmailAsync(eq("user@school.edu"), subjectCap.capture(), plainCap.capture(), htmlCap.capture());
+        assertEquals("Password reset verification code - My School Care", subjectCap.getValue());
+        assertTrue(plainCap.getValue().contains("5 minutes"));
+        assertFalse(plainCap.getValue().contains("/setup-password"));
     }
 }
