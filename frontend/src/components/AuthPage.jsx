@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { authService } from '../services/authService';
 
-export default function AuthPage({ onLoginSuccess, authError }) {
+export default function AuthPage({ onLoginSuccess, authError, authScope = 'SCHOOL' }) {
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -116,6 +116,7 @@ export default function AuthPage({ onLoginSuccess, authError }) {
       const response = await authService.login({
         usernameOrEmail: usernameOrEmail.trim(),
         password: password,
+        authScope: authScope,
       });
       if (onLoginSuccess) {
         onLoginSuccess(response);

@@ -124,13 +124,40 @@ function SchoolAdminContent() {
     );
   }
 
-  const isSuperAdmin = Boolean(
+  const isPlatformOperator = Boolean(
     currentUser?.isSuperAdmin ||
-    currentUser?.role === 'PLATFORM_SUPER_ADMIN' ||
-    currentUser?.username === 'superadmin'
+    ['PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS'].includes(
+      (currentUser?.role || '').toUpperCase()
+    )
   );
 
-  const isAuthorizedAdmin = isSuperAdmin || Boolean(
+  if (isPlatformOperator) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', padding: 24 }}>
+        <div style={{ maxWidth: 480, textAlign: 'center', background: '#ffffff', padding: 32, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+          <div style={{ width: 52, height: 52, borderRadius: '50%', backgroundColor: '#fff1f2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <ShieldCheck size={28} color="#e11d48" />
+          </div>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>
+            Platform Operator Isolation
+          </h2>
+          <p style={{ fontSize: '13px', color: '#64748b', marginBottom: 20, lineHeight: 1.5 }}>
+            Platform Operators cannot enter individual school IAM workspaces. Use the Platform Control Console instead.
+          </p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+            <Link href="/platform" style={{ padding: '8px 16px', borderRadius: 6, backgroundColor: '#172b4d', color: '#ffffff', textDecoration: 'none', fontSize: '13px', fontWeight: 600 }}>
+              Go to Platform Console
+            </Link>
+            <button type="button" onClick={handleLogout} style={{ padding: '8px 16px', borderRadius: 6, border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#334155', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isAuthorizedAdmin = Boolean(
     currentUser?.role === 'SCHOOL_ADMIN' ||
     currentUser?.role === 'HEAD_MASTER' ||
     currentUser?.role === 'ADMIN' ||
@@ -163,7 +190,7 @@ function SchoolAdminContent() {
     );
   }
 
-  const isCrossTenant = !isSuperAdmin && Boolean(currentUser?.organizationSlug) && currentUser.organizationSlug !== slug;
+  const isCrossTenant = Boolean(currentUser?.organizationSlug) && currentUser.organizationSlug !== slug;
   if (isCrossTenant) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', padding: 24 }}>
