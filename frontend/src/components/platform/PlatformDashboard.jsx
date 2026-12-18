@@ -226,6 +226,21 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
     }
   };
 
+  // Resend Onboarding Setup Invite
+  const handleResendInvite = async (orgId) => {
+    try {
+      const updated = await platformService.resendOrganizationInvite(orgId);
+      showToast?.(
+        `Onboarding setup invite and fresh OTP dispatched to ${updated.contactEmail || 'school administrator'}.`,
+        'success'
+      );
+      return updated;
+    } catch (err) {
+      showToast?.(err.message || 'Failed to resend onboarding invite.', 'error');
+      throw err;
+    }
+  };
+
   const handleSelectSchool = (school) => {
     setSelectedSchool(school);
     setActiveView('school_detail');
@@ -324,6 +339,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
               plans={plans}
               onSelectSchool={handleSelectSchool}
               onOpenOnboard={canOnboardSchools ? () => setIsOnboardModalOpen(true) : null}
+              onResendInvite={canOnboardSchools ? handleResendInvite : null}
             />
           )}
 
@@ -333,6 +349,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
               onBack={() => setActiveView('schools')}
               onUpdateStatus={canOnboardSchools ? handleToggleStatus : null}
               onSaveApplications={canOnboardSchools ? handleSaveApplications : null}
+              onResendInvite={canOnboardSchools ? handleResendInvite : null}
               catalog={catalog}
             />
           )}

@@ -15,6 +15,7 @@ import com.student.management.iam.service.OtpService;
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
 import com.student.management.platform.entity.Organization;
+import com.student.management.platform.enums.OrganizationStatus;
 import com.student.management.platform.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -374,6 +375,22 @@ public class AuthServiceImpl implements AuthService {
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+
+        // Activate any PENDING_ACTIVATION organizations linked to this user upon password setup
+        List<Membership> memberships = membershipRepository.findAllByUserId(user.getId());
+        for (Membership membership : memberships) {
+            organizationRepository.findById(membership.getOrganizationId()).ifPresent(org -> {
+                if (org.getStatus() == OrganizationStatus.PENDING_ACTIVATION) {
+                    org.setStatus(OrganizationStatus.ACTIVE);
+                    organizationRepository.save(org);
+                    if (applicationEntitlementService != null) {
+                        applicationEntitlementService.evictOrgFlagsCache(org.getId());
+                    }
+                    log.info("Activated organization '{}' (id={}) upon password setup by user '{}'",
+                            org.getName(), org.getId(), user.getUsername());
+                }
+            });
+        }
 
         // Invalidate all active refresh tokens to force re-login across sessions
         refreshTokenRepository.deleteAllByUserId(user.getId());

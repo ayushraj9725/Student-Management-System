@@ -1,6 +1,19 @@
 package com.student.management.platform;
 
+import com.student.management.applications.service.ApplicationEntitlementService;
+import com.student.management.exception.BadRequestException;
 import com.student.management.exception.ResourceNotFoundException;
+import com.student.management.iam.entity.Membership;
+import com.student.management.iam.entity.Role;
+import com.student.management.iam.repository.MemberRoleMappingRepository;
+import com.student.management.iam.repository.MembershipRepository;
+import com.student.management.iam.repository.RoleRepository;
+import com.student.management.iam.security.entity.OtpVerification;
+import com.student.management.iam.security.repository.OtpVerificationRepository;
+import com.student.management.iam.service.OtpService;
+import com.student.management.iam.user.entity.User;
+import com.student.management.iam.user.repository.UserRepository;
+import com.student.management.platform.dto.request.CreateOrganizationRequest;
 import com.student.management.platform.dto.request.UpdateOrganizationApplicationsRequest;
 import com.student.management.platform.dto.response.ApplicationModuleCatalogDto;
 import com.student.management.platform.dto.response.OrganizationResponse;
@@ -19,6 +32,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.*;
 
@@ -40,6 +54,30 @@ class PlatformAdminServiceTest {
 
     @Mock
     private SubscriptionPlanMapper subscriptionPlanMapper;
+
+    @Mock
+    private MembershipRepository membershipRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private RoleRepository roleRepository;
+
+    @Mock
+    private MemberRoleMappingRepository memberRoleMappingRepository;
+
+    @Mock
+    private OtpService otpService;
+
+    @Mock
+    private OtpVerificationRepository otpVerificationRepository;
+
+    @Mock
+    private ApplicationEntitlementService applicationEntitlementService;
 
     @InjectMocks
     private PlatformServiceImpl platformService;
@@ -143,5 +181,137 @@ class PlatformAdminServiceTest {
         assertTrue(codes.contains("COMMUNICATION"));
         assertTrue(codes.contains("REPORTS_ANALYTICS"));
         assertTrue(codes.contains("IAM_GOVERNANCE"));
+    }
+
+    @Test
+    @DisplayName("Onboarding: Newly created organization starts in PENDING_ACTIVATION status")
+    void testCreateOrganization_SetsPendingActivationStatus() {
+        CreateOrganizationRequest request = CreateOrganizationRequest.builder()
+                .name("Oxford Valley School")
+                .slug("oxford-valley-school")
+                .planId(1L)
+                .contactEmail("principal@oxfordvalley.edu")
+                .build();
+
+        Organization mappedEntity = Organization.builder()
+                .name("Oxford Valley School")
+                .slug("oxford-valley-school")
+                .planId(1L)
+                .contactEmail("principal@oxfordvalley.edu")
+                .status(OrganizationStatus.ACTIVE)
+                .build();
+
+        when(organizationRepository.existsBySlug("oxford-valley-school")).thenReturn(false);
+        when(subscriptionPlanRepository.findById(1L)).thenReturn(Optional.of(testPlan));
+        when(organizationMapper.toEntity(request)).thenReturn(mappedEntity);
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(inv -> {
+            Organization org = inv.getArgument(0);
+            org.setId(99L);
+            return org;
+        });
+        when(userRepository.existsByUsername(anyString())).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("principal@oxfordvalley.edu")).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-temp-pass");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId(500L);
+            return u;
+        });
+        when(membershipRepository.findByUserIdAndOrganizationId(500L, 99L)).thenReturn(Optional.empty());
+        when(membershipRepository.save(any(Membership.class))).thenAnswer(inv -> {
+            Membership m = inv.getArgument(0);
+            m.setId(600L);
+            return m;
+        });
+        when(roleRepository.findByNameAndOrganizationIdIsNull("SCHOOL_ADMIN"))
+                .thenReturn(Optional.of(Role.builder().id(1L).name("SCHOOL_ADMIN").build()));
+        when(memberRoleMappingRepository.existsByMembershipIdAndRoleId(600L, 1L)).thenReturn(false);
+        when(otpService.generateAndSendOtp("principal@oxfordvalley.edu", "ONBOARDING_SETUP")).thenReturn("123456");
+        when(organizationMapper.toResponse(any(Organization.class), eq("ENTERPRISE"))).thenAnswer(inv -> {
+            Organization org = inv.getArgument(0);
+            return OrganizationResponse.builder()
+                    .id(org.getId())
+                    .name(org.getName())
+                    .slug(org.getSlug())
+                    .status(org.getStatus())
+                    .contactEmail(org.getContactEmail())
+                    .build();
+        });
+
+        OrganizationResponse response = platformService.createOrganization(request);
+
+        assertNotNull(response);
+        assertEquals(OrganizationStatus.PENDING_ACTIVATION, response.getStatus());
+        assertEquals("123456", response.getActivationOtp());
+        verify(otpService).generateAndSendOtp("principal@oxfordvalley.edu", "ONBOARDING_SETUP");
+    }
+
+    @Test
+    @DisplayName("Resend Invite: Succeeds for PENDING_ACTIVATION organization")
+    void testResendOnboardingInvite_PendingActivation_Success() {
+        testOrg.setStatus(OrganizationStatus.PENDING_ACTIVATION);
+        when(organizationRepository.findById(10L)).thenReturn(Optional.of(testOrg));
+        when(otpService.generateAndSendOtp("contact@greenwood.edu", "ONBOARDING_SETUP")).thenReturn("654321");
+        when(subscriptionPlanRepository.findById(1L)).thenReturn(Optional.of(testPlan));
+        when(organizationMapper.toResponse(testOrg, "ENTERPRISE")).thenReturn(
+                OrganizationResponse.builder()
+                        .id(10L)
+                        .name("Greenwood High International")
+                        .status(OrganizationStatus.PENDING_ACTIVATION)
+                        .contactEmail("contact@greenwood.edu")
+                        .build()
+        );
+
+        OrganizationResponse response = platformService.resendOnboardingInvite(10L);
+
+        assertNotNull(response);
+        assertEquals("654321", response.getActivationOtp());
+        verify(otpService).generateAndSendOtp("contact@greenwood.edu", "ONBOARDING_SETUP");
+    }
+
+    @Test
+    @DisplayName("Resend Invite: Succeeds for legacy ACTIVE organization whose ONBOARDING_SETUP OTP was never verified")
+    void testResendOnboardingInvite_ActiveLegacyUnverified_Success() {
+        testOrg.setStatus(OrganizationStatus.ACTIVE);
+        when(organizationRepository.findById(10L)).thenReturn(Optional.of(testOrg));
+        when(otpVerificationRepository.findTopByEmailIgnoreCaseAndPurposeOrderByIdDesc("contact@greenwood.edu", "ONBOARDING_SETUP"))
+                .thenReturn(Optional.empty());
+        when(otpService.generateAndSendOtp("contact@greenwood.edu", "ONBOARDING_SETUP")).thenReturn("777888");
+        when(subscriptionPlanRepository.findById(1L)).thenReturn(Optional.of(testPlan));
+        when(organizationMapper.toResponse(testOrg, "ENTERPRISE")).thenReturn(
+                OrganizationResponse.builder()
+                        .id(10L)
+                        .name("Greenwood High International")
+                        .status(OrganizationStatus.ACTIVE)
+                        .contactEmail("contact@greenwood.edu")
+                        .build()
+        );
+
+        OrganizationResponse response = platformService.resendOnboardingInvite(10L);
+
+        assertNotNull(response);
+        assertEquals("777888", response.getActivationOtp());
+    }
+
+    @Test
+    @DisplayName("Resend Invite: Rejects SUSPENDED organization with BadRequestException")
+    void testResendOnboardingInvite_Suspended_ThrowsBadRequest() {
+        testOrg.setStatus(OrganizationStatus.SUSPENDED);
+        when(organizationRepository.findById(10L)).thenReturn(Optional.of(testOrg));
+
+        assertThrows(BadRequestException.class, () -> platformService.resendOnboardingInvite(10L));
+        verify(otpService, never()).generateAndSendOtp(anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("Resend Invite: Rejects ACTIVE organization that already completed onboarding verification")
+    void testResendOnboardingInvite_ActiveAlreadyVerified_ThrowsBadRequest() {
+        testOrg.setStatus(OrganizationStatus.ACTIVE);
+        when(organizationRepository.findById(10L)).thenReturn(Optional.of(testOrg));
+        when(otpVerificationRepository.findTopByEmailIgnoreCaseAndPurposeOrderByIdDesc("contact@greenwood.edu", "ONBOARDING_SETUP"))
+                .thenReturn(Optional.of(OtpVerification.builder().isVerified(true).build()));
+
+        assertThrows(BadRequestException.class, () -> platformService.resendOnboardingInvite(10L));
+        verify(otpService, never()).generateAndSendOtp(anyString(), anyString());
     }
 }

@@ -24,6 +24,8 @@ public interface PlatformService {
 
     OrganizationResponse updateOrganizationStatus(Long id, UpdateOrganizationStatusRequest request);
 
+    OrganizationResponse resendOnboardingInvite(Long id);
+
     TenantAnalyticsResponse getTenantAnalytics(Long orgId);
 
     OrganizationResponse updateOrganizationApplications(Long id, UpdateOrganizationApplicationsRequest request);

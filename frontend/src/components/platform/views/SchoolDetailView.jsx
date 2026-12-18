@@ -37,12 +37,14 @@ export default function SchoolDetailView({
   onBack,
   onUpdateStatus,
   onSaveApplications,
+  onResendInvite,
   catalog = []
 }) {
   const [activeTab, setActiveTab] = useState('profile'); // profile, config, subscription, history
   const [enabledApps, setEnabledApps] = useState(school?.enabledApplications || []);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
     if (school?.enabledApplications) {
@@ -53,6 +55,7 @@ export default function SchoolDetailView({
   if (!school) return null;
 
   const isSuspended = school.status === 'SUSPENDED';
+  const isPending = school.status === 'PENDING_ACTIVATION' || school.status === 'PENDING';
 
   // Master applications catalog fallback if not loaded from backend
   const allModules = [
@@ -264,6 +267,20 @@ export default function SchoolDetailView({
                 >
                   Suspended
                 </span>
+              ) : isPending ? (
+                <span
+                  style={{
+                    backgroundColor: '#fffbeb',
+                    color: '#b45309',
+                    border: '1px solid #fcd34d',
+                    borderRadius: 14,
+                    padding: '2px 10px',
+                    fontSize: '11px',
+                    fontWeight: 600
+                  }}
+                >
+                  Pending Setup
+                </span>
               ) : (
                 <span
                   style={{
@@ -313,8 +330,41 @@ export default function SchoolDetailView({
           </div>
         </div>
 
-        {/* Right Action: Activate / Suspend (Strictly OMITTING Preview/Open workspace buttons) */}
+        {/* Right Action: Resend Invite & Activate / Suspend (Strictly OMITTING Preview/Open workspace buttons) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {onResendInvite && !isSuspended && school.status !== 'INACTIVE' && (
+            <button
+              type="button"
+              disabled={isResending}
+              onClick={async () => {
+                setIsResending(true);
+                try {
+                  await onResendInvite(school.id);
+                } catch {
+                  // toast handled by parent
+                } finally {
+                  setIsResending(false);
+                }
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                color: '#1d4ed8',
+                borderRadius: 8,
+                padding: '8px 14px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: isResending ? 'wait' : 'pointer',
+                opacity: isResending ? 0.7 : 1
+              }}
+            >
+              <Mail size={14} />
+              <span>{isResending ? 'Sending...' : 'Resend Invite'}</span>
+            </button>
+          )}
           {isSuspended ? (
             <button
               type="button"

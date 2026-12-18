@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.time.ZonedDateTime;
+import java.time.Instant;
 
 /**
  * Entity tracking one-time passwords, attempts, and verification state.
@@ -33,7 +33,7 @@ public class OtpVerification extends BaseEntity {
     private String purpose;
 
     @Column(name = "expires_at", nullable = false)
-    private ZonedDateTime expiresAt;
+    private Instant expiresAt;
 
     @Builder.Default
     @Column(name = "attempt_count")
@@ -44,6 +44,6 @@ public class OtpVerification extends BaseEntity {
     private Boolean isVerified = false;
 
     public boolean isExpired() {
-        return expiresAt.isBefore(ZonedDateTime.now());
+        return expiresAt.isBefore(Instant.now());
     }
 }

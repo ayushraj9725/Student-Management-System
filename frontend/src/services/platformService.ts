@@ -58,6 +58,15 @@ export const platformService = {
   },
 
   /**
+   * Resend the onboarding setup email and fresh OTP for a pending organization.
+   */
+  async resendOrganizationInvite(id: number): Promise<OrganizationResponse> {
+    return apiRequest<OrganizationResponse>(`/platform/organizations/${id}/resend-invite`, {
+      method: 'POST',
+    });
+  },
+
+  /**
    * Retrieve real-time quota telemetry and aggregated metrics for a specific tenant.
    */
   async getTenantAnalytics(id: number): Promise<TenantAnalyticsResponse> {

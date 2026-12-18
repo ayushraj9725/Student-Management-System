@@ -38,9 +38,7 @@ jobs:
         working-directory: backend
         env:
           SPRING_PROFILES_ACTIVE: h2
-        run: |
-          chmod +x mvnw
-          ./mvnw test -B -Dspring.profiles.active=h2
+        run: mvn test -B -Dspring.profiles.active=h2
 
       - name: Set up Node.js 20 & Verify Frontend Build
         uses: actions/setup-node@v4

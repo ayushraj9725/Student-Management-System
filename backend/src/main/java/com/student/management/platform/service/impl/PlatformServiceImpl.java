@@ -1,5 +1,6 @@
 package com.student.management.platform.service.impl;
 
+import com.student.management.exception.BadRequestException;
 import com.student.management.exception.DuplicateResourceException;
 import com.student.management.exception.ResourceNotFoundException;
 import com.student.management.iam.entity.MemberRoleMapping;
@@ -8,6 +9,8 @@ import com.student.management.iam.enums.MembershipStatus;
 import com.student.management.iam.repository.MemberRoleMappingRepository;
 import com.student.management.iam.repository.MembershipRepository;
 import com.student.management.iam.repository.RoleRepository;
+import com.student.management.iam.security.entity.OtpVerification;
+import com.student.management.iam.security.repository.OtpVerificationRepository;
 import com.student.management.iam.service.OtpService;
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
@@ -18,6 +21,7 @@ import com.student.management.platform.dto.response.SubscriptionPlanResponse;
 import com.student.management.platform.dto.response.TenantAnalyticsResponse;
 import com.student.management.platform.entity.Organization;
 import com.student.management.platform.entity.SubscriptionPlan;
+import com.student.management.platform.enums.OrganizationStatus;
 import com.student.management.platform.mapper.OrganizationMapper;
 import com.student.management.platform.mapper.SubscriptionPlanMapper;
 import com.student.management.platform.repository.OrganizationRepository;
@@ -53,6 +57,7 @@ public class PlatformServiceImpl implements PlatformService {
     private final RoleRepository roleRepository;
     private final MemberRoleMappingRepository memberRoleMappingRepository;
     private final OtpService otpService;
+    private final OtpVerificationRepository otpVerificationRepository;
     private final com.student.management.applications.service.ApplicationEntitlementService applicationEntitlementService;
 
     @Override
@@ -102,6 +107,7 @@ public class PlatformServiceImpl implements PlatformService {
 
         Organization entity = organizationMapper.toEntity(request);
         entity.setSlug(request.getSlug().toLowerCase().trim());
+        entity.setStatus(OrganizationStatus.PENDING_ACTIVATION);
         if (request.getEnabledApplications() != null && !request.getEnabledApplications().isEmpty()) {
             entity.setEnabledApplications(new java.util.HashSet<>(request.getEnabledApplications()));
         }
@@ -201,6 +207,44 @@ public class PlatformServiceImpl implements PlatformService {
                 .orElse("UNKNOWN");
 
         return organizationMapper.toResponse(updated, planName);
+    }
+
+    @Override
+    @Transactional
+    public OrganizationResponse resendOnboardingInvite(Long id) {
+        log.info("Resending onboarding invite for organization ID: {}", id);
+        Organization org = organizationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Organization with ID " + id + " not found."));
+
+        if (org.getStatus() == OrganizationStatus.SUSPENDED || org.getStatus() == OrganizationStatus.INACTIVE) {
+            throw new BadRequestException("Cannot resend onboarding invite for a " + org.getStatus() + " organization.");
+        }
+
+        String targetEmail = org.getContactEmail() != null ? org.getContactEmail().trim() : "";
+        if (targetEmail.isBlank()) {
+            throw new BadRequestException("Organization '" + org.getName() + "' does not have a contact email configured.");
+        }
+
+        if (org.getStatus() == OrganizationStatus.ACTIVE) {
+            boolean alreadyVerified = otpVerificationRepository
+                    .findTopByEmailIgnoreCaseAndPurposeOrderByIdDesc(targetEmail, "ONBOARDING_SETUP")
+                    .map(v -> Boolean.TRUE.equals(v.getIsVerified()))
+                    .orElse(false);
+            if (alreadyVerified) {
+                throw new BadRequestException("Organization '" + org.getName() + "' is already active and has completed onboarding setup.");
+            }
+        }
+
+        String activationOtp = otpService.generateAndSendOtp(targetEmail, "ONBOARDING_SETUP");
+        log.info("Resent onboarding activation OTP to '{}' for organization ID {}", targetEmail, id);
+
+        String planName = subscriptionPlanRepository.findById(org.getPlanId())
+                .map(SubscriptionPlan::getName)
+                .orElse("UNKNOWN");
+
+        OrganizationResponse response = organizationMapper.toResponse(org, planName);
+        response.setActivationOtp(activationOtp);
+        return response;
     }
 
     @Override

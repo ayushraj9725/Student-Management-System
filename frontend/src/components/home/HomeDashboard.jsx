@@ -8,6 +8,7 @@ import HomeFooter from './HomeFooter';
 import AuthPage from '../AuthPage';
 import { authService } from '../../services/authService';
 import { platformService } from '../../services/platformService';
+import { applicationService } from '../../services/applicationService';
 import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug, clearTenantContext } from '../../services/apiClient';
 import {
   Building2,
@@ -30,6 +31,7 @@ export default function HomeDashboard() {
   const [user, setUser] = useState(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [activeOrg, setActiveOrg] = useState(null);
+  const [authorizedAppCodes, setAuthorizedAppCodes] = useState(null);
   const [notificationMsg, setNotificationMsg] = useState(null);
   const [isSidebarModalOpen, setIsSidebarModalOpen] = useState(false);
 
@@ -70,6 +72,19 @@ export default function HomeDashboard() {
           setActiveOrg(org);
           setActiveTenantId(org.id);
           setActiveTenantSlug(org.slug);
+          try {
+            const ent = await applicationService.getUserEntitlements({ orgId: org.id, orgSlug: org.slug });
+            if (ent && Array.isArray(ent.applications)) {
+              const authCodes = ent.applications
+                .filter((a) => Boolean(a.isAuthorized))
+                .map((a) => a.code);
+              setAuthorizedAppCodes(authCodes);
+            } else {
+              setAuthorizedAppCodes([]);
+            }
+          } catch (_) {
+            setAuthorizedAppCodes(Array.isArray(currentUser?.authorizedApplications) ? currentUser.authorizedApplications : []);
+          }
         }
       }
     } catch (err) {
@@ -317,27 +332,18 @@ export default function HomeDashboard() {
     }
   ];
 
-  // Dynamically resolve tenant-entitled applications from active organization context
-  const rawEnabled = activeOrg?.enabledApplications;
-  const enabledCodes = new Set(
-    Array.isArray(rawEnabled)
-      ? rawEnabled
-      : rawEnabled instanceof Set
-      ? Array.from(rawEnabled)
+  // Dynamically resolve user-authorized applications (Platform Flag n School Flag n User Effective Permissions)
+  const effectiveAuthorizedSet = new Set(
+    Array.isArray(authorizedAppCodes)
+      ? authorizedAppCodes
+      : Array.isArray(user?.authorizedApplications)
+      ? user.authorizedApplications
       : []
   );
 
   const visibleApplications = MASTER_APPLICATIONS.filter((app) => {
-    // If tenant has specific enabled applications configured, filter strictly
-    if (enabledCodes.size > 0) {
-      if (enabledCodes.has(app.code)) return true;
-      if (app.code === 'IAM_GOVERNANCE' && (enabledCodes.has('STAFF_MANAGEMENT') || enabledCodes.has('IAM_GOVERNANCE'))) {
-        return true;
-      }
-      return false;
-    }
-    // Default fallback: show all catalog modules
-    return true;
+    // Strict fail-closed visibility: show only applications explicitly authorized for this user in this tenant
+    return effectiveAuthorizedSet.has(app.code);
   });
 
   return (
