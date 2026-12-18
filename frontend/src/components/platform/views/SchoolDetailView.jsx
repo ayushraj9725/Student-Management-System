@@ -148,6 +148,15 @@ export default function SchoolDetailView({
       tier: 'Included in ENTERPRISE',
       description: 'Audited executive analytics across attendance trends, fee realizations, and academic scores.',
       icon: BarChart3
+    },
+    {
+      code: 'IAM_GOVERNANCE',
+      title: 'Identity & Access (IAM)',
+      category: 'Governance · Security & Roles',
+      flag: 'ff.iam_governance',
+      tier: 'Included in ALL',
+      description: 'Manage institutional roles, permissions, staff groups, and workspace access policies.',
+      icon: Shield
     }
   ];
 
@@ -161,7 +170,7 @@ export default function SchoolDetailView({
     if (presetType === 'ALL') {
       setEnabledApps(allModules.map((m) => m.code));
     } else if (presetType === 'CORE') {
-      setEnabledApps(['STUDENT_MANAGEMENT', 'STAFF_MANAGEMENT', 'ATTENDANCE', 'COMMUNICATION']);
+      setEnabledApps(['STUDENT_MANAGEMENT', 'STAFF_MANAGEMENT', 'ATTENDANCE', 'COMMUNICATION', 'IAM_GOVERNANCE']);
     } else if (presetType === 'ENTERPRISE') {
       setEnabledApps(allModules.map((m) => m.code));
     }
@@ -592,7 +601,7 @@ export default function SchoolDetailView({
                   cursor: 'pointer'
                 }}
               >
-                ENTERPRISE Preset (10)
+                ENTERPRISE Preset ({allModules.length})
               </button>
               <button
                 type="button"
@@ -608,7 +617,7 @@ export default function SchoolDetailView({
                   cursor: 'pointer'
                 }}
               >
-                All 10
+                All {allModules.length}
               </button>
               <button
                 type="button"
