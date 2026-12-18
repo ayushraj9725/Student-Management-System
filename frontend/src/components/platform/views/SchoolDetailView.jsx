@@ -332,7 +332,7 @@ export default function SchoolDetailView({
 
         {/* Right Action: Resend Invite & Activate / Suspend (Strictly OMITTING Preview/Open workspace buttons) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {onResendInvite && !isSuspended && school.status !== 'INACTIVE' && (
+          {onResendInvite && isPending && (
             <button
               type="button"
               disabled={isResending}

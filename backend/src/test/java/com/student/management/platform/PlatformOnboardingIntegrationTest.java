@@ -127,11 +127,16 @@ class PlatformOnboardingIntegrationTest {
         String slug = "oxford-it-" + uniqueSuffix;
         String email = "principal-" + uniqueSuffix + "@oxfordit.edu";
 
+        Set<String> enabledApps = Set.of(
+                "STUDENT_MANAGEMENT", "ADMISSIONS", "STAFF_MANAGEMENT", "ACADEMIC_MANAGEMENT",
+                "ATTENDANCE", "FEES_FINANCE", "EXAMINATIONS", "LIBRARY", "COMMUNICATION"
+        );
         CreateOrganizationRequest createReq = CreateOrganizationRequest.builder()
                 .name("Oxford IT School " + uniqueSuffix)
                 .slug(slug)
                 .planId(plan.getId())
                 .contactEmail(email)
+                .enabledApplications(enabledApps)
                 .build();
 
         // 1. Onboard organization -> starts as PENDING_ACTIVATION
@@ -192,7 +197,24 @@ class PlatformOnboardingIntegrationTest {
         Organization activatedOrg = organizationRepository.findById(orgId).orElseThrow();
         assertEquals(OrganizationStatus.ACTIVE, activatedOrg.getStatus());
 
-        // 6. Resending invite after activation & verification is rejected (400 Bad Request)
+        // 5b. Login as the newly activated School Head -> verify ALL 9 enabled apps are authorized
+        String loginBody = objectMapper.writeValueAsString(java.util.Map.of(
+                "usernameOrEmail", email,
+                "password", "NewStrongPass@123",
+                "authScope", "SCHOOL"
+        ));
+        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode loginJson = objectMapper.readTree(loginResult.getResponse().getContentAsString());
+        JsonNode authorizedAppsNode = loginJson.get("authorizedApplications");
+        assertNotNull(authorizedAppsNode);
+        assertEquals(9, authorizedAppsNode.size(), "School Head must receive all 9 platform-enabled applications");
+
+        // 6. Resending invite after activation is rejected (400 Bad Request)
         mockMvc.perform(post("/api/v1/platform/organizations/" + orgId + "/resend-invite")
                         .header("Authorization", "Bearer " + superAdminToken))
                 .andExpect(status().isBadRequest());

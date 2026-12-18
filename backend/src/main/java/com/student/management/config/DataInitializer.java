@@ -124,6 +124,25 @@ public class DataInitializer {
                 log.info("Seeded 3 template roles: SCHOOL_ADMIN, TEACHER, REGISTRAR with capabilities");
             }
 
+            // 4b. Idempotently sync new PermissionCatalog capabilities into template SCHOOL_ADMIN role
+            roleRepository.findByNameAndOrganizationIdIsNull("SCHOOL_ADMIN").ifPresent(adminRole -> {
+                java.util.Set<Long> existingPermIds = rolePermissionRepository.findAllByRoleId(adminRole.getId())
+                        .stream()
+                        .map(RolePermission::getPermissionId)
+                        .collect(java.util.stream.Collectors.toSet());
+                int syncedAdminPerms = 0;
+                for (Permission p : permMap.values()) {
+                    if (!existingPermIds.contains(p.getId())) {
+                        rolePermissionRepository.save(new RolePermission(adminRole.getId(), p.getId()));
+                        syncedAdminPerms++;
+                    }
+                }
+                if (syncedAdminPerms > 0) {
+                    log.info("Synced {} new capability permissions to template SCHOOL_ADMIN role (total: {})",
+                            syncedAdminPerms, existingPermIds.size() + syncedAdminPerms);
+                }
+            });
+
             // 5. Seed Default Admin User & Platform Super Admin
             User defaultAdmin = null;
             if (userRepository.count() == 0) {
