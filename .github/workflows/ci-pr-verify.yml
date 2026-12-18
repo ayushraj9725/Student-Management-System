@@ -30,6 +30,22 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Configure Maven Central Mirror (Avoid 429 Rate Limits)
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml << 'EOF'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>GCS Maven Central mirror</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
       - name: Run Maven Test Suite (H2 Profile)
         env:
           SPRING_PROFILES_ACTIVE: h2
