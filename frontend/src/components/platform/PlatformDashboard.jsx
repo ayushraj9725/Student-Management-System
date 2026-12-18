@@ -162,7 +162,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         planId: plans[0]?.id || 1,
         contactEmail: '',
         affiliationBoard: 'CBSE',
-        enabledApplications: ['STUDENT_MANAGEMENT', 'STAFF_MANAGEMENT', 'ATTENDANCE', 'COMMUNICATION']
+        enabledApplications: ['STUDENT_MANAGEMENT', 'STAFF_MANAGEMENT', 'ATTENDANCE', 'COMMUNICATION', 'IAM_GOVERNANCE']
       });
       loadData();
     } catch (err) {

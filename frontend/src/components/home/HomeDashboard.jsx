@@ -203,7 +203,7 @@ export default function HomeDashboard() {
   const orgName = activeOrg?.name || user?.organizationName || 'School Workspace';
   const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
   const userFull = user?.fullName || user?.username || 'Staff Member';
-  const roleDisplay = user?.role === 'SCHOOL_ADMIN'
+  const roleDisplay = (user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN')
     ? 'Principal'
     : user?.role || 'Staff';
 
@@ -239,7 +239,7 @@ export default function HomeDashboard() {
       icon: UserPlus,
       iconColor: '#0284c7', // Sky Blue
       iconBg: '#e0f2fe',
-      route: '/students?tab=admissions',
+      route: `/${activeTenantSlug}/admin`,
       category: 'Academics'
     },
     {
@@ -261,7 +261,7 @@ export default function HomeDashboard() {
       icon: BookOpen,
       iconColor: '#2563eb', // Royal Blue
       iconBg: '#dbeafe',
-      route: '/students?tab=academics',
+      route: `/${activeTenantSlug}/admin`,
       category: 'Academics'
     },
     {
@@ -294,7 +294,7 @@ export default function HomeDashboard() {
       icon: Award,
       iconColor: '#ea580c', // Orange
       iconBg: '#ffedd5',
-      route: '/students?tab=examinations',
+      route: `/${activeTenantSlug}/admin`,
       category: 'Academics'
     },
     {

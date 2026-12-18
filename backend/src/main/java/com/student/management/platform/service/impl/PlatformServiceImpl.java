@@ -150,7 +150,7 @@ public class PlatformServiceImpl implements PlatformService {
                 .email(headEmail)
                 .fullName(headName)
                 .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                .role("ADMIN")
+                .role("SCHOOL_ADMIN")
                 .isSuperAdmin(false)
                 .build();
         User headUser = userRepository.save(newUser);
