@@ -9,8 +9,6 @@ import com.student.management.iam.enums.MembershipStatus;
 import com.student.management.iam.repository.MemberRoleMappingRepository;
 import com.student.management.iam.repository.MembershipRepository;
 import com.student.management.iam.repository.RoleRepository;
-import com.student.management.iam.security.entity.OtpVerification;
-import com.student.management.iam.security.repository.OtpVerificationRepository;
 import com.student.management.iam.service.OtpService;
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
@@ -57,7 +55,6 @@ public class PlatformServiceImpl implements PlatformService {
     private final RoleRepository roleRepository;
     private final MemberRoleMappingRepository memberRoleMappingRepository;
     private final OtpService otpService;
-    private final OtpVerificationRepository otpVerificationRepository;
     private final com.student.management.applications.service.ApplicationEntitlementService applicationEntitlementService;
 
     @Override
@@ -216,23 +213,13 @@ public class PlatformServiceImpl implements PlatformService {
         Organization org = organizationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Organization with ID " + id + " not found."));
 
-        if (org.getStatus() == OrganizationStatus.SUSPENDED || org.getStatus() == OrganizationStatus.INACTIVE) {
-            throw new BadRequestException("Cannot resend onboarding invite for a " + org.getStatus() + " organization.");
+        if (org.getStatus() != OrganizationStatus.PENDING_ACTIVATION) {
+            throw new BadRequestException("Onboarding invite can only be resent for organizations pending activation (current status: " + org.getStatus() + ").");
         }
 
         String targetEmail = org.getContactEmail() != null ? org.getContactEmail().trim() : "";
         if (targetEmail.isBlank()) {
             throw new BadRequestException("Organization '" + org.getName() + "' does not have a contact email configured.");
-        }
-
-        if (org.getStatus() == OrganizationStatus.ACTIVE) {
-            boolean alreadyVerified = otpVerificationRepository
-                    .findTopByEmailIgnoreCaseAndPurposeOrderByIdDesc(targetEmail, "ONBOARDING_SETUP")
-                    .map(v -> Boolean.TRUE.equals(v.getIsVerified()))
-                    .orElse(false);
-            if (alreadyVerified) {
-                throw new BadRequestException("Organization '" + org.getName() + "' is already active and has completed onboarding setup.");
-            }
         }
 
         String activationOtp = otpService.generateAndSendOtp(targetEmail, "ONBOARDING_SETUP");

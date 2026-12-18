@@ -520,7 +520,7 @@ export default function SchoolsDirectoryView({
                       {/* Actions */}
                       <td style={{ padding: '14px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-                          {onResendInvite && org.status !== 'SUSPENDED' && org.status !== 'INACTIVE' && (
+                          {onResendInvite && isPending && (
                             <button
                               type="button"
                               disabled={resendingId === org.id}

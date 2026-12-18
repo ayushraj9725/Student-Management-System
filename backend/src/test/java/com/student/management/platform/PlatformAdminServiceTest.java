@@ -8,8 +8,6 @@ import com.student.management.iam.entity.Role;
 import com.student.management.iam.repository.MemberRoleMappingRepository;
 import com.student.management.iam.repository.MembershipRepository;
 import com.student.management.iam.repository.RoleRepository;
-import com.student.management.iam.security.entity.OtpVerification;
-import com.student.management.iam.security.repository.OtpVerificationRepository;
 import com.student.management.iam.service.OtpService;
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
@@ -72,9 +70,6 @@ class PlatformAdminServiceTest {
 
     @Mock
     private OtpService otpService;
-
-    @Mock
-    private OtpVerificationRepository otpVerificationRepository;
 
     @Mock
     private ApplicationEntitlementService applicationEntitlementService;
@@ -270,30 +265,6 @@ class PlatformAdminServiceTest {
     }
 
     @Test
-    @DisplayName("Resend Invite: Succeeds for legacy ACTIVE organization whose ONBOARDING_SETUP OTP was never verified")
-    void testResendOnboardingInvite_ActiveLegacyUnverified_Success() {
-        testOrg.setStatus(OrganizationStatus.ACTIVE);
-        when(organizationRepository.findById(10L)).thenReturn(Optional.of(testOrg));
-        when(otpVerificationRepository.findTopByEmailIgnoreCaseAndPurposeOrderByIdDesc("contact@greenwood.edu", "ONBOARDING_SETUP"))
-                .thenReturn(Optional.empty());
-        when(otpService.generateAndSendOtp("contact@greenwood.edu", "ONBOARDING_SETUP")).thenReturn("777888");
-        when(subscriptionPlanRepository.findById(1L)).thenReturn(Optional.of(testPlan));
-        when(organizationMapper.toResponse(testOrg, "ENTERPRISE")).thenReturn(
-                OrganizationResponse.builder()
-                        .id(10L)
-                        .name("Greenwood High International")
-                        .status(OrganizationStatus.ACTIVE)
-                        .contactEmail("contact@greenwood.edu")
-                        .build()
-        );
-
-        OrganizationResponse response = platformService.resendOnboardingInvite(10L);
-
-        assertNotNull(response);
-        assertEquals("777888", response.getActivationOtp());
-    }
-
-    @Test
     @DisplayName("Resend Invite: Rejects SUSPENDED organization with BadRequestException")
     void testResendOnboardingInvite_Suspended_ThrowsBadRequest() {
         testOrg.setStatus(OrganizationStatus.SUSPENDED);
@@ -304,12 +275,10 @@ class PlatformAdminServiceTest {
     }
 
     @Test
-    @DisplayName("Resend Invite: Rejects ACTIVE organization that already completed onboarding verification")
-    void testResendOnboardingInvite_ActiveAlreadyVerified_ThrowsBadRequest() {
+    @DisplayName("Resend Invite: Rejects ACTIVE organization with BadRequestException")
+    void testResendOnboardingInvite_Active_ThrowsBadRequest() {
         testOrg.setStatus(OrganizationStatus.ACTIVE);
         when(organizationRepository.findById(10L)).thenReturn(Optional.of(testOrg));
-        when(otpVerificationRepository.findTopByEmailIgnoreCaseAndPurposeOrderByIdDesc("contact@greenwood.edu", "ONBOARDING_SETUP"))
-                .thenReturn(Optional.of(OtpVerification.builder().isVerified(true).build()));
 
         assertThrows(BadRequestException.class, () -> platformService.resendOnboardingInvite(10L));
         verify(otpService, never()).generateAndSendOtp(anyString(), anyString());
