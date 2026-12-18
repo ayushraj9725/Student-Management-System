@@ -9,7 +9,7 @@ WORKDIR /app
 # Copy Maven wrapper and pom first for layer caching
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
+RUN chmod +x mvnw && (./mvnw dependency:go-offline -B || true)
 
 # Copy source and build executable JAR (tests run in CI prior to image build)
 COPY src src
