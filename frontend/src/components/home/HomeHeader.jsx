@@ -2,34 +2,22 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  Bell,
-  LogOut,
-  ChevronDown,
-  User,
-  X,
-  Building2
-} from 'lucide-react';
+import { LogOut, User, Building2 } from 'lucide-react';
+import NotificationBell from '../communication/NotificationBell';
 
 export default function HomeHeader({
   user,
   onLogout,
-  onShowToast,
   activeOrg,
   currentRole = 'Principal',
   isSuperAdmin = false
 }) {
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const notificationRef = useRef(null);
   const userMenuRef = useRef(null);
 
-  // Close notifications on outside click
+  // Close user menu on outside click
   useEffect(() => {
     function handleClickOutside(event) {
-      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
-        setIsNotificationsOpen(false);
-      }
       if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
         setIsUserMenuOpen(false);
       }
@@ -38,7 +26,7 @@ export default function HomeHeader({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
+  const notificationSlug = activeOrg?.slug || user?.organizationSlug || null;
   const roleDisplay = user?.role === 'PLATFORM_SUPER_ADMIN'
     ? 'Super Admin'
     : user?.role === 'SCHOOL_ADMIN'
@@ -141,168 +129,7 @@ export default function HomeHeader({
             <span>Role: {roleDisplay}</span>
           </div>
 
-          {/* Notification Bell with Badge 5 & Exact Flyout Window from Reference */}
-          <div style={{ position: 'relative' }} ref={notificationRef}>
-            <button
-              type="button"
-              onClick={() => setIsNotificationsOpen((prev) => !prev)}
-              style={{
-                position: 'relative',
-                width: '38px',
-                height: '38px',
-                borderRadius: '8px',
-                border: '1px solid #e2e8f0',
-                backgroundColor: isNotificationsOpen ? '#f8fafc' : '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                color: '#334155',
-                transition: 'background-color 0.15s ease'
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = isNotificationsOpen ? '#f8fafc' : '#ffffff')}
-              title="Operational Notifications"
-              aria-expanded={isNotificationsOpen}
-            >
-              <Bell size={18} />
-              <span
-                style={{
-                  position: 'absolute',
-                  top: -4,
-                  right: -4,
-                  backgroundColor: '#4f46e5',
-                  color: '#ffffff',
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  padding: '2px 6px',
-                  borderRadius: '9999px',
-                  lineHeight: 1
-                }}
-              >
-                5
-              </span>
-            </button>
-
-            {/* Notification Flyout Window matching Image 2 Reference */}
-            {isNotificationsOpen && (
-              <div
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: 'calc(100% + 8px)',
-                  width: '360px',
-                  maxWidth: 'calc(100vw - 32px)',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '12px',
-                  padding: '16px',
-                  boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
-                  zIndex: 60,
-                  boxSizing: 'border-box'
-                }}
-              >
-                {/* Header */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginBottom: '14px'
-                  }}
-                >
-                  <strong style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
-                    Operational Notifications
-                  </strong>
-                  <button
-                    type="button"
-                    onClick={() => setIsNotificationsOpen(false)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#64748b',
-                      fontSize: '12px',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      padding: '2px 4px'
-                    }}
-                  >
-                    Close
-                  </button>
-                </div>
-
-                {/* Notifications List matching Reference Image 2 */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {/* Notification Item 1 */}
-                  <div
-                    style={{
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #f1f5f9',
-                      borderRadius: '8px',
-                      padding: '10px 14px',
-                      cursor: 'pointer',
-                      transition: 'background-color 0.15s ease'
-                    }}
-                    onClick={() => {
-                      setIsNotificationsOpen(false);
-                      if (onShowToast) onShowToast('Navigating to Admission Applications queue...');
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                  >
-                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '2px' }}>
-                      1 Admission Application(s) Pending Review
-                    </div>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>
-                      Click to open Admission Applications queue.
-                    </div>
-                  </div>
-
-                  {/* Notification Item 2 */}
-                  <div
-                    style={{
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #f1f5f9',
-                      borderRadius: '8px',
-                      padding: '10px 14px',
-                      cursor: 'pointer',
-                      transition: 'background-color 0.15s ease'
-                    }}
-                    onClick={() => {
-                      setIsNotificationsOpen(false);
-                      if (onShowToast) onShowToast('Reviewing pending tuition balances in Fee Management...');
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                  >
-                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '2px' }}>
-                      4 Pending / Overdue Fee Ledger(s)
-                    </div>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>
-                      Review pending tuition balances in Fee Management.
-                    </div>
-                  </div>
-
-                  {/* Notification Item 3 */}
-                  <div
-                    style={{
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #f1f5f9',
-                      borderRadius: '8px',
-                      padding: '10px 14px'
-                    }}
-                  >
-                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '2px' }}>
-                      Morning Roll Call Cutoff: 10:15 AM
-                    </div>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>
-                      Academic Year 2026–2027 · {affiliation}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          {notificationSlug && !isSuperAdmin && <NotificationBell slug={notificationSlug} />}
 
           {/* User Profile / Logout Menu */}
           <div style={{ position: 'relative' }} ref={userMenuRef}>
