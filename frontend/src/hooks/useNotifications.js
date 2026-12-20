@@ -5,6 +5,7 @@ import { communicationService } from '../services/communicationService';
 
 const POLL_BASE_MS = 50000;
 const POLL_JITTER_MS = 20000;
+const PAGE_SIZE = 20;
 
 /**
  * Personal notification inbox state with visibility-aware smart polling.
@@ -15,8 +16,12 @@ export function useNotifications(slug, enabled = true) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
   const latestIdRef = useRef(null);
+  const pageRef = useRef(0);
+  const busyRef = useRef(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -28,18 +33,46 @@ export function useNotifications(slug, enabled = true) {
 
   const loadItems = useCallback(async () => {
     if (!slug || !enabled) return;
+    busyRef.current = true;
     setLoading(true);
     setError('');
     try {
-      const page = await communicationService.listNotifications(slug, { page: 0, size: 20 });
+      const page = await communicationService.listNotifications(slug, { page: 0, size: PAGE_SIZE });
       if (!mountedRef.current) return;
+      pageRef.current = 0;
       setItems(Array.isArray(page?.content) ? page.content : []);
+      setHasMore(Number(page?.totalPages) > 1);
     } catch (err) {
       if (mountedRef.current) setError(err?.message || 'Unable to load notifications.');
     } finally {
+      busyRef.current = false;
       if (mountedRef.current) setLoading(false);
     }
   }, [slug, enabled]);
+
+  const loadMore = useCallback(async () => {
+    if (!slug || !enabled || busyRef.current || !hasMore) return;
+    busyRef.current = true;
+    setLoadingMore(true);
+    try {
+      const next = pageRef.current + 1;
+      const page = await communicationService.listNotifications(slug, { page: next, size: PAGE_SIZE });
+      if (!mountedRef.current) return;
+      pageRef.current = next;
+      const incoming = Array.isArray(page?.content) ? page.content : [];
+      // New notifications may have arrived meanwhile and shifted pages, so skip duplicates
+      setItems((prev) => {
+        const seen = new Set(prev.map((n) => n.id));
+        return [...prev, ...incoming.filter((n) => !seen.has(n.id))];
+      });
+      setHasMore(next + 1 < Number(page?.totalPages));
+    } catch {
+      // Keep what is shown; scrolling again retries.
+    } finally {
+      busyRef.current = false;
+      if (mountedRef.current) setLoadingMore(false);
+    }
+  }, [slug, enabled, hasMore]);
 
   const refreshCount = useCallback(async () => {
     if (!slug || !enabled) return;
@@ -108,5 +141,5 @@ export function useNotifications(slug, enabled = true) {
     }
   }, [slug, refreshCount, loadItems]);
 
-  return { unreadCount, items, loading, error, loadItems, refreshCount, markRead, markAllRead };
+  return { unreadCount, items, loading, loadingMore, hasMore, error, loadItems, loadMore, refreshCount, markRead, markAllRead };
 }

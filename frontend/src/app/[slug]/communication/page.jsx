@@ -9,7 +9,8 @@ import CommunicationWorkspaceView from '../../../components/communication/Commun
 import AuthPage from '../../../components/AuthPage';
 import { platformService } from '../../../services/platformService';
 import { authService } from '../../../services/authService';
-import { applicationService } from '../../../services/applicationService';
+import { syncEntitlements } from '../../../services/entitlementSync';
+import { useEntitlementSync } from '../../../hooks/useEntitlementSync';
 import { setActiveTenantId, setActiveTenantSlug } from '../../../services/apiClient';
 import { ShieldCheck, RotateCw } from 'lucide-react';
 
@@ -91,14 +92,8 @@ function CommunicationPageContent() {
         setActiveTenantId(org.id);
         setActiveTenantSlug(org.slug);
         try {
-          const ent = await applicationService.getUserEntitlements({ orgId: org.id });
-          if (alive && ent && Array.isArray(ent.effectivePermissions)) {
-            const updated = authService.updateCurrentUser({
-              permissions: ent.effectivePermissions,
-              authorizedApplications: (ent.applications || []).filter((a) => a.isAuthorized).map((a) => a.code)
-            });
-            if (updated) setCurrentUser(updated);
-          }
+          const updated = await syncEntitlements({ orgId: org.id, orgSlug: org.slug });
+          if (alive && updated) setCurrentUser(updated);
         } catch {
           // Fall back to the permissions already stored on the session.
         }
@@ -110,6 +105,13 @@ function CommunicationPageContent() {
     })();
     return () => { alive = false; };
   }, [slug]);
+
+  useEntitlementSync({
+    enabled: Boolean(currentUser),
+    orgId: organization?.id,
+    orgSlug: organization?.slug,
+    onUserChange: setCurrentUser
+  });
 
   const handleLogout = async () => {
     await authService.logout();
@@ -156,7 +158,6 @@ function CommunicationPageContent() {
         activeOrg={organization}
         user={currentUser}
         activeItemId={`comm-${activeTab}`}
-        onOpenCustomizeSidebar={() => showToast('Sidebar module visibility is managed by your school plan and role.')}
         isMobile={isMobile}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}

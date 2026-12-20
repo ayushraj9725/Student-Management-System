@@ -2,7 +2,26 @@
 
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { card, ghostBtn } from './communicationUi';
+import SmoothDropdown from '../common/SmoothDropdown';
+import { card, ghostBtn, dropdownButtonStyle } from './communicationUi';
+
+/** Form-sized wrapper around the shared SmoothDropdown (replaces native <select>). */
+export function Select({ value, options, onChange, ariaLabel, placeholder, wrapperStyle }) {
+  return (
+    <div style={{ minWidth: 0, ...wrapperStyle }}>
+      <SmoothDropdown
+        fullWidth
+        minWidth={0}
+        value={value}
+        options={options}
+        onChange={onChange}
+        ariaLabel={ariaLabel}
+        placeholder={placeholder}
+        buttonStyle={dropdownButtonStyle}
+      />
+    </div>
+  );
+}
 
 export function Badge({ tone, children }) {
   const t = tone || { bg: '#f1f5f9', fg: '#475569' };

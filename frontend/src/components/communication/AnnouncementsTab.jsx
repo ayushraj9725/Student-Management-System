@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Megaphone, Plus, Search } from 'lucide-react';
 import { communicationService } from '../../services/communicationService';
-import { Badge, EmptyState, ErrorBanner, Modal, Pager } from './CommonParts';
+import { Badge, EmptyState, ErrorBanner, Modal, Pager, Select } from './CommonParts';
 import ComposeAnnouncementModal from './ComposeAnnouncementModal';
 import {
   CATEGORIES, CATEGORY_LABELS, PRIORITIES, PRIORITY_TONES, STATUS_TONES, AUDIENCE_LABELS,
@@ -106,14 +106,20 @@ export default function AnnouncementsTab({ slug, canBroadcast, onToast }) {
           <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: 12, top: 12 }} />
           <input style={{ ...inputStyle, paddingLeft: 34 }} placeholder="Search by title" value={filters.search} onChange={(e) => setFilter({ search: e.target.value })} />
         </div>
-        <select style={{ ...inputStyle, flex: '1 1 140px', width: 'auto' }} value={filters.category} onChange={(e) => setFilter({ category: e.target.value })} aria-label="Category">
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
-        </select>
-        <select style={{ ...inputStyle, flex: '1 1 140px', width: 'auto' }} value={filters.priority} onChange={(e) => setFilter({ priority: e.target.value })} aria-label="Priority">
-          <option value="">All priorities</option>
-          {PRIORITIES.map((p) => <option key={p} value={p}>{label(p)}</option>)}
-        </select>
+        <Select
+          ariaLabel="Category"
+          wrapperStyle={{ flex: '1 1 160px' }}
+          value={filters.category}
+          onChange={(v) => setFilter({ category: v })}
+          options={[{ value: '', label: 'All categories' }, ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))]}
+        />
+        <Select
+          ariaLabel="Priority"
+          wrapperStyle={{ flex: '1 1 160px' }}
+          value={filters.priority}
+          onChange={(v) => setFilter({ priority: v })}
+          options={[{ value: '', label: 'All priorities' }, ...PRIORITIES.map((p) => ({ value: p, label: label(p) }))]}
+        />
         {canBroadcast && (
           <button type="button" style={primaryBtn()} onClick={() => setComposing(true)}><Plus size={15} /> New announcement</button>
         )}

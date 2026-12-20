@@ -9,6 +9,7 @@ import IamWorkspaceView from '../../../components/iam/IamWorkspaceView';
 import AuthPage from '../../../components/AuthPage';
 import { platformService } from '../../../services/platformService';
 import { authService } from '../../../services/authService';
+import { useEntitlementSync } from '../../../hooks/useEntitlementSync';
 import { setActiveTenantId, setActiveTenantSlug } from '../../../services/apiClient';
 import { ShieldCheck, Lock, RotateCw } from 'lucide-react';
 
@@ -94,6 +95,13 @@ function SchoolAdminContent() {
     };
   }, [slug]);
 
+  useEntitlementSync({
+    enabled: Boolean(currentUser),
+    orgId: organization?.id,
+    orgSlug: organization?.slug,
+    onUserChange: setCurrentUser
+  });
+
   const handleLogout = async () => {
     await authService.logout();
     setCurrentUser(null);
@@ -157,11 +165,20 @@ function SchoolAdminContent() {
     );
   }
 
+  const IAM_PERMISSIONS = ['rbac:manage', 'iam:read', 'iam:invite', 'iam:update', 'iam:suspend', 'staff:read', 'staff:manage'];
+  const heldPermissions = new Set(
+    Array.isArray(currentUser?.effectivePermissions)
+      ? currentUser.effectivePermissions
+      : Array.isArray(currentUser?.permissions)
+      ? currentUser.permissions
+      : []
+  );
   const isAuthorizedAdmin = Boolean(
     currentUser?.role === 'SCHOOL_ADMIN' ||
     currentUser?.role === 'HEAD_MASTER' ||
     currentUser?.role === 'ADMIN' ||
-    currentUser?.username === 'admin'
+    currentUser?.username === 'admin' ||
+    IAM_PERMISSIONS.some((p) => heldPermissions.has(p))
   );
 
   if (!isAuthorizedAdmin) {
@@ -228,7 +245,6 @@ function SchoolAdminContent() {
         activeOrg={organization}
         user={currentUser}
         activeItemId={`iam-${activeTab}`}
-        onOpenCustomizeSidebar={() => showToast('Sidebar module visibility is managed by your school plan and role.')}
         isMobile={isMobile}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}

@@ -86,6 +86,14 @@ export const inputStyle = {
   fontFamily: 'inherit'
 };
 
+export const dropdownButtonStyle = {
+  height: 38,
+  padding: '0 12px',
+  fontSize: 13,
+  borderRadius: 8,
+  color: '#0f172a'
+};
+
 export const primaryBtn = (disabled = false) => ({
   height: 38,
   padding: '0 16px',

@@ -10,7 +10,13 @@ export default function NotificationBell({ slug }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const { unreadCount, items, loading, error, loadItems, markRead, markAllRead } = useNotifications(slug);
+  const { unreadCount, items, loading, loadingMore, hasMore, error, loadItems, loadMore, markRead, markAllRead } = useNotifications(slug);
+
+  // Fetch the next page a little before the user reaches the end so scrolling feels continuous
+  const onListScroll = (e) => {
+    const el = e.currentTarget;
+    if (hasMore && !loadingMore && el.scrollHeight - el.scrollTop - el.clientHeight < 120) loadMore();
+  };
 
   useEffect(() => {
     const onDown = (e) => {
@@ -110,18 +116,30 @@ export default function NotificationBell({ slug }) {
             </button>
           </div>
 
-          <div style={{ maxHeight: 'min(420px, 60vh)', overflowY: 'auto' }}>
+          <div
+            onScroll={onListScroll}
+            style={{ height: 'min(420px, 60vh)', overflowY: 'auto', overscrollBehavior: 'contain', scrollBehavior: 'smooth' }}
+          >
             {loading && items.length === 0 ? (
-              <div style={{ padding: 28, textAlign: 'center', fontSize: 13, color: '#64748b' }}>Loading…</div>
-            ) : error ? (
-              <div style={{ padding: 20, textAlign: 'center', fontSize: 13, color: '#b91c1c' }}>{error}</div>
+              [0, 1, 2, 3, 4].map((i) => (
+                <div key={i} style={{ display: 'flex', gap: 10, padding: '14px 16px', borderBottom: '1px solid #f1f5f9' }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', marginTop: 6, backgroundColor: '#e2e8f0' }} />
+                  <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span style={{ height: 11, width: '55%', borderRadius: 4, backgroundColor: '#e2e8f0' }} />
+                    <span style={{ height: 9, width: '90%', borderRadius: 4, backgroundColor: '#f1f5f9' }} />
+                  </span>
+                </div>
+              ))
+            ) : error && items.length === 0 ? (
+              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center', fontSize: 13, color: '#b91c1c' }}>{error}</div>
             ) : items.length === 0 ? (
-              <div style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+              <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>
                 <Inbox size={26} />
                 <div style={{ fontSize: 13, marginTop: 8 }}>You&apos;re all caught up.</div>
               </div>
             ) : (
-              items.map((n) => {
+              <>
+              {items.map((n) => {
                 const tone = PRIORITY_TONES[n.priority];
                 return (
                   <button
@@ -156,7 +174,11 @@ export default function NotificationBell({ slug }) {
                     </span>
                   </button>
                 );
-              })
+              })}
+              <div style={{ padding: '12px 16px', textAlign: 'center', fontSize: 11, color: '#94a3b8', minHeight: 18 }}>
+                {loadingMore ? 'Loading more…' : hasMore ? '' : 'No more notifications'}
+              </div>
+              </>
             )}
           </div>
         </div>

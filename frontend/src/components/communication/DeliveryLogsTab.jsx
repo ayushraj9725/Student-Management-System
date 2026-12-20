@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { MailCheck } from 'lucide-react';
 import { communicationService } from '../../services/communicationService';
-import { Badge, EmptyState, ErrorBanner, Pager } from './CommonParts';
-import { card, inputStyle, STATUS_TONES, formatDateTime, label } from './communicationUi';
+import { Badge, EmptyState, ErrorBanner, Pager, Select } from './CommonParts';
+import { card, STATUS_TONES, formatDateTime, label } from './communicationUi';
 
 const STATUSES = ['QUEUED', 'SENT', 'FAILED', 'SKIPPED'];
 const SOURCES = ['ANNOUNCEMENT', 'SYSTEM_EVENT'];
@@ -38,14 +38,20 @@ export default function DeliveryLogsTab({ slug }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <select style={{ ...inputStyle, flex: '1 1 150px', width: 'auto', maxWidth: 220 }} value={filters.status} onChange={(e) => setFilter({ status: e.target.value })} aria-label="Status">
-          <option value="">All statuses</option>
-          {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-        </select>
-        <select style={{ ...inputStyle, flex: '1 1 150px', width: 'auto', maxWidth: 220 }} value={filters.sourceType} onChange={(e) => setFilter({ sourceType: e.target.value })} aria-label="Source">
-          <option value="">All sources</option>
-          {SOURCES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-        </select>
+        <Select
+          ariaLabel="Status"
+          wrapperStyle={{ flex: '1 1 160px', maxWidth: 240 }}
+          value={filters.status}
+          onChange={(v) => setFilter({ status: v })}
+          options={[{ value: '', label: 'All statuses' }, ...STATUSES.map((s) => ({ value: s, label: label(s) }))]}
+        />
+        <Select
+          ariaLabel="Source"
+          wrapperStyle={{ flex: '1 1 160px', maxWidth: 240 }}
+          value={filters.sourceType}
+          onChange={(v) => setFilter({ sourceType: v })}
+          options={[{ value: '', label: 'All sources' }, ...SOURCES.map((s) => ({ value: s, label: label(s) }))]}
+        />
       </div>
       <ErrorBanner message={error} onRetry={load} />
       <div style={{ ...card, overflow: 'hidden' }}>

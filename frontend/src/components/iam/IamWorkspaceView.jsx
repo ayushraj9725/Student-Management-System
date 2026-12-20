@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { rbacService } from '../../services/rbacService';
+import SmoothDropdown from '../common/SmoothDropdown';
 import {
   Users,
   Shield,
@@ -801,10 +802,18 @@ export default function IamWorkspaceView({
             </div>
             <input required placeholder="Full Name" value={staffForm.fullName} onChange={(e) => setStaffForm({ ...staffForm, fullName: e.target.value })} style={inputStyle} />
             <input required type="email" placeholder="Work Email" value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} style={inputStyle} />
-            <select value={staffForm.provisionMode} onChange={(e) => setStaffForm({ ...staffForm, provisionMode: e.target.value })} style={inputStyle}>
-              <option value="INSTANT">Instant Password</option>
-              <option value="EMAIL_INVITE">Email Invite (OTP)</option>
-            </select>
+            <SmoothDropdown
+              fullWidth
+              minWidth={0}
+              ariaLabel="Provisioning mode"
+              value={staffForm.provisionMode}
+              onChange={(v) => setStaffForm({ ...staffForm, provisionMode: v })}
+              options={[
+                { value: 'INSTANT', label: 'Instant Password' },
+                { value: 'EMAIL_INVITE', label: 'Email Invite (OTP)' }
+              ]}
+              buttonStyle={{ padding: '10px 12px', fontSize: 13, borderRadius: 8 }}
+            />
             {staffForm.provisionMode === 'INSTANT' && (
               <input required minLength={6} type="password" placeholder="Temporary Password (min 6 chars)" value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} style={inputStyle} />
             )}

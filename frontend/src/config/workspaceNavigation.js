@@ -158,12 +158,21 @@ export function getVisibleWorkspaceModules(activeOrg, user) {
     return [];
   }
 
+  // Server-resolved access (plan + school flags + this user's role/group permissions). This is
+  // the same list the launchpad uses, so every application a user can open also has its menu.
+  const authorizedCodes = Array.isArray(user?.authorizedApplications)
+    ? new Set(user.authorizedApplications)
+    : null;
+  const matches = (codes, mod) =>
+    codes.has(mod.code) || (Array.isArray(mod.alternateCodes) && mod.alternateCodes.some((c) => codes.has(c)));
+
   return WORKSPACE_MODULES.reduce((acc, mod) => {
-    // Layer 1: Tenant Feature Flag (IAM_GOVERNANCE is always available within tenant workspace)
-    if (mod.code !== 'IAM_GOVERNANCE' && enabledCodes.size > 0) {
-      const hasPrimary = enabledCodes.has(mod.code);
-      const hasAlt = Array.isArray(mod.alternateCodes) && mod.alternateCodes.some((c) => enabledCodes.has(c));
-      if (!hasPrimary && !hasAlt) return acc;
+    // Layer 1: Server-resolved authorization when available, else the tenant feature flag
+    // (IAM_GOVERNANCE is always available within tenant workspace)
+    if (authorizedCodes) {
+      if (!matches(authorizedCodes, mod)) return acc;
+    } else if (mod.code !== 'IAM_GOVERNANCE' && enabledCodes.size > 0) {
+      if (!matches(enabledCodes, mod)) return acc;
     }
 
     // Layer 2: Parent-level permission match

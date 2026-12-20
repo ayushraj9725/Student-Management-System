@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Send } from 'lucide-react';
 import { communicationService } from '../../services/communicationService';
-import { Modal, Field, Toggle, ErrorBanner } from './CommonParts';
+import { Modal, Field, Toggle, ErrorBanner, Select } from './CommonParts';
 import { CATEGORIES, PRIORITIES, CATEGORY_LABELS, AUDIENCE_LABELS, inputStyle, primaryBtn, ghostBtn } from './communicationUi';
 
 const NO_TARGET_TYPES = ['ALL_TENANT_USERS', 'ALL_TEACHERS', 'ALL_STUDENTS', 'ALL_PARENTS'];
@@ -105,20 +105,29 @@ export default function ComposeAnnouncementModal({ slug, onClose, onPublished })
         </Field>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
           <Field label="Category">
-            <select style={inputStyle} value={form.category} onChange={(e) => set({ category: e.target.value })}>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
-            </select>
+            <Select
+              ariaLabel="Category"
+              value={form.category}
+              onChange={(v) => set({ category: v })}
+              options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
+            />
           </Field>
           <Field label="Priority">
-            <select style={inputStyle} value={form.priority} onChange={(e) => set({ priority: e.target.value })}>
-              {PRIORITIES.map((p) => <option key={p} value={p}>{p.charAt(0) + p.slice(1).toLowerCase()}</option>)}
-            </select>
+            <Select
+              ariaLabel="Priority"
+              value={form.priority}
+              onChange={(v) => set({ priority: v })}
+              options={PRIORITIES.map((p) => ({ value: p, label: p.charAt(0) + p.slice(1).toLowerCase() }))}
+            />
           </Field>
         </div>
         <Field label="Send to" error={touched && errors.targets}>
-          <select style={inputStyle} value={form.audienceType} onChange={(e) => set({ audienceType: e.target.value, audienceTargetIds: [] })}>
-            {audienceTypes.map((t) => <option key={t} value={t}>{AUDIENCE_LABELS[t] || t}</option>)}
-          </select>
+          <Select
+            ariaLabel="Send to"
+            value={form.audienceType}
+            onChange={(v) => set({ audienceType: v, audienceTargetIds: [] })}
+            options={audienceTypes.map((t) => ({ value: t, label: AUDIENCE_LABELS[t] || t }))}
+          />
         </Field>
         {needsTargets && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
