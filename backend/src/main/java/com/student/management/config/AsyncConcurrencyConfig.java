@@ -2,6 +2,7 @@ package com.student.management.config;
 
 import com.student.management.shared.context.TenantContext;
 import com.student.management.shared.context.TenantContextHolder;
+import org.slf4j.MDC;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -48,16 +49,19 @@ public class AsyncConcurrencyConfig implements AsyncConfigurer {
         public Runnable decorate(@NonNull Runnable runnable) {
             // Step 1: Capture context from calling thread at TASK SUBMISSION TIME
             TenantContext callerContext = TenantContextHolder.getContext();
+            var callerMdc = MDC.getCopyOfContextMap();
             return () -> {
+                TenantContext previousContext = TenantContextHolder.getContext();
+                var previousMdc = MDC.getCopyOfContextMap();
                 try {
                     // Step 2: Establish context inside worker thread at TASK EXECUTION TIME
-                    if (callerContext != null) {
-                        TenantContextHolder.setContext(callerContext);
-                    }
+                    TenantContextHolder.setContext(callerContext);
+                    MDC.setContextMap(callerMdc);
                     runnable.run();
                 } finally {
-                    // Step 3: Guaranteed cleanup to prevent thread reuse pollution
-                    TenantContextHolder.clear();
+                    // CallerRunsPolicy can execute the task on the submitting request thread.
+                    TenantContextHolder.setContext(previousContext);
+                    MDC.setContextMap(previousMdc);
                 }
             };
         }

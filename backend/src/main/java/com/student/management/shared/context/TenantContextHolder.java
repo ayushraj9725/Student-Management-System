@@ -27,7 +27,7 @@ public final class TenantContextHolder {
     public static void setTenantId(Long tenantId) {
         TenantContext current = CONTEXT.get();
         if (current == null) {
-            CONTEXT.set(new TenantContext(null, tenantId, null, null, null, false, false));
+            CONTEXT.set(new TenantContext(null, tenantId, null, null, null, false, false, false));
         } else {
             CONTEXT.set(new TenantContext(
                     current.userId(),
@@ -36,7 +36,8 @@ public final class TenantContextHolder {
                     current.organizationSlug(),
                     current.role(),
                     current.isSuperAdmin(),
-                    current.isSuspended()
+                    current.isSuspended(),
+                    current.activeMembership() && current.organizationId().equals(tenantId)
             ));
         }
     }
@@ -66,7 +67,7 @@ public final class TenantContextHolder {
     public static void setSuspended(boolean suspended) {
         TenantContext current = CONTEXT.get();
         if (current == null) {
-            CONTEXT.set(new TenantContext(null, null, null, null, null, false, suspended));
+            CONTEXT.set(new TenantContext(null, null, null, null, null, false, suspended, false));
         } else {
             CONTEXT.set(new TenantContext(
                     current.userId(),
@@ -75,7 +76,8 @@ public final class TenantContextHolder {
                     current.organizationSlug(),
                     current.role(),
                     current.isSuperAdmin(),
-                    suspended
+                    suspended,
+                    current.activeMembership()
             ));
         }
     }

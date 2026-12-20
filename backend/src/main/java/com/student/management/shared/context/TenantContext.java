@@ -13,11 +13,12 @@ public record TenantContext(
         String organizationSlug,
         String role,
         boolean isSuperAdmin,
-        boolean isSuspended
+        boolean isSuspended,
+        boolean activeMembership
 ) implements Serializable {
 
     public static TenantContext empty() {
-        return new TenantContext(null, null, null, null, null, false, false);
+        return new TenantContext(null, null, null, null, null, false, false, false);
     }
 
     public boolean hasTenant() {

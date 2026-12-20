@@ -52,6 +52,10 @@ spring:
 server:
   port: ${PORT:8085}
 
+logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId:-none}]"
+
 api:
   version: v1
   prefix: /api/${api.version}

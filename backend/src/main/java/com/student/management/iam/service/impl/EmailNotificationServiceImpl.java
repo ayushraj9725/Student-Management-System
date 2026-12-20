@@ -1,5 +1,6 @@
 package com.student.management.iam.service.impl;
 
+import com.student.management.iam.api.EmailSendOutcome;
 import com.student.management.iam.service.EmailNotificationService;
 import com.student.management.iam.service.EmailTransport;
 import lombok.extern.slf4j.Slf4j;
@@ -57,5 +58,29 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         log.info("==================================================");
 
         return CompletableFuture.completedFuture(true);
+    }
+
+    @Override
+    public EmailSendOutcome sendEmail(String toEmail, String subject, String plainText, String htmlContent) {
+        return sendEmail(toEmail, subject, plainText, htmlContent, null);
+    }
+
+    @Override
+    public EmailSendOutcome sendEmail(String toEmail, String subject, String plainText, String htmlContent, String replyTo) {
+        if (emailTransport == null) {
+            log.warn("operation=email_send outcome=not_configured reason=no_transport");
+            return EmailSendOutcome.NOT_CONFIGURED;
+        }
+        try {
+            if (emailTransport.send(toEmail, subject, plainText, htmlContent, replyTo)) {
+                return EmailSendOutcome.SENT;
+            }
+            log.warn("operation=email_send outcome=not_configured transport={}", emailTransport.getClass().getSimpleName());
+            return EmailSendOutcome.NOT_CONFIGURED;
+        } catch (Exception ex) {
+            log.warn("operation=email_send outcome=failed transport={} exception={}",
+                    emailTransport.getClass().getSimpleName(), ex.getClass().getSimpleName());
+            return EmailSendOutcome.FAILED;
+        }
     }
 }

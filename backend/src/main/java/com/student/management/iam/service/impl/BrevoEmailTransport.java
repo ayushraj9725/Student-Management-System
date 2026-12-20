@@ -54,12 +54,17 @@ public class BrevoEmailTransport implements EmailTransport {
 
     @Override
     public boolean send(String toEmail, String subject, String plainText, String htmlContent) throws Exception {
+        return send(toEmail, subject, plainText, htmlContent, null);
+    }
+
+    @Override
+    public boolean send(String toEmail, String subject, String plainText, String htmlContent, String replyTo) throws Exception {
         if (apiKey == null || apiKey.isBlank()) {
             log.warn("MAIL_PROVIDER=brevo is active, but BREVO_API_KEY is empty.");
             return false;
         }
 
-        String jsonBody = buildJsonPayload(toEmail, subject, plainText, htmlContent);
+        String jsonBody = buildJsonPayload(toEmail, subject, plainText, htmlContent, replyTo);
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(BREVO_API_URL))
@@ -72,20 +77,22 @@ public class BrevoEmailTransport implements EmailTransport {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() >= 200 && response.statusCode() < 300) {
-            log.info("Dispatched live Brevo HTTPS email to: {} (status={})", toEmail, response.statusCode());
+            log.info("operation=brevo_send outcome=sent status={}", response.statusCode());
             return true;
         }
 
         throw new IllegalStateException("Brevo API returned HTTP " + response.statusCode() + ": " + response.body());
     }
 
-    private String buildJsonPayload(String toEmail, String subject, String plainText, String htmlContent) {
+    private String buildJsonPayload(String toEmail, String subject, String plainText, String htmlContent, String replyTo) {
+        boolean custom = replyTo != null && !replyTo.isBlank();
         StringBuilder sb = new StringBuilder();
         sb.append("{\"sender\":{\"name\":").append(jsonStr(mailFromName))
           .append(",\"email\":").append(jsonStr(senderEmail)).append("},");
         sb.append("\"to\":[{\"email\":").append(jsonStr(toEmail)).append("}],");
-        sb.append("\"replyTo\":{\"name\":").append(jsonStr(mailFromName + " No-Reply"))
-          .append(",\"email\":").append(jsonStr(mailReplyTo)).append("},");
+        sb.append("\"replyTo\":{");
+        if (!custom) sb.append("\"name\":").append(jsonStr(mailFromName + " No-Reply")).append(",");
+        sb.append("\"email\":").append(jsonStr(custom ? replyTo.trim() : mailReplyTo)).append("},");
         sb.append("\"subject\":").append(jsonStr(subject));
         if (htmlContent != null && !htmlContent.isBlank()) {
             sb.append(",\"htmlContent\":").append(jsonStr(htmlContent));

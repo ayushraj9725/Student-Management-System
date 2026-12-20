@@ -103,7 +103,9 @@ export const WORKSPACE_MODULES = [
     icon: MessageSquare,
     requiredPermissions: ['communication:read', 'communication:broadcast', 'communication:manage', 'notice:create'],
     items: [
-      { id: 'messages', label: 'Messages', href: '/workspace?module=communication&tab=messages', requiredPermissions: ['communication:read', 'communication:broadcast', 'notice:create'] }
+      { id: 'comm-announcements', label: 'Announcements', hrefResolver: (slug) => `/${slug}/communication?tab=announcements`, requiredPermissions: ['communication:read', 'communication:broadcast', 'communication:manage'] },
+      { id: 'comm-settings', label: 'Settings & Events', hrefResolver: (slug) => `/${slug}/communication?tab=settings`, requiredPermissions: ['communication:manage'] },
+      { id: 'comm-logs', label: 'Delivery Logs', hrefResolver: (slug) => `/${slug}/communication?tab=logs`, requiredPermissions: ['communication:manage'] }
     ]
   },
   {

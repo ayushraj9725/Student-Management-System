@@ -49,6 +49,7 @@ public class RbacServiceImpl implements RbacService {
     private final OtpService otpService;
     private final OrganizationRepository organizationRepository;
     private final com.student.management.iam.security.service.RbacAuthorizationService rbacAuthorizationService;
+    private final IamNotifier notifier;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private com.student.management.applications.service.ApplicationEntitlementService applicationEntitlementService;
@@ -320,6 +321,7 @@ public class RbacServiceImpl implements RbacService {
             }
             if (!membershipGroupMappingRepository.existsByMembershipIdAndGroupId(membershipId, groupId)) {
                 membershipGroupMappingRepository.save(new MembershipGroupMapping(membershipId, groupId));
+                notifier.groupAssigned(member.getOrganizationId(), member.getUserId(), group.getName());
             }
         }
         evictOrgPermissionCache(member.getOrganizationId());
@@ -342,6 +344,7 @@ public class RbacServiceImpl implements RbacService {
             }
             if (!memberRoleMappingRepository.existsByMembershipIdAndRoleId(membershipId, roleId)) {
                 memberRoleMappingRepository.save(new MemberRoleMapping(membershipId, roleId));
+                notifier.roleAssigned(member.getOrganizationId(), member.getUserId(), role.getName());
             }
         }
         evictOrgPermissionCache(member.getOrganizationId());
@@ -493,11 +496,15 @@ public class RbacServiceImpl implements RbacService {
     public MemberPermissionSummaryResponse approveStaffMembership(Long orgId, Long membershipId, Long approvedByUserId, List<Long> roleIds, List<Long> groupIds) {
         log.info("Approving staff membership ID: {} in org ID: {} by approver: {}", membershipId, orgId, approvedByUserId);
         Membership member = findMembershipScoped(orgId, membershipId);
+        boolean wasActive = MembershipStatus.ACTIVE.equals(member.getStatus());
 
         member.setStatus(MembershipStatus.ACTIVE);
         member.setApprovedBy(approvedByUserId);
         member.setApprovedAt(java.time.ZonedDateTime.now());
         membershipRepository.save(member);
+        if (!wasActive) {
+            notifier.accountApproved(member.getOrganizationId(), member.getUserId());
+        }
 
         if (groupIds != null && !groupIds.isEmpty()) {
             assignGroupsToMember(member.getOrganizationId(), membershipId, groupIds);
@@ -592,6 +599,8 @@ public class RbacServiceImpl implements RbacService {
                 .status(MembershipStatus.ACTIVE)
                 .build();
         Membership savedMembership = membershipRepository.save(membership);
+        organizationRepository.findById(orgId).ifPresent(org ->
+                notifier.staffWelcome(orgId, user.getId(), org.getName()));
 
         // 3. Assign Direct Roles
         if (request.getRoleIds() != null && !request.getRoleIds().isEmpty()) {
@@ -632,9 +641,17 @@ public class RbacServiceImpl implements RbacService {
                 .orElseThrow(() -> new ResourceNotFoundException("Staff membership ID " + membershipId + " not found in organization ID " + orgId));
 
         if (request.getStatus() != null) {
+            MembershipStatus previous = membership.getStatus();
             membership.setStatus(request.getStatus());
             membershipRepository.save(membership);
             evictOrgPermissionCache(orgId);
+            if (MembershipStatus.ACTIVE.equals(request.getStatus()) && !MembershipStatus.ACTIVE.equals(previous)) {
+                if (MembershipStatus.SUSPENDED.equals(previous)) {
+                    notifier.accountReactivated(orgId, membership.getUserId());
+                } else {
+                    notifier.accountApproved(orgId, membership.getUserId());
+                }
+            }
         }
 
         return getMemberPermissionSummary(membership.getId());

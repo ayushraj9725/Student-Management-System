@@ -121,16 +121,10 @@ public class JwtTokenProvider {
         try {
             Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
             return true;
-        } catch (MalformedJwtException e) {
-            log.error("Invalid JWT token format: {}", e.getMessage());
-        } catch (ExpiredJwtException e) {
-            log.warn("Expired JWT token: {}", e.getMessage());
-        } catch (UnsupportedJwtException e) {
-            log.error("Unsupported JWT token: {}", e.getMessage());
-        } catch (IllegalArgumentException e) {
-            log.error("JWT claims string is empty: {}", e.getMessage());
+        } catch (JwtException | IllegalArgumentException e) {
+            log.warn("operation=jwt_validation outcome=rejected reason={}", e.getClass().getSimpleName());
         } catch (Exception e) {
-            log.error("JWT validation failed: {}", e.getMessage());
+            log.error("operation=jwt_validation outcome=failed exception={}", e.getClass().getSimpleName());
         }
         return false;
     }

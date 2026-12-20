@@ -2,7 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Bell, Search, User, LogOut, Menu, Home } from 'lucide-react';
+import { Search, User, LogOut, Menu, Home } from 'lucide-react';
+import NotificationBell from '../communication/NotificationBell';
 
 export default function WorkspaceTopbar({
   activeOrg,
@@ -13,16 +14,11 @@ export default function WorkspaceTopbar({
   isMobile = false,
   onOpenMobileSidebar
 }) {
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const notificationRef = useRef(null);
   const userMenuRef = useRef(null);
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
-        setIsNotificationsOpen(false);
-      }
       if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
         setIsUserMenuOpen(false);
       }
@@ -31,7 +27,7 @@ export default function WorkspaceTopbar({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
+  const notificationSlug = activeOrg?.slug || user?.organizationSlug || null;
 
   return (
     <header
@@ -104,89 +100,7 @@ export default function WorkspaceTopbar({
 
       {/* Right: Notification Bell & Account Profile */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        {/* Notification Bell with Badge 5 & Operational Notifications Flyout */}
-        <div style={{ position: 'relative' }} ref={notificationRef}>
-          <button
-            type="button"
-            onClick={() => setIsNotificationsOpen((prev) => !prev)}
-            title="Operational Notifications"
-            style={{
-              position: 'relative',
-              width: '38px',
-              height: '38px',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-              backgroundColor: isNotificationsOpen ? '#f8fafc' : '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              color: '#334155'
-            }}
-          >
-            <Bell size={18} />
-            <span
-              style={{
-                position: 'absolute',
-                top: -4,
-                right: -4,
-                backgroundColor: '#4f46e5',
-                color: '#ffffff',
-                fontSize: '10px',
-                fontWeight: 700,
-                padding: '2px 6px',
-                borderRadius: '9999px',
-                lineHeight: 1
-              }}
-            >
-              5
-            </span>
-          </button>
-
-          {isNotificationsOpen && (
-            <div
-              style={{
-                position: 'absolute',
-                right: 0,
-                top: 'calc(100% + 8px)',
-                width: '340px',
-                maxWidth: 'calc(100vw - 32px)',
-                backgroundColor: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '16px',
-                boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1)',
-                zIndex: 60
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>Operational Notifications</span>
-                <button
-                  type="button"
-                  onClick={() => setIsNotificationsOpen(false)}
-                  style={{ background: 'none', border: 'none', fontSize: '12px', color: '#64748b', cursor: 'pointer' }}
-                >
-                  Close
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>1 Admission Application(s) Pending Review</div>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>Click to open Admission Applications queue.</div>
-                </div>
-                <div style={{ padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>4 Pending / Overdue Fee Ledger(s)</div>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>Review pending tuition balances in Fee Management.</div>
-                </div>
-                <div style={{ padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>Morning Roll Call Cutoff: 10:15 AM</div>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>Academic Year 2026–2027 · {affiliation}</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+        <NotificationBell slug={notificationSlug} />
 
         {/* Account Profile Dropdown */}
         <div style={{ position: 'relative' }} ref={userMenuRef}>

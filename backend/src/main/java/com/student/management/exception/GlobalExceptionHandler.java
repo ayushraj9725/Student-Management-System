@@ -1,5 +1,7 @@
 package com.student.management.exception;
 
+import com.student.management.shared.context.TenantContextHolder;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -9,6 +11,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.HandlerMapping;
 
 import java.time.ZonedDateTime;
 import java.util.HashMap;
@@ -18,8 +22,16 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private void logDenied(HttpServletRequest request, int status, Exception ex) {
+        var context = TenantContextHolder.getContext();
+        log.warn("operation=access status={} route={} organizationId={} userId={} reason={}", status,
+                request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE), TenantContextHolder.getTenantId(),
+                context == null ? null : context.userId(), ex.getClass().getSimpleName());
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
+    public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
+        logDenied(request, 404, ex);
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.NOT_FOUND.value());
@@ -30,6 +42,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicateResource(DuplicateResourceException ex) {
+        log.warn("operation=persistence status=409 reason=duplicate organizationId={}", TenantContextHolder.getTenantId());
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.CONFLICT.value());
@@ -40,6 +53,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<Map<String, Object>> handleBadRequest(BadRequestException ex) {
+        log.debug("operation=validation status=400 reason=bad_request organizationId={}", TenantContextHolder.getTenantId());
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.BAD_REQUEST.value());
@@ -48,8 +62,16 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleArgumentTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        log.debug("operation=validation status=400 reason=type_mismatch parameter={}", ex.getName());
+        return ResponseEntity.badRequest().body(ApiErrorWriter.body(HttpStatus.BAD_REQUEST, "Bad Request",
+                "Invalid value for parameter: " + ex.getName()));
+    }
+
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        log.debug("operation=validation status=400 reason=unreadable_body");
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.BAD_REQUEST.value());
@@ -59,7 +81,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenException ex) {
+    public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenException ex, HttpServletRequest request) {
+        logDenied(request, 403, ex);
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.FORBIDDEN.value());
@@ -69,7 +92,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<Map<String, Object>> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex,
+                                                                 HttpServletRequest request) {
+        logDenied(request, 403, ex);
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.FORBIDDEN.value());
@@ -79,7 +104,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(com.student.management.shared.exception.TenantSuspendedException.class)
-    public ResponseEntity<Map<String, Object>> handleTenantSuspended(com.student.management.shared.exception.TenantSuspendedException ex) {
+    public ResponseEntity<Map<String, Object>> handleTenantSuspended(com.student.management.shared.exception.TenantSuspendedException ex,
+                                                                    HttpServletRequest request) {
+        logDenied(request, 403, ex);
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.FORBIDDEN.value());
@@ -90,9 +117,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidationExceptions(MethodArgumentNotValidException ex) {
+        log.debug("operation=validation status=400 reason=invalid_fields count={}", ex.getBindingResult().getErrorCount());
         Map<String, String> errors = new HashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errors.put(error.getField(), error.getDefaultMessage());
+            errors.put(error.getField(), error.isBindingFailure() ? "Invalid value" : error.getDefaultMessage());
         }
 
         Map<String, Object> response = new HashMap<>();
@@ -107,7 +135,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        log.warn("Data integrity / concurrency conflict: {}", ex.getMostSpecificCause().getMessage());
+        log.warn("operation=persistence status=409 organizationId={} reason={}", TenantContextHolder.getTenantId(),
+                ex.getMostSpecificCause().getClass().getSimpleName());
         Map<String, Object> error = new HashMap<>();
         error.put("timestamp", ZonedDateTime.now());
         error.put("status", HttpStatus.CONFLICT.value());
@@ -117,31 +146,20 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<Map<String, Object>> handleDatabaseException(DataAccessException ex) {
-        log.error("Database operation failed: {}", ex.getMessage(), ex);
-        Map<String, Object> error = new HashMap<>();
-        error.put("timestamp", ZonedDateTime.now());
-        error.put("status", HttpStatus.INTERNAL_SERVER_ERROR.value());
-        error.put("error", "Database Error");
-        error.put("message", "A database persistence error occurred. Please restart the backend service or try again in a moment.");
-        return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
+    public ResponseEntity<Map<String, Object>> handleDatabaseException(DataAccessException ex, HttpServletRequest request) {
+        return ResponseEntity.internalServerError().body(ApiErrorWriter.failure(operation(request), ex));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGeneralException(Exception ex) {
-        log.error("Unhandled internal server exception: {}", ex.getMessage(), ex);
-        Map<String, Object> error = new HashMap<>();
-        error.put("timestamp", ZonedDateTime.now());
-        error.put("status", HttpStatus.INTERNAL_SERVER_ERROR.value());
-        error.put("error", "Internal Server Error");
-        // Sanitize raw SQL/internal exception leaks to end-users
-        String safeMessage = ex.getMessage();
-        if (safeMessage != null && (safeMessage.contains("could not execute statement") || safeMessage.contains("relation") || safeMessage.contains("SQL ["))) {
-            safeMessage = "Database synchronization in progress. Please restart the backend service or try again in a moment.";
-        } else if (safeMessage == null || safeMessage.isBlank()) {
-            safeMessage = "An unexpected internal error occurred. Please try again shortly.";
+    public ResponseEntity<Map<String, Object>> handleGeneralException(Exception ex, HttpServletRequest request) {
+        return ResponseEntity.internalServerError().body(ApiErrorWriter.failure(operation(request), ex));
+    }
+
+    private String operation(HttpServletRequest request) {
+        Object handler = request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE);
+        if (handler instanceof org.springframework.web.method.HandlerMethod method) {
+            return method.getBeanType().getSimpleName() + "." + method.getMethod().getName();
         }
-        error.put("message", safeMessage);
-        return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
+        return "request";
     }
 }

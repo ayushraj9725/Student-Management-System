@@ -1,14 +1,15 @@
 package com.student.management.iam.security.config;
 
+import com.student.management.exception.ApiErrorWriter;
 import com.student.management.iam.security.filter.JwtAuthenticationFilter;
 import com.student.management.iam.security.service.CustomUserDetailsService;
-import jakarta.servlet.http.HttpServletResponse;
+import com.student.management.shared.filter.RequestIdFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -55,19 +56,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ApiErrorWriter errors) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            response.setCharacterEncoding("UTF-8");
-                            response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Authentication required or session expired. Please sign in.\"}");
-                        })
+                        .authenticationEntryPoint((request, response, authException) -> errors.write(response,
+                                ApiErrorWriter.body(HttpStatus.UNAUTHORIZED, "Unauthorized",
+                                        "Authentication required or session expired. Please sign in.")))
                 )
                 .authorizeHttpRequests(auth -> auth
                         // Preflight requests
@@ -102,7 +100,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(Arrays.asList(allowedOrigins));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
-        configuration.setExposedHeaders(Arrays.asList("Authorization", "X-Tenant-ID", "X-Tenant-Slug"));
+        configuration.setExposedHeaders(Arrays.asList("Authorization", "X-Tenant-ID", "X-Tenant-Slug", RequestIdFilter.HEADER));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 
