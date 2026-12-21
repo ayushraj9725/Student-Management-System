@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { formatLabel } from '../../utils/formatLabel';
 import { UserPlus, CreditCard, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export default function OperationsDashboard({ activeOrg, user, onShowToast }) {
@@ -11,7 +12,7 @@ export default function OperationsDashboard({ activeOrg, user, onShowToast }) {
     ? 'Super Admin'
     : user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN'
     ? 'Principal'
-    : user?.role || 'Staff';
+    : formatLabel(user?.role || 'Staff');
 
   const kpiCards = [
     { label: 'Enrolled Students', value: '6', subtext: 'Active academic roster' },

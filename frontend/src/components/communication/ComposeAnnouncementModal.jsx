@@ -134,7 +134,7 @@ export default function ComposeAnnouncementModal({ slug, onClose, onPublished })
             {targetList.map((t) => {
               const on = form.audienceTargetIds.includes(t.id);
               return (
-                <button key={t.id} type="button" onClick={() => toggleTarget(t.id)} aria-pressed={on} style={{ ...ghostBtn, height: 32, backgroundColor: on ? '#eef2ff' : '#ffffff', borderColor: on ? '#818cf8' : '#e2e8f0', color: on ? '#4338ca' : '#334155' }}>
+                <button key={t.id} type="button" onClick={() => toggleTarget(t.id)} aria-pressed={on} style={{ ...ghostBtn, height: 32, backgroundColor: on ? '#f1f5f9' : '#ffffff', borderColor: on ? '#64748b' : '#e2e8f0', color: '#334155', fontWeight: on ? 600 : 500 }}>
                   {t.name}{typeof t.memberCount === 'number' ? ` (${t.memberCount})` : ''}
                 </button>
               );

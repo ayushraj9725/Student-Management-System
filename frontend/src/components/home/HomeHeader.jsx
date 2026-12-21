@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { LogOut, User, Building2 } from 'lucide-react';
 import NotificationBell from '../communication/NotificationBell';
+import { formatLabel } from '../../utils/formatLabel';
 
 export default function HomeHeader({
   user,
@@ -105,7 +106,7 @@ export default function HomeHeader({
               <Building2 size={15} color="#4f46e5" />
               <span>
                 {activeOrg.name || activeOrg.slug}
-                {activeOrg.planName ? ` (${activeOrg.planName})` : ''}
+                {activeOrg.planName ? ` (${formatLabel(activeOrg.planName)})` : ''}
               </span>
             </div>
           )}

@@ -9,6 +9,7 @@ import AuthPage from '../AuthPage';
 import { authService } from '../../services/authService';
 import { platformService } from '../../services/platformService';
 import { syncEntitlements } from '../../services/entitlementSync';
+import { formatLabel } from '../../utils/formatLabel';
 import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug, clearTenantContext } from '../../services/apiClient';
 import {
   Building2,
@@ -187,7 +188,7 @@ export default function HomeDashboard() {
   const userFull = user?.fullName || user?.username || 'Staff Member';
   const roleDisplay = (user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN')
     ? 'Principal'
-    : user?.role || 'Staff';
+    : formatLabel(user?.role || 'Staff');
 
   // Master Platform Application Catalog (11 modular business capabilities)
   const MASTER_APPLICATIONS = [

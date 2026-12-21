@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Search, User, LogOut, Menu, Home } from 'lucide-react';
 import NotificationBell from '../communication/NotificationBell';
+import { formatLabel } from '../../utils/formatLabel';
 
 export default function WorkspaceTopbar({
   activeOrg,
@@ -149,7 +150,7 @@ export default function WorkspaceTopbar({
                 </div>
                 <div style={{ marginTop: '6px' }}>
                   <span style={{ display: 'inline-block', fontSize: '11px', fontWeight: 600, color: '#4f46e5', backgroundColor: '#eef2ff', padding: '2px 8px', borderRadius: '9999px' }}>
-                    Role: {user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN' ? 'Principal' : (user?.role || 'Staff')}
+                    Role: {user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN' ? 'Principal' : formatLabel(user?.role || 'Staff')}
                   </span>
                 </div>
               </div>

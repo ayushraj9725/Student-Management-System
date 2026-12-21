@@ -60,7 +60,7 @@ function DetailModal({ slug, id, onClose }) {
               </>
             )}
           </div>
-          {data.status === 'PROCESSING' && <div style={{ fontSize: 12, color: '#0369a1' }}>Delivery is still in progress. Reopen this window to see updated counts.</div>}
+          {data.status === 'PROCESSING' && <div style={{ fontSize: 12, color: '#64748b' }}>Delivery is still in progress. Reopen this window to see updated counts.</div>}
         </div>
       )}
     </Modal>
@@ -144,7 +144,7 @@ export default function AnnouncementsTab({ slug, canBroadcast, onToast }) {
               <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <Badge>{CATEGORY_LABELS[a.category] || label(a.category)}</Badge>
                 <Badge tone={PRIORITY_TONES[a.priority]}>{label(a.priority)}</Badge>
-                {(a.channels || []).includes('EMAIL') && <Badge tone={{ bg: '#eef2ff', fg: '#4338ca' }}>Email</Badge>}
+                {(a.channels || []).includes('EMAIL') && <Badge>Email</Badge>}
               </span>
             </button>
           ))

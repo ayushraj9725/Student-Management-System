@@ -32,7 +32,7 @@ export default function DeliveryLogsTab({ slug }) {
 
   const setFilter = (patch) => { setFilters((f) => ({ ...f, ...patch })); setPage(0); };
   const rows = data?.content || [];
-  const th = { textAlign: 'left', padding: '10px 14px', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', backgroundColor: '#f8fafc', whiteSpace: 'nowrap' };
+  const th = { textAlign: 'left', padding: '10px 14px', fontSize: 12, fontWeight: 600, color: '#64748b', backgroundColor: '#f8fafc', whiteSpace: 'nowrap' };
   const td = { padding: '11px 14px', fontSize: 13, color: '#334155', borderTop: '1px solid #f1f5f9', verticalAlign: 'top' };
 
   return (

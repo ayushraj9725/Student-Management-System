@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { platformService } from '../../../services/platformService';
 import SmoothDropdown from '../../common/SmoothDropdown';
+import { formatLabel } from '../../../utils/formatLabel';
 
 const ROLE_OPTIONS = [
   { value: 'PLATFORM_SUPER_ADMIN', label: 'Super Admin' },
@@ -509,7 +510,7 @@ export default function PlatformUsersView({ showToast, currentUser }) {
                               fontWeight: 700
                             }}
                           >
-                            {op.status}
+                            {formatLabel(op.status)}
                           </span>
                         )}
                       </td>

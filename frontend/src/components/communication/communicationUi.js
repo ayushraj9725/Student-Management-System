@@ -1,3 +1,5 @@
+import { formatLabel } from '../../utils/formatLabel';
+
 export const CATEGORIES = ['GENERAL', 'ACADEMIC', 'STAFF', 'STUDENT_PARENT', 'IAM', 'URGENT'];
 export const PRIORITIES = ['NORMAL', 'IMPORTANT', 'URGENT'];
 
@@ -22,28 +24,27 @@ export const AUDIENCE_LABELS = {
   PARENTS_BY_CLASS_SECTION: 'Parents by class & section'
 };
 
+const NEUTRAL_TONE = { bg: '#f1f5f9', fg: '#475569' };
+const SUCCESS_TONE = { bg: '#dcfce7', fg: '#15803d' };
+const PROBLEM_TONE = { bg: '#fee2e2', fg: '#b91c1c' };
+
 export const PRIORITY_TONES = {
-  NORMAL: { bg: '#f1f5f9', fg: '#475569' },
-  IMPORTANT: { bg: '#fef3c7', fg: '#b45309' },
-  URGENT: { bg: '#ffe4e6', fg: '#be123c' }
+  NORMAL: NEUTRAL_TONE,
+  IMPORTANT: NEUTRAL_TONE,
+  URGENT: PROBLEM_TONE
 };
 
 export const STATUS_TONES = {
-  PROCESSING: { bg: '#e0f2fe', fg: '#0369a1' },
-  COMPLETED: { bg: '#dcfce7', fg: '#15803d' },
-  PARTIAL_FAILURE: { bg: '#fef3c7', fg: '#b45309' },
-  FAILED: { bg: '#ffe4e6', fg: '#be123c' },
-  QUEUED: { bg: '#e0f2fe', fg: '#0369a1' },
-  SENT: { bg: '#dcfce7', fg: '#15803d' },
-  SKIPPED: { bg: '#f1f5f9', fg: '#475569' }
+  PROCESSING: NEUTRAL_TONE,
+  COMPLETED: SUCCESS_TONE,
+  PARTIAL_FAILURE: PROBLEM_TONE,
+  FAILED: PROBLEM_TONE,
+  QUEUED: NEUTRAL_TONE,
+  SENT: SUCCESS_TONE,
+  SKIPPED: NEUTRAL_TONE
 };
 
-export const label = (value) =>
-  CATEGORY_LABELS[value] ||
-  String(value || '')
-    .toLowerCase()
-    .replace(/_/g, ' ')
-    .replace(/^\w/, (c) => c.toUpperCase());
+export const label = (value) => CATEGORY_LABELS[value] || formatLabel(value);
 
 export function formatDateTime(value) {
   if (!value) return '—';

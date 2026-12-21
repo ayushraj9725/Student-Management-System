@@ -79,6 +79,12 @@ public class DataInitializer {
             } else {
                 defaultOrg = organizationRepository.findBySlug("delhi-public-school").orElse(null);
             }
+            // Local-only sample school: entitle it explicitly (organizations have no implicit default applications)
+            if (defaultOrg != null && defaultOrg.getEnabledApplicationCodes().isEmpty()) {
+                defaultOrg.setEnabledApplications(new HashSet<>(Arrays.asList(
+                        "IAM_GOVERNANCE", "STUDENT_MANAGEMENT", "STAFF_MANAGEMENT", "ATTENDANCE", "COMMUNICATION")));
+                defaultOrg = organizationRepository.save(defaultOrg);
+            }
 
             // 3. Seed / Sync System Permission Capabilities Catalog idempotently
             Map<String, Permission> permMap = new HashMap<>();

@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Inbox } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
-import { PRIORITY_TONES, timeAgo } from './communicationUi';
+import { PRIORITY_TONES, timeAgo, label } from './communicationUi';
 
 export default function NotificationBell({ slug }) {
   const router = useRouter();
@@ -154,7 +154,7 @@ export default function NotificationBell({ slug }) {
                       padding: '12px 16px',
                       border: 'none',
                       borderBottom: '1px solid #f1f5f9',
-                      backgroundColor: n.isRead ? '#ffffff' : '#f5f7ff',
+                      backgroundColor: n.isRead ? '#ffffff' : '#f8fafc',
                       cursor: 'pointer',
                       fontFamily: 'inherit'
                     }}
@@ -168,7 +168,7 @@ export default function NotificationBell({ slug }) {
                       <span style={{ display: 'block', fontSize: 12, color: '#64748b', marginTop: 2, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{n.message}</span>
                       {n.priority && n.priority !== 'NORMAL' && tone && (
                         <span style={{ display: 'inline-block', marginTop: 6, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 9999, backgroundColor: tone.bg, color: tone.fg }}>
-                          {n.priority}
+                          {label(n.priority)}
                         </span>
                       )}
                     </span>

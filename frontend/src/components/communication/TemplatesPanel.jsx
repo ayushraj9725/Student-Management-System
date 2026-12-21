@@ -95,7 +95,7 @@ export default function TemplatesPanel({ slug, onToast }) {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Badge>{label(t.channel)}</Badge>
-            {t.isCustomized && <Badge tone={{ bg: '#eef2ff', fg: '#4338ca' }}>Customized</Badge>}
+            {t.isCustomized && <Badge>Customized</Badge>}
             <button type="button" style={{ ...ghostBtn, height: 32 }} onClick={() => setEditing(t)}><Pencil size={13} /> Edit</button>
           </div>
         </div>

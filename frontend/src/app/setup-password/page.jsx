@@ -225,8 +225,6 @@ function SetupPasswordForm() {
             backgroundColor: '#dcfce7',
             padding: '3px 12px',
             borderRadius: '12px',
-            textTransform: 'uppercase',
-            letterSpacing: '0.5px',
             marginBottom: '0.75rem',
           }}
         >
@@ -334,8 +332,6 @@ function SetupPasswordForm() {
               backgroundColor: '#e0f2fe',
               padding: '3px 12px',
               borderRadius: '12px',
-              letterSpacing: '0.5px',
-              textTransform: 'uppercase',
               border: '1px solid #bae6fd',
             }}
           >

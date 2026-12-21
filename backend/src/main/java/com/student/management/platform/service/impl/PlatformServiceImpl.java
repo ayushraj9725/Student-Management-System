@@ -102,12 +102,14 @@ public class PlatformServiceImpl implements PlatformService {
         SubscriptionPlan plan = subscriptionPlanRepository.findById(request.getPlanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription plan with ID " + request.getPlanId() + " not found."));
 
+        if (request.getEnabledApplications() == null || request.getEnabledApplications().isEmpty()) {
+            throw new BadRequestException("Select at least one application for this school.");
+        }
+
         Organization entity = organizationMapper.toEntity(request);
         entity.setSlug(request.getSlug().toLowerCase().trim());
         entity.setStatus(OrganizationStatus.PENDING_ACTIVATION);
-        if (request.getEnabledApplications() != null && !request.getEnabledApplications().isEmpty()) {
-            entity.setEnabledApplications(new java.util.HashSet<>(request.getEnabledApplications()));
-        }
+        entity.setEnabledApplications(new java.util.HashSet<>(request.getEnabledApplications()));
         Organization saved = organizationRepository.save(entity);
 
         // Provision School Head User, assign SCHOOL_ADMIN membership, and dispatch onboarding OTP

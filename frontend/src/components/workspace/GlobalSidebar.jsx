@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { LayoutGrid, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { getVisibleWorkspaceModules } from '../../config/workspaceNavigation';
+import { formatLabel } from '../../utils/formatLabel';
 
 export default function GlobalSidebar({
   activeOrg,
@@ -35,7 +36,7 @@ export default function GlobalSidebar({
     ? 'Super Admin'
     : user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN'
     ? 'Principal'
-    : user?.role || 'Staff';
+    : formatLabel(user?.role || 'Staff');
 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [closedGroups, setClosedGroups] = useState({});

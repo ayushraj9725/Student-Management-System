@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { rbacService } from '../../services/rbacService';
 import SmoothDropdown from '../common/SmoothDropdown';
+import { formatLabel } from '../../utils/formatLabel';
 import {
   Users,
   Shield,
@@ -152,7 +153,7 @@ export default function IamWorkspaceView({
   const handleStatusChange = async (membershipId, newStatus) => {
     try {
       await rbacService.updateMembershipStatus(membershipId, newStatus, organization?.id);
-      onShowToast?.(`Status updated to ${newStatus}.`, 'success');
+      onShowToast?.(`Status updated to ${formatLabel(newStatus).toLowerCase()}.`, 'success');
       await loadAll();
     } catch (err) {
       onShowToast?.(err.message || 'Failed to update status.', 'error');
@@ -448,7 +449,7 @@ export default function IamWorkspaceView({
                           }}
                         >
                           {m.status === 'ACTIVE' ? <CheckCircle2 size={12} /> : m.status === 'SUSPENDED' ? <Ban size={12} /> : <Clock size={12} />}
-                          <span>{m.status}</span>
+                          <span>{formatLabel(m.status)}</span>
                         </span>
                       </td>
                       <td style={{ padding: '14px 16px', color: '#475569' }}>
@@ -921,7 +922,7 @@ export default function IamWorkspaceView({
               <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>{inspectedMember.fullName}</h3>
               <button type="button" onClick={() => setInspectedMember(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={18} /></button>
             </div>
-            <div style={{ fontSize: '12px', color: '#64748b' }}>{inspectedMember.email} · {inspectedMember.status}</div>
+            <div style={{ fontSize: '12px', color: '#64748b' }}>{inspectedMember.email} · {formatLabel(inspectedMember.status)}</div>
             <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', marginTop: 4 }}>Effective Capabilities</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {(inspectedMember.effectivePermissions || []).length === 0 ? (
