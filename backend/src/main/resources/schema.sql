@@ -15,8 +15,8 @@ CREATE TABLE IF NOT EXISTS subscription_plans (
     features_json TEXT,                         -- JSON array of enabled feature keys
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    created_by UUID NULL,
-    updated_by UUID NULL
+    created_by BIGINT NULL,
+    updated_by BIGINT NULL
 );
 
 CREATE TABLE IF NOT EXISTS organizations (
@@ -28,8 +28,8 @@ CREATE TABLE IF NOT EXISTS organizations (
     contact_email VARCHAR(150) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    created_by UUID NULL,
-    updated_by UUID NULL
+    created_by BIGINT NULL,
+    updated_by BIGINT NULL
 );
 
 -- ----------------------------------------------------------
@@ -55,8 +55,8 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     replaced_by_token VARCHAR(255) NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    created_by UUID NULL,
-    updated_by UUID NULL
+    created_by BIGINT NULL,
+    updated_by BIGINT NULL
 );
 
 CREATE TABLE IF NOT EXISTS otp_verifications (
@@ -158,93 +158,93 @@ CREATE INDEX IF NOT EXISTS idx_course_org ON courses(organization_id);
 -- ----------------------------------------------------------
 ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE subscription_plans ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE subscription_plans ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE subscription_plans ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE subscription_plans ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE organizations ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE organizations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE organizations ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE organizations ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE organizations ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE organizations ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE organizations ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE organizations ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE memberships ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE memberships ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE memberships ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE memberships ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE memberships ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE memberships ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE memberships ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE memberships ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE school_groups ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE school_groups ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE school_groups ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE school_groups ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE school_groups ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE school_groups ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE school_groups ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE school_groups ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE school_groups ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE school_groups ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE roles ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE roles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE roles ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE roles ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE roles ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE roles ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE roles ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE roles ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE roles ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE roles ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE permissions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE permissions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE permissions ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE permissions ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE permissions ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE permissions ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE permissions ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE permissions ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE permissions ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE permissions ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE role_permissions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE role_permissions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE role_permissions ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE role_permissions ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE role_permissions ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE role_permissions ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE role_permissions ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE role_permissions ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE role_permissions ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE role_permissions ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE group_role_mapping ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE group_role_mapping ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE group_role_mapping ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE group_role_mapping ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE group_role_mapping ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE group_role_mapping ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE group_role_mapping ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE group_role_mapping ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE group_role_mapping ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE group_role_mapping ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE member_role_mapping ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE member_role_mapping ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE member_role_mapping ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE member_role_mapping ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE member_role_mapping ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE member_role_mapping ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE member_role_mapping ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE member_role_mapping ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE member_role_mapping ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE member_role_mapping ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE membership_group_mapping ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE membership_group_mapping ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE membership_group_mapping ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE membership_group_mapping ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE membership_group_mapping ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE membership_group_mapping ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE membership_group_mapping ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE membership_group_mapping ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE membership_group_mapping ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE membership_group_mapping ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(150);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_super_admin BOOLEAN DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'ADMIN';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE users ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE users ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE users ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE users ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 -- Migration: Add token rotation leeway and security revocation tracking to refresh_tokens
 ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS is_revoked BOOLEAN DEFAULT FALSE;
 ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMP WITH TIME ZONE NULL;
 ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS replaced_by_token VARCHAR(255) NULL;
 ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) NULL;
-ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100) NULL;
-ALTER TABLE refresh_tokens ALTER COLUMN created_by TYPE VARCHAR(100) USING created_by::text;
-ALTER TABLE refresh_tokens ALTER COLUMN updated_by TYPE VARCHAR(100) USING updated_by::text;
+ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS created_by BIGINT NULL;
+ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS updated_by BIGINT NULL;
+ALTER TABLE refresh_tokens ALTER COLUMN created_by TYPE BIGINT USING (CASE WHEN created_by::text ~ '^[0-9]+$' THEN created_by::text::bigint ELSE NULL END);
+ALTER TABLE refresh_tokens ALTER COLUMN updated_by TYPE BIGINT USING (CASE WHEN updated_by::text ~ '^[0-9]+$' THEN updated_by::text::bigint ELSE NULL END);
 
 -- Migration: Platform Operator Invitations (For team delegation & invitations)
 CREATE TABLE IF NOT EXISTS platform_operator_invitations (
@@ -258,9 +258,9 @@ CREATE TABLE IF NOT EXISTS platform_operator_invitations (
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
     accepted_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by VARCHAR(100) NOT NULL,
+    created_by BIGINT NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE,
-    updated_by VARCHAR(100)
+    updated_by BIGINT
 );
 CREATE INDEX IF NOT EXISTS idx_operator_invitations_token ON platform_operator_invitations(token_hash);
 CREATE INDEX IF NOT EXISTS idx_operator_invitations_email ON platform_operator_invitations(email);
