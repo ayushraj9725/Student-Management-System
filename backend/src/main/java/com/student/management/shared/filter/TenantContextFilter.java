@@ -1,23 +1,26 @@
 package com.student.management.shared.filter;
 
+import com.student.management.exception.ApiErrorWriter;
 import com.student.management.iam.entity.Membership;
 import com.student.management.iam.enums.MembershipStatus;
 import com.student.management.iam.repository.MembershipRepository;
 import com.student.management.iam.security.jwt.JwtTokenProvider;
-import com.student.management.platform.entity.Organization;
 import com.student.management.platform.enums.OrganizationStatus;
 import com.student.management.platform.repository.OrganizationRepository;
+import com.student.management.platform.repository.OrganizationRepository.TenantSummary;
 import com.student.management.shared.context.TenantContext;
 import com.student.management.shared.context.TenantContextHolder;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -42,20 +45,23 @@ public class TenantContextFilter extends OncePerRequestFilter {
     private final OrganizationRepository organizationRepository;
     private final MembershipRepository membershipRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final ApiErrorWriter errors;
 
-    private record CachedOrg(Organization org, long expiresAtMs) {}
+    private record CachedOrg(TenantSummary org, long expiresAtMs) {}
     private final java.util.concurrent.ConcurrentHashMap<Long, CachedOrg> orgCache = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long ORG_CACHE_TTL_MS = 30_000L;
 
-    private Organization getOrganizationCached(Long orgId) {
+    private TenantSummary resolveOrganization(Long orgId, boolean write) {
         long now = System.currentTimeMillis();
         CachedOrg cached = orgCache.get(orgId);
-        if (cached != null && cached.expiresAtMs() > now) {
+        if (!write && cached != null && cached.expiresAtMs() > now) {
             return cached.org();
         }
-        Organization org = organizationRepository.findById(orgId).orElse(null);
+        TenantSummary org = organizationRepository.findTenantSummary(orgId).orElse(null);
         if (org != null) {
             orgCache.put(orgId, new CachedOrg(org, now + ORG_CACHE_TTL_MS));
+        } else {
+            orgCache.remove(orgId);
         }
         return org;
     }
@@ -64,66 +70,76 @@ public class TenantContextFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        Organization org = null;
+        TenantContextHolder.clear();
+        try {
+            try {
+                if (!resolveTenant(request, response)) return;
+            } catch (JwtException ex) {
+                log.warn("operation=tenant_resolution outcome=rejected reason={}", ex.getClass().getSimpleName());
+                errors.write(response, ApiErrorWriter.body(HttpStatus.UNAUTHORIZED, "Unauthorized",
+                        "Authentication required or session expired. Please sign in."));
+                return;
+            } catch (RuntimeException ex) {
+                errors.write(response, ApiErrorWriter.failure("tenant_resolution", ex));
+                return;
+            }
+            filterChain.doFilter(request, response);
+        } finally {
+            TenantContextHolder.clear();
+            MDC.remove("organizationId");
+            MDC.remove("userId");
+        }
+    }
+
+    private boolean resolveTenant(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        TenantSummary org = null;
         Long callerUserId = null;
         Long callerMembershipId = null;
         String callerRole = null;
         boolean isSuperAdmin = false;
         boolean isMemberSuspended = false;
+        boolean activeMembership = false;
 
         // 1. Check Bearer JWT for cryptographically verified organization claim
         String bearerToken = extractJwtFromRequest(request);
         if (StringUtils.hasText(bearerToken) && jwtTokenProvider.validateToken(bearerToken)) {
-            try {
-                Claims claims = jwtTokenProvider.getClaims(bearerToken);
-                Boolean isSuper = (Boolean) claims.get("isSuperAdmin");
-                isSuperAdmin = Boolean.TRUE.equals(isSuper);
-                Object orgIdObj = claims.get("org_id");
-                Object membershipIdObj = claims.get("membership_id");
-                Object userIdObj = claims.get("userId");
-                callerRole = (String) claims.get("role");
+            Claims claims = jwtTokenProvider.getClaims(bearerToken);
+            isSuperAdmin = Boolean.TRUE.equals(claims.get("isSuperAdmin", Boolean.class));
+            callerRole = claims.get("role", String.class);
+            if (claims.get("userId") instanceof Number n) callerUserId = n.longValue();
+            if (claims.get("membership_id") instanceof Number n) callerMembershipId = n.longValue();
 
-                if (userIdObj instanceof Number n) {
-                    callerUserId = n.longValue();
+            if (!isSuperAdmin && claims.get("org_id") != null) {
+                Long jwtOrgId = claims.get("org_id", Long.class);
+                MDC.put("organizationId", jwtOrgId.toString());
+                if (callerUserId != null) MDC.put("userId", callerUserId.toString());
+                org = resolveOrganization(jwtOrgId, isWriteRequest(request));
+                if (org == null) {
+                    log.warn("operation=tenant_resolution outcome=missing organizationId={} userId={}", jwtOrgId, callerUserId);
+                    errors.write(response, ApiErrorWriter.body(HttpStatus.FORBIDDEN, "Membership Revoked",
+                            "Your institutional membership is not active or has been revoked."));
+                    return false;
                 }
-                if (membershipIdObj instanceof Number n) {
-                    callerMembershipId = n.longValue();
-                }
-
-                if (!isSuperAdmin && orgIdObj != null) {
-                    Long jwtOrgId = ((Number) orgIdObj).longValue();
-                    org = getOrganizationCached(jwtOrgId);
-                    if (org != null) {
-                        log.debug("Enforced cryptographically verified JWT tenant ID {} for user '{}'",
-                                jwtOrgId, claims.getSubject());
-
-                        // Server-side active membership check to detect mid-session suspension or revocation
-                        if (callerUserId != null && !request.getRequestURI().startsWith("/api/v1/auth/")) {
-                            Optional<Membership> membershipOpt = membershipRepository.findByUserIdAndOrganizationId(callerUserId, org.getId());
-                            if (membershipOpt.isEmpty()) {
-                                log.warn("Rejected JWT for user {} in org {}: active membership not found or deleted",
-                                        callerUserId, org.getId());
-                                sendForbiddenErrorResponse(response, "Membership Revoked",
-                                        "Your institutional membership in '" + org.getName() + "' is not active or has been revoked.");
-                                return;
-                            }
-                            Membership membership = membershipOpt.get();
-                            if (MembershipStatus.REJECTED.equals(membership.getStatus())) {
-                                log.warn("Rejected JWT for user {} in org {}: membership status is REJECTED",
-                                        callerUserId, org.getId());
-                                sendForbiddenErrorResponse(response, "Membership Rejected",
-                                        "Your institutional membership request in '" + org.getName() + "' was rejected.");
-                                return;
-                            }
-                            callerMembershipId = membership.getId();
-                            if (MembershipStatus.SUSPENDED.equals(membership.getStatus())) {
-                                isMemberSuspended = true;
-                            }
-                        }
+                log.debug("operation=tenant_resolution organizationId={} userId={}", jwtOrgId, callerUserId);
+                if (callerUserId != null && !request.getRequestURI().startsWith("/api/v1/auth/")) {
+                    Optional<Membership> membershipOpt = membershipRepository.findByUserIdAndOrganizationId(callerUserId, org.getId());
+                    if (membershipOpt.isEmpty()) {
+                        log.warn("operation=tenant_resolution outcome=revoked organizationId={} userId={}", jwtOrgId, callerUserId);
+                        errors.write(response, ApiErrorWriter.body(HttpStatus.FORBIDDEN, "Membership Revoked",
+                                "Your institutional membership in '" + org.getName() + "' is not active or has been revoked."));
+                        return false;
                     }
+                    Membership membership = membershipOpt.get();
+                    if (MembershipStatus.REJECTED.equals(membership.getStatus())) {
+                        log.warn("operation=tenant_resolution outcome=rejected organizationId={} userId={}", jwtOrgId, callerUserId);
+                        errors.write(response, ApiErrorWriter.body(HttpStatus.FORBIDDEN, "Membership Rejected",
+                                "Your institutional membership request in '" + org.getName() + "' was rejected."));
+                        return false;
+                    }
+                    callerMembershipId = membership.getId();
+                    activeMembership = MembershipStatus.ACTIVE.equals(membership.getStatus());
+                    isMemberSuspended = MembershipStatus.SUSPENDED.equals(membership.getStatus());
                 }
-            } catch (Exception ex) {
-                log.warn("Unable to extract tenant context from JWT claims: {}", ex.getMessage());
             }
         }
 
@@ -147,9 +163,9 @@ public class TenantContextFilter extends OncePerRequestFilter {
             if (tenantHeader != null && !tenantHeader.isBlank()) {
                 try {
                     Long tenantId = Long.parseLong(tenantHeader);
-                    org = organizationRepository.findById(tenantId).orElse(null);
+                    org = organizationRepository.findTenantSummary(tenantId).orElse(null);
                 } catch (NumberFormatException ignored) {
-                    org = organizationRepository.findBySlug(tenantHeader).orElse(null);
+                    org = organizationRepository.findTenantSummaryBySlug(tenantHeader).orElse(null);
                 }
             }
         }
@@ -165,27 +181,25 @@ public class TenantContextFilter extends OncePerRequestFilter {
                     org.getSlug(),
                     callerRole,
                     isSuperAdmin,
-                    effectiveSuspended
+                    effectiveSuspended,
+                    activeMembership
             );
-            TenantContextHolder.setContext(tenantContext);
 
             // Enforce read-only constraint: suspended organizations or suspended members can VIEW but not EDIT/MODIFY data
             if (effectiveSuspended && isWriteRequest(request)) {
                 String reason = isOrgSuspended
                         ? "Organization '" + org.getName() + "' is suspended by platform administration."
                         : "Your institutional staff membership in '" + org.getName() + "' is suspended by school administration.";
-                log.warn("Blocked mutative request [{}] {} for suspended context: {}",
-                        request.getMethod(), request.getRequestURI(), reason);
-                sendSuspendedErrorResponse(response, reason);
-                return;
+                log.warn("operation=tenant_write outcome=denied reason={} organizationId={} userId={}",
+                        isOrgSuspended ? "organization_suspended" : "membership_suspended", org.getId(), callerUserId);
+                errors.write(response, ApiErrorWriter.body(HttpStatus.FORBIDDEN, "Tenant Suspended",
+                        reason + " Write and edit operations are disabled in read-only mode."));
+                return false;
             }
+            TenantContextHolder.setContext(tenantContext);
         }
 
-        try {
-            filterChain.doFilter(request, response);
-        } finally {
-            TenantContextHolder.clear();
-        }
+        return true;
     }
 
     private String extractJwtFromRequest(HttpServletRequest request) {
@@ -213,27 +227,5 @@ public class TenantContextFilter extends OncePerRequestFilter {
         }
 
         return true;
-    }
-
-    private void sendForbiddenErrorResponse(HttpServletResponse response, String errorTitle, String message) throws IOException {
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding("UTF-8");
-        String safeTitle = errorTitle != null ? errorTitle.replace("\"", "\\\"") : "Forbidden";
-        String safeMsg = message != null ? message.replace("\"", "\\\"") : "Access denied.";
-        String json = "{\"status\":403,\"error\":\"" + safeTitle + "\",\"message\":\"" + safeMsg + "\"}";
-        response.getWriter().write(json);
-        response.getWriter().flush();
-    }
-
-    private void sendSuspendedErrorResponse(HttpServletResponse response, String orgName) throws IOException {
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding("UTF-8");
-        String safeName = orgName != null ? orgName.replace("\"", "\\\"") : "Institution";
-        String json = "{\"status\":403,\"error\":\"Tenant Suspended\",\"message\":\"Organization '" 
-                + safeName + "' is suspended by platform administration. Write and edit operations are disabled in read-only mode.\"}";
-        response.getWriter().write(json);
-        response.getWriter().flush();
     }
 }

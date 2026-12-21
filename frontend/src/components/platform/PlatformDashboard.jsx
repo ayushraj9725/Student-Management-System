@@ -25,9 +25,11 @@ import SubscriptionsView from './views/SubscriptionsView';
 import PlatformUsersView from './views/PlatformUsersView';
 import PlaceholderView from './views/PlaceholderView';
 import SmoothDropdown from '../common/SmoothDropdown';
+import { formatLabel } from '../../utils/formatLabel';
 
-// Master 10-application catalog for onboarding assignment
+// Master application catalog for onboarding assignment
 const ALL_APPLICATIONS = [
+  { code: 'IAM_GOVERNANCE', name: 'Identity & Access (IAM)' },
   { code: 'STUDENT_MANAGEMENT', name: 'Student Management (SIS)' },
   { code: 'ADMISSIONS', name: 'Admissions & Registration' },
   { code: 'STAFF_MANAGEMENT', name: 'Staff Management' },
@@ -87,12 +89,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
     planId: 1,
     contactEmail: '',
     affiliationBoard: 'CBSE',
-    enabledApplications: [
-      'STUDENT_MANAGEMENT',
-      'STAFF_MANAGEMENT',
-      'ATTENDANCE',
-      'COMMUNICATION'
-    ]
+    enabledApplications: []
   });
 
   const loadData = useCallback(async () => {
@@ -140,6 +137,10 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
       showToast?.('Please fill out all required onboarding fields.', 'error');
       return;
     }
+    if (newOrg.enabledApplications.length === 0) {
+      showToast?.('Select at least one application for this school.', 'error');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const created = await platformService.createOrganization({
@@ -162,7 +163,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
         planId: plans[0]?.id || 1,
         contactEmail: '',
         affiliationBoard: 'CBSE',
-        enabledApplications: ['STUDENT_MANAGEMENT', 'STAFF_MANAGEMENT', 'ATTENDANCE', 'COMMUNICATION', 'IAM_GOVERNANCE']
+        enabledApplications: []
       });
       loadData();
     } catch (err) {
@@ -204,7 +205,7 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
           setSelectedSchool((prev) => ({ ...prev, status: updated.status }));
         }
       }
-      showToast?.(`School status updated to ${nextStatus}.`, 'success');
+      showToast?.(`School status updated to ${formatLabel(nextStatus).toLowerCase()}.`, 'success');
     } catch (err) {
       showToast?.(err.message || 'Failed to update organization status.', 'error');
       loadData(); // rollback
@@ -596,6 +597,9 @@ export default function PlatformDashboard({ showToast, onLogout, currentUser }) 
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
                     Entitled Applications ({newOrg.enabledApplications.length} of {ALL_APPLICATIONS.length} active)
                   </label>
+                  <p style={{ margin: '0 0 8px', fontSize: 12, color: '#64748b' }}>
+                    Choose what this school's plan includes. Select Identity & Access so the school head can manage staff after setup.
+                  </p>
                   <div
                     style={{
                       display: 'grid',

@@ -169,7 +169,8 @@ public enum ApplicationModule {
             "#059669",
             true,
             false,
-            new HashSet<>(Arrays.asList("iam:read", "iam:invite", "iam:update", "iam:suspend", "rbac:manage", "role:admin"))
+            // Every IAM endpoint is guarded by rbac:manage, so that is the only permission that can use it.
+            Collections.singleton("rbac:manage")
     );
 
     private final String id;

@@ -8,7 +8,8 @@ import HomeFooter from './HomeFooter';
 import AuthPage from '../AuthPage';
 import { authService } from '../../services/authService';
 import { platformService } from '../../services/platformService';
-import { applicationService } from '../../services/applicationService';
+import { syncEntitlements } from '../../services/entitlementSync';
+import { formatLabel } from '../../utils/formatLabel';
 import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug, clearTenantContext } from '../../services/apiClient';
 import {
   Building2,
@@ -18,8 +19,6 @@ import {
   Award,
   CreditCard,
   MessageSquare,
-  Sliders,
-  X,
   UserPlus,
   BookOpen,
   Book,
@@ -33,17 +32,6 @@ export default function HomeDashboard() {
   const [activeOrg, setActiveOrg] = useState(null);
   const [authorizedAppCodes, setAuthorizedAppCodes] = useState(null);
   const [notificationMsg, setNotificationMsg] = useState(null);
-  const [isSidebarModalOpen, setIsSidebarModalOpen] = useState(false);
-
-  // Pre-configured sidebar customizer options
-  const [sidebarModules, setSidebarModules] = useState([
-    { id: 'iam', name: 'Identity & Access (IAM)', enabled: true },
-    { id: 'students', name: 'Staff & Student Records', enabled: true },
-    { id: 'attendance', name: 'Attendance Management', enabled: true },
-    { id: 'exams', name: 'Examinations & Results', enabled: true },
-    { id: 'finance', name: 'Tuition Fee & Finance', enabled: true },
-    { id: 'notices', name: 'Notices & Communication', enabled: true }
-  ]);
 
   const loadData = async (currentUser) => {
     const isPlatformUser = Boolean(
@@ -73,18 +61,13 @@ export default function HomeDashboard() {
           setActiveTenantId(org.id);
           setActiveTenantSlug(org.slug);
           try {
-            const ent = await applicationService.getUserEntitlements({ orgId: org.id, orgSlug: org.slug });
-            if (ent && Array.isArray(ent.applications)) {
-              const authCodes = ent.applications
-                .filter((a) => Boolean(a.isAuthorized))
-                .map((a) => a.code);
-              setAuthorizedAppCodes(authCodes);
-            } else {
-              setAuthorizedAppCodes([]);
-            }
+            await syncEntitlements({ orgId: org.id, orgSlug: org.slug });
           } catch (_) {
-            setAuthorizedAppCodes(Array.isArray(currentUser?.authorizedApplications) ? currentUser.authorizedApplications : []);
+            // Fall back to the access already stored on the session.
           }
+          const fresh = authService.getCurrentUser() || currentUser;
+          setUser(fresh);
+          setAuthorizedAppCodes(Array.isArray(fresh?.authorizedApplications) ? fresh.authorizedApplications : []);
         }
       }
     } catch (err) {
@@ -205,7 +188,7 @@ export default function HomeDashboard() {
   const userFull = user?.fullName || user?.username || 'Staff Member';
   const roleDisplay = (user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN')
     ? 'Principal'
-    : user?.role || 'Staff';
+    : formatLabel(user?.role || 'Staff');
 
   // Master Platform Application Catalog (11 modular business capabilities)
   const MASTER_APPLICATIONS = [
@@ -228,7 +211,7 @@ export default function HomeDashboard() {
       icon: GraduationCap,
       iconColor: '#6d28d9', // Deep Purple
       iconBg: '#ede9fe',
-      route: '/workspace',
+      route: '/workspace?module=students',
       category: 'Academics'
     },
     {
@@ -239,7 +222,7 @@ export default function HomeDashboard() {
       icon: UserPlus,
       iconColor: '#0284c7', // Sky Blue
       iconBg: '#e0f2fe',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=admissions',
       category: 'Academics'
     },
     {
@@ -250,7 +233,7 @@ export default function HomeDashboard() {
       icon: Users,
       iconColor: '#059669', // Emerald
       iconBg: '#d1fae5',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=staff',
       category: 'Governance'
     },
     {
@@ -261,7 +244,7 @@ export default function HomeDashboard() {
       icon: BookOpen,
       iconColor: '#2563eb', // Royal Blue
       iconBg: '#dbeafe',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=academics',
       category: 'Academics'
     },
     {
@@ -272,7 +255,7 @@ export default function HomeDashboard() {
       icon: Calendar,
       iconColor: '#9333ea', // Fuchsia / Purple
       iconBg: '#fae8ff',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=attendance',
       category: 'Operations'
     },
     {
@@ -283,7 +266,7 @@ export default function HomeDashboard() {
       icon: CreditCard,
       iconColor: '#0284c7', // Sky Blue
       iconBg: '#e0f2fe',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=fees',
       category: 'Finance'
     },
     {
@@ -294,7 +277,7 @@ export default function HomeDashboard() {
       icon: Award,
       iconColor: '#ea580c', // Orange
       iconBg: '#ffedd5',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=examinations',
       category: 'Academics'
     },
     {
@@ -305,7 +288,7 @@ export default function HomeDashboard() {
       icon: Book,
       iconColor: '#d97706', // Amber
       iconBg: '#fef3c7',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=library',
       category: 'Operations'
     },
     {
@@ -316,7 +299,7 @@ export default function HomeDashboard() {
       icon: MessageSquare,
       iconColor: '#4f46e5', // Indigo
       iconBg: '#e0e7ff',
-      route: `/${activeTenantSlug}/admin`,
+      route: `/${activeTenantSlug}/communication`,
       category: 'Operations'
     },
     {
@@ -327,7 +310,7 @@ export default function HomeDashboard() {
       icon: BarChart3,
       iconColor: '#db2777', // Rose Pink
       iconBg: '#fce7f3',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=reports',
       category: 'Governance'
     }
   ];
@@ -434,7 +417,7 @@ export default function HomeDashboard() {
 
             {/* Subtitle */}
             <p style={{ fontSize: '14px', color: '#64748b', margin: 0, lineHeight: 1.5, maxWidth: '780px' }}>
-              Welcome to My School Care. Your connected school management workspace — launch an application below or open your configured sidebar workspace.
+              Welcome to My School Care. Your connected school management workspace — launch an application below to open it in your school workspace.
             </p>
           </div>
 
@@ -459,37 +442,6 @@ export default function HomeDashboard() {
                 Workspace: <strong style={{ color: '#0f172a', fontWeight: 600 }}>{activeTenantSlug}</strong>
               </span>
             </div>
-
-            {/* Customize Sidebar Button */}
-            <button
-              type="button"
-              onClick={() => setIsSidebarModalOpen(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                backgroundColor: '#f5f3ff',
-                border: '1px solid #e0e7ff',
-                borderRadius: '8px',
-                padding: '7px 16px',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: '#4f46e5',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#ede9fe';
-                e.currentTarget.style.borderColor = '#c7d2fe';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#f5f3ff';
-                e.currentTarget.style.borderColor = '#e0e7ff';
-              }}
-            >
-              <Sliders size={15} color="#4f46e5" />
-              <span>Customize Sidebar</span>
-            </button>
           </div>
         </section>
 
@@ -498,7 +450,6 @@ export default function HomeDashboard() {
           role={roleDisplay}
           activeTenantSlug={activeTenantSlug}
           onShowToast={showToast}
-          onOpenSidebarCustomizer={() => setIsSidebarModalOpen(true)}
         />
 
         {/* Your Applications Section matching Reference Image 1 */}
@@ -519,7 +470,7 @@ export default function HomeDashboard() {
                 Your Applications
               </h2>
               <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
-                Choose an application to open inside your school workspace. Access reflects your tenant plan, role permissions, and sidebar settings.
+                Choose an application to open inside your school workspace. Access reflects your tenant plan and role permissions.
               </p>
             </div>
 
@@ -546,149 +497,6 @@ export default function HomeDashboard() {
 
       {/* Footer */}
       <HomeFooter />
-
-      {/* Interactive Customize Sidebar Modal */}
-      {isSidebarModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-            padding: 16
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '12px',
-              border: '1px solid #e2e8f0',
-              width: '100%',
-              maxWidth: 480,
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-              overflow: 'hidden'
-            }}
-          >
-            <div
-              style={{
-                padding: '16px 20px',
-                borderBottom: '1px solid #e2e8f0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-              }}
-            >
-              <div>
-                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-                  Customize Workspace Sidebar
-                </h3>
-                <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}>
-                  Enable or toggle navigation modules for {orgName}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSidebarModalOpen(false)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#94a3b8',
-                  cursor: 'pointer',
-                  padding: 4
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {sidebarModules.map((mod) => (
-                <label
-                  key={mod.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    backgroundColor: mod.enabled ? '#f5f3ff' : '#f8fafc',
-                    border: mod.enabled ? '1px solid #c7d2fe' : '1px solid #e2e8f0',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <span style={{ fontSize: '13px', fontWeight: 500, color: mod.enabled ? '#4338ca' : '#64748b' }}>
-                    {mod.name}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={mod.enabled}
-                    onChange={() => {
-                      setSidebarModules(
-                        sidebarModules.map((m) =>
-                          m.id === mod.id ? { ...m, enabled: !m.enabled } : m
-                        )
-                      );
-                    }}
-                    style={{ accentColor: '#4f46e5', width: 16, height: 16 }}
-                  />
-                </label>
-              ))}
-            </div>
-
-            <div
-              style={{
-                padding: '12px 20px',
-                borderTop: '1px solid #e2e8f0',
-                backgroundColor: '#f8fafc',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 10
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setIsSidebarModalOpen(false)}
-                style={{
-                  padding: '7px 14px',
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: '#ffffff',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: '#475569',
-                  cursor: 'pointer'
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSidebarModalOpen(false);
-                  showToast('Sidebar modules configuration saved successfully');
-                }}
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: '#4f46e5',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: '#ffffff',
-                  cursor: 'pointer'
-                }}
-              >
-                Save Preferences
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

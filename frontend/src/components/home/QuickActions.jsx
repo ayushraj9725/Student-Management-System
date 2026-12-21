@@ -2,13 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { UserPlus, BarChart3, LayoutGrid, Sliders } from 'lucide-react';
+import { UserPlus, BarChart3, LayoutGrid } from 'lucide-react';
 
 export default function QuickActions({
   role = 'Principal',
   activeTenantSlug = 'greenwood',
-  onShowToast,
-  onOpenSidebarCustomizer
+  onShowToast
 }) {
   return (
     <section style={{ marginBottom: '32px' }}>
@@ -109,36 +108,6 @@ export default function QuickActions({
           <LayoutGrid size={16} color="#64748b" />
           <span>Operations Dashboard</span>
         </Link>
-
-        {/* Action 4: Manage Sidebar Modules (Soft Indigo Highlight) */}
-        <button
-          type="button"
-          onClick={() => {
-            if (onOpenSidebarCustomizer) onOpenSidebarCustomizer();
-            else onShowToast('Sidebar navigation modules are configured for your institutional role.');
-          }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            backgroundColor: '#f5f3ff',
-            color: '#4f46e5',
-            padding: '11px 18px',
-            borderRadius: '8px',
-            fontWeight: 600,
-            fontSize: '13px',
-            border: '1px solid #c7d2fe',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#ede9fe')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#f5f3ff')}
-          title="Configure active workspace sidebar modules"
-        >
-          <Sliders size={16} color="#4f46e5" />
-          <span>Manage Sidebar Modules</span>
-        </button>
       </div>
     </section>
   );

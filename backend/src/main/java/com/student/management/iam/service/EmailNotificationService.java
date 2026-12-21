@@ -18,4 +18,14 @@ public interface EmailNotificationService {
      * @return CompletableFuture resolving to true if sent or simulated successfully
      */
     CompletableFuture<Boolean> sendEmailAsync(String toEmail, String subject, String plainText, String htmlContent);
+
+    /**
+     * Sends one email on the calling thread and reports what really happened.
+     * Never simulates success and never logs the recipient address or content.
+     */
+    com.student.management.iam.api.EmailSendOutcome sendEmail(String toEmail, String subject, String plainText, String htmlContent);
+
+    /** Same, with replies going to {@code replyTo} (null or blank = platform default). */
+    com.student.management.iam.api.EmailSendOutcome sendEmail(String toEmail, String subject, String plainText,
+                                                              String htmlContent, String replyTo);
 }

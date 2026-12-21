@@ -6,7 +6,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -47,13 +46,14 @@ public class Organization extends BaseEntity {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "organization_enabled_applications", joinColumns = @JoinColumn(name = "organization_id"))
     @Column(name = "application_code", nullable = false, length = 60)
-    private Set<String> enabledApplications = new HashSet<>(Arrays.asList("STUDENT_MANAGEMENT", "IAM_GOVERNANCE", "ATTENDANCE"));
+    private Set<String> enabledApplications = new HashSet<>();
 
+    /**
+     * Applications the platform owner explicitly entitled to this school. There is no implicit
+     * default: an empty set means no application is enabled.
+     */
     public Set<String> getEnabledApplicationCodes() {
-        if (enabledApplications == null || enabledApplications.isEmpty()) {
-            return new HashSet<>(Arrays.asList("STUDENT_MANAGEMENT", "IAM_GOVERNANCE", "ATTENDANCE"));
-        }
-        return enabledApplications;
+        return enabledApplications == null ? new HashSet<>() : enabledApplications;
     }
 
     public Organization(String name, String slug, Long planId, OrganizationStatus status, String contactEmail) {
@@ -62,5 +62,6 @@ public class Organization extends BaseEntity {
         this.planId = planId;
         this.status = status != null ? status : OrganizationStatus.ACTIVE;
         this.contactEmail = contactEmail;
+        this.enabledApplications = new HashSet<>();
     }
 }

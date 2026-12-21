@@ -1,7 +1,9 @@
 package com.student.management.iam.security.filter;
 
+import com.student.management.exception.ApiErrorWriter;
 import com.student.management.iam.security.jwt.JwtTokenProvider;
 import com.student.management.iam.security.service.CustomUserDetailsService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -29,6 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService userDetailsService;
+    private final ApiErrorWriter errors;
 
     @Override
     protected void doFilterInternal(
@@ -51,10 +55,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-                log.debug("Authenticated user '{}' via Bearer JWT", username);
+                log.debug("operation=authentication outcome=authenticated");
             }
-        } catch (Exception ex) {
-            log.error("Could not set user authentication in security context: {}", ex.getMessage());
+        } catch (JwtException | UsernameNotFoundException ex) {
+            log.warn("operation=authentication outcome=rejected reason={}", ex.getClass().getSimpleName());
+        } catch (RuntimeException ex) {
+            errors.write(response, ApiErrorWriter.failure("authentication", ex));
+            return;
         }
 
         filterChain.doFilter(request, response);

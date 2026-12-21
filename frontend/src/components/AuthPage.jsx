@@ -128,19 +128,6 @@ export default function AuthPage({ onLoginSuccess, authError, authScope = 'SCHOO
     }
   };
 
-  // Demo credential autofill helpers
-  const handleFillDemoSchoolAdmin = () => {
-    setUsernameOrEmail('admin');
-    setPassword('admin123');
-    setErrorMessage('');
-  };
-
-  const handleFillDemoPlatformAdmin = () => {
-    setUsernameOrEmail('superadmin');
-    setPassword('SuperAdmin@2026');
-    setErrorMessage('');
-  };
-
   // Recovery Step 1: Send OTP to Email
   const handleRequestOtp = async (e) => {
     e.preventDefault();

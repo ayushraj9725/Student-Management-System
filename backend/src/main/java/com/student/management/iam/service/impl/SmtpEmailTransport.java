@@ -34,6 +34,11 @@ public class SmtpEmailTransport implements EmailTransport {
 
     @Override
     public boolean send(String toEmail, String subject, String plainText, String htmlContent) throws Exception {
+        return send(toEmail, subject, plainText, htmlContent, null);
+    }
+
+    @Override
+    public boolean send(String toEmail, String subject, String plainText, String htmlContent, String replyTo) throws Exception {
         if (mailSender == null) {
             return false;
         }
@@ -44,12 +49,13 @@ public class SmtpEmailTransport implements EmailTransport {
         helper.setTo(toEmail);
         helper.setSubject(subject);
         helper.setFrom(new InternetAddress(senderEmail, mailFromName));
-        helper.setReplyTo(new InternetAddress(mailReplyTo, mailFromName + " No-Reply"));
+        boolean custom = replyTo != null && !replyTo.isBlank();
+        helper.setReplyTo(custom ? new InternetAddress(replyTo.trim())
+                : new InternetAddress(mailReplyTo, mailFromName + " No-Reply"));
         helper.setText(plainText, htmlContent);
 
         mailSender.send(mimeMessage);
-        log.info("Dispatched live SMTP email to: {} from: '{} <{}>' (Reply-To: '{}')",
-                toEmail, mailFromName, senderEmail, mailReplyTo);
+        log.info("operation=smtp_send outcome=sent customReplyTo={}", custom);
         return true;
     }
 }

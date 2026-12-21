@@ -17,4 +17,12 @@ public interface EmailTransport {
      * @throws Exception when transport delivery fails
      */
     boolean send(String toEmail, String subject, String plainText, String htmlContent) throws Exception;
+
+    /**
+     * Same as {@link #send} but replies go to {@code replyTo} (a school's own address).
+     * A null or blank {@code replyTo} means the platform default. Transports that cannot set it ignore it.
+     */
+    default boolean send(String toEmail, String subject, String plainText, String htmlContent, String replyTo) throws Exception {
+        return send(toEmail, subject, plainText, htmlContent);
+    }
 }

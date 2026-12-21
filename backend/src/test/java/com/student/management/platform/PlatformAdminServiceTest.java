@@ -186,6 +186,7 @@ class PlatformAdminServiceTest {
                 .slug("oxford-valley-school")
                 .planId(1L)
                 .contactEmail("principal@oxfordvalley.edu")
+                .enabledApplications(new HashSet<>(Arrays.asList("IAM_GOVERNANCE", "STUDENT_MANAGEMENT")))
                 .build();
 
         Organization mappedEntity = Organization.builder()
@@ -239,6 +240,37 @@ class PlatformAdminServiceTest {
         assertEquals(OrganizationStatus.PENDING_ACTIVATION, response.getStatus());
         assertEquals("123456", response.getActivationOtp());
         verify(otpService).generateAndSendOtp("principal@oxfordvalley.edu", "ONBOARDING_SETUP");
+        assertEquals(Set.of("IAM_GOVERNANCE", "STUDENT_MANAGEMENT"),
+                org.mockito.Mockito.mockingDetails(organizationRepository).getInvocations().stream()
+                        .filter(i -> i.getMethod().getName().equals("save"))
+                        .map(i -> ((Organization) i.getArgument(0)).getEnabledApplicationCodes())
+                        .findFirst().orElseThrow());
+    }
+
+    @Test
+    @DisplayName("Onboarding: Rejected when no application is selected (no implicit default)")
+    void testCreateOrganization_WithoutApplications_IsRejected() {
+        CreateOrganizationRequest request = CreateOrganizationRequest.builder()
+                .name("Oxford Valley School")
+                .slug("oxford-valley-school")
+                .planId(1L)
+                .contactEmail("principal@oxfordvalley.edu")
+                .build();
+        when(organizationRepository.existsBySlug("oxford-valley-school")).thenReturn(false);
+        when(subscriptionPlanRepository.findById(1L)).thenReturn(Optional.of(testPlan));
+
+        assertThrows(com.student.management.exception.BadRequestException.class,
+                () -> platformService.createOrganization(request));
+        verify(organizationRepository, never()).save(any(Organization.class));
+    }
+
+    @Test
+    @DisplayName("Organization: no implicit default applications when none are entitled")
+    void testOrganization_EmptyEnabledApplications_StaysEmpty() {
+        Organization org = new Organization("School", "school", 1L, OrganizationStatus.ACTIVE, "a@b.edu");
+        assertTrue(org.getEnabledApplicationCodes().isEmpty());
+        org.setEnabledApplications(new HashSet<>());
+        assertTrue(org.getEnabledApplicationCodes().isEmpty());
     }
 
     @Test

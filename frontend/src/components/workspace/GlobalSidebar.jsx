@@ -2,15 +2,15 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { LayoutGrid, Sliders, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { LayoutGrid, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { getVisibleWorkspaceModules } from '../../config/workspaceNavigation';
+import { formatLabel } from '../../utils/formatLabel';
 
 export default function GlobalSidebar({
   activeOrg,
   user,
   activeItemId = 'dashboard',
   onSelectItem,
-  onOpenCustomizeSidebar,
   isMobile = false,
   mobileOpen = false,
   onCloseMobile
@@ -36,7 +36,7 @@ export default function GlobalSidebar({
     ? 'Super Admin'
     : user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN'
     ? 'Principal'
-    : user?.role || 'Staff';
+    : formatLabel(user?.role || 'Staff');
 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [closedGroups, setClosedGroups] = useState({});
@@ -319,33 +319,6 @@ export default function GlobalSidebar({
             );
           })}
         </nav>
-      </div>
-
-      {/* Bottom Footer: Customize Sidebar only (User Profile lives in Topbar) */}
-      <div style={{ borderTop: '1px solid #e2e8f0', padding: '12px', backgroundColor: '#ffffff' }}>
-        <button
-          type="button"
-          onClick={onOpenCustomizeSidebar}
-          title="Customize Sidebar"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            width: '100%',
-            padding: '8px 12px',
-            borderRadius: '8px',
-            border: '1px solid #e2e8f0',
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            fontSize: '13px',
-            fontWeight: 500,
-            cursor: 'pointer'
-          }}
-        >
-          <Sliders size={14} color="#64748b" />
-          {!effectiveCollapsed && <span>Customize Sidebar</span>}
-        </button>
       </div>
     </aside>
   );

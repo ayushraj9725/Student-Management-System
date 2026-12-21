@@ -195,6 +195,33 @@ class ApplicationEntitlementServiceTest {
     }
 
     @Test
+    @DisplayName("IAM is authorized only by rbac:manage, the permission its endpoints enforce (not iam:read or staff:read)")
+    void testIamApplicationRequiresRbacManageOnly() {
+        when(userRepository.findById(102L)).thenReturn(Optional.of(teacherUser));
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(schoolA));
+        Membership membership = Membership.builder().id(502L).userId(102L).organizationId(1L)
+                .status(MembershipStatus.ACTIVE).build();
+        when(membershipRepository.findByUserIdAndOrganizationId(102L, 1L)).thenReturn(Optional.of(membership));
+
+        when(rbacService.getMemberPermissionSummary(1L, 502L)).thenReturn(MemberPermissionSummaryResponse.builder()
+                .membershipId(502L)
+                .effectivePermissions(new HashSet<>(Arrays.asList("iam:read", "iam:invite", "staff:read")))
+                .build());
+        Map<String, ApplicationEntitlementDto> withoutRbac = new HashMap<>();
+        entitlementService.getUserEntitlements(102L, 1L).getApplications().forEach(a -> withoutRbac.put(a.getCode(), a));
+        assertFalse(withoutRbac.get("IAM_GOVERNANCE").getIsAuthorized(), "iam:* alone cannot open IAM: its APIs need rbac:manage");
+
+        entitlementService.evictOrgFlagsCache(1L);
+        when(rbacService.getMemberPermissionSummary(1L, 502L)).thenReturn(MemberPermissionSummaryResponse.builder()
+                .membershipId(502L)
+                .effectivePermissions(new HashSet<>(Collections.singletonList("rbac:manage")))
+                .build());
+        Map<String, ApplicationEntitlementDto> withRbac = new HashMap<>();
+        entitlementService.getUserEntitlements(102L, 1L).getApplications().forEach(a -> withRbac.put(a.getCode(), a));
+        assertTrue(withRbac.get("IAM_GOVERNANCE").getIsAuthorized());
+    }
+
+    @Test
     @DisplayName("Multi-Tenant Isolation: School A enabled modules never leak to School B")
     void testMultiTenantIsolationBetweenSchoolAAndSchoolB() {
         when(userRepository.findById(102L)).thenReturn(Optional.of(teacherUser));

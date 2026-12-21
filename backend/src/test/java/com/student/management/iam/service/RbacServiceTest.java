@@ -59,6 +59,8 @@ class RbacServiceTest {
     private OtpService otpService;
     @Mock
     private OrganizationRepository organizationRepository;
+    @Mock
+    private com.student.management.iam.service.impl.IamNotifier notifier;
 
     @InjectMocks
     private RbacServiceImpl rbacService;

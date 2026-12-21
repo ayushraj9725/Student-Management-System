@@ -7,6 +7,7 @@ import WorkspaceTopbar from '../../components/workspace/WorkspaceTopbar';
 import OperationsDashboard from '../../components/workspace/OperationsDashboard';
 import AuthPage from '../../components/AuthPage';
 import { authService } from '../../services/authService';
+import { useEntitlementSync } from '../../hooks/useEntitlementSync';
 import { platformService } from '../../services/platformService';
 import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug } from '../../services/apiClient';
 
@@ -66,6 +67,13 @@ export default function WorkspacePage() {
       loadOrgContext(currentUser);
     }
   }, []);
+
+  useEntitlementSync({
+    enabled: Boolean(user),
+    orgId: activeOrg?.id,
+    orgSlug: activeOrg?.slug,
+    onUserChange: setUser
+  });
 
   const handleLogout = async () => {
     await authService.logout();
@@ -134,7 +142,6 @@ export default function WorkspacePage() {
         activeOrg={activeOrg}
         user={user}
         activeItemId="dashboard"
-        onOpenCustomizeSidebar={() => showToast('Sidebar module visibility is managed by your school plan and role.')}
         isMobile={isMobile}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
