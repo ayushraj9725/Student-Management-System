@@ -41,15 +41,14 @@ export const WORKSPACE_MODULES = [
   },
   {
     code: 'IAM_GOVERNANCE',
-    alternateCodes: ['STAFF_MANAGEMENT'],
     title: 'Staff & Identity (IAM)',
     icon: ShieldCheck,
-    requiredPermissions: ['rbac:manage', 'iam:read', 'iam:invite', 'iam:update', 'iam:suspend', 'staff:read', 'staff:manage'],
+    requiredPermissions: ['rbac:manage'],
     items: [
-      { id: 'iam-users', label: 'Users & Staff', hrefResolver: (slug) => `/${slug}/admin?tab=users`, requiredPermissions: ['iam:read', 'iam:invite', 'rbac:manage', 'staff:read'] },
-      { id: 'iam-groups', label: 'Departments & Groups', hrefResolver: (slug) => `/${slug}/admin?tab=groups`, requiredPermissions: ['iam:read', 'rbac:manage'] },
+      { id: 'iam-users', label: 'Users & Staff', hrefResolver: (slug) => `/${slug}/admin?tab=users`, requiredPermissions: ['rbac:manage'] },
+      { id: 'iam-groups', label: 'Departments & Groups', hrefResolver: (slug) => `/${slug}/admin?tab=groups`, requiredPermissions: ['rbac:manage'] },
       { id: 'iam-roles', label: 'Roles & Capabilities', hrefResolver: (slug) => `/${slug}/admin?tab=roles`, requiredPermissions: ['rbac:manage'] },
-      { id: 'iam-user-groups', label: 'User-Group Mapping', hrefResolver: (slug) => `/${slug}/admin?tab=user-groups`, requiredPermissions: ['iam:update', 'rbac:manage'] },
+      { id: 'iam-user-groups', label: 'User-Group Mapping', hrefResolver: (slug) => `/${slug}/admin?tab=user-groups`, requiredPermissions: ['rbac:manage'] },
       { id: 'iam-role-groups', label: 'Role-Group Mapping', hrefResolver: (slug) => `/${slug}/admin?tab=role-groups`, requiredPermissions: ['rbac:manage'] }
     ]
   },
@@ -163,21 +162,18 @@ export function getVisibleWorkspaceModules(activeOrg, user) {
   const authorizedCodes = Array.isArray(user?.authorizedApplications)
     ? new Set(user.authorizedApplications)
     : null;
-  const matches = (codes, mod) =>
-    codes.has(mod.code) || (Array.isArray(mod.alternateCodes) && mod.alternateCodes.some((c) => codes.has(c)));
-
   return WORKSPACE_MODULES.reduce((acc, mod) => {
-    // Layer 1: Server-resolved authorization when available, else the tenant feature flag
-    // (IAM_GOVERNANCE is always available within tenant workspace)
+    // Layer 1: Server-resolved authorization when available (it already combines the school's
+    // entitled applications with this user's permissions), else the school's entitled applications.
+    // Every application, including IAM, is gated the same way.
     if (authorizedCodes) {
-      if (!matches(authorizedCodes, mod)) return acc;
-    } else if (mod.code !== 'IAM_GOVERNANCE' && enabledCodes.size > 0) {
-      if (!matches(enabledCodes, mod)) return acc;
+      if (!authorizedCodes.has(mod.code)) return acc;
+    } else if (!enabledCodes.has(mod.code)) {
+      return acc;
     }
 
-    // Layer 2: Parent-level permission match
-    const hasParentAccess = mod.requiredPermissions.some((p) => userPerms.has(p));
-    if (!hasParentAccess) return acc;
+    // Layer 2: Parent-level permission match (only needed when the server did not already decide)
+    if (!authorizedCodes && !mod.requiredPermissions.some((p) => userPerms.has(p))) return acc;
 
     // Layer 3: Filter child submenu items by granular permissions and prune empty parents
     const visibleItems = (mod.items || []).filter((item) => {

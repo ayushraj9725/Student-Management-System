@@ -233,7 +233,7 @@ export default function HomeDashboard() {
       icon: Users,
       iconColor: '#059669', // Emerald
       iconBg: '#d1fae5',
-      route: `/${activeTenantSlug}/admin`,
+      route: '/workspace?module=staff',
       category: 'Governance'
     },
     {

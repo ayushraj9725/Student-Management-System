@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Lock, User, UserPlus, LogIn, Key, Sparkles } from 'lucide-react';
+import { X, Lock, User, UserPlus, LogIn, Key } from 'lucide-react';
 
 export default function AuthModal({
   isOpen,
@@ -42,12 +42,6 @@ export default function AuthModal({
         if (err) setError(err.message || 'Invalid username or password.');
       });
     }
-  };
-
-  const handleFillDemoAdmin = () => {
-    setUsername('admin');
-    setPassword('admin123');
-    setError('');
   };
 
   return (
@@ -189,35 +183,6 @@ export default function AuthModal({
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-
-          {activeTab === 'login' && (
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'flex-end',
-                marginTop: '-0.25rem',
-                marginBottom: '1rem',
-              }}
-            >
-              <button
-                type="button"
-                onClick={handleFillDemoAdmin}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--accent-cyan)',
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                }}
-              >
-                <Sparkles size={13} />
-                <span>Fill Default Credentials (admin / admin123)</span>
-              </button>
-            </div>
-          )}
 
           <div className="modal-footer" style={{ marginTop: '1.25rem' }}>
             <button

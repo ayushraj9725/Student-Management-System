@@ -2,21 +2,16 @@ package com.student.management.config;
 
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
-import com.student.management.iam.entity.Membership;
 import com.student.management.iam.entity.Permission;
 import com.student.management.iam.entity.Role;
 import com.student.management.iam.entity.RolePermission;
-import com.student.management.iam.enums.MembershipStatus;
-import com.student.management.iam.repository.MembershipRepository;
 import com.student.management.iam.repository.PermissionRepository;
 import com.student.management.iam.repository.RolePermissionRepository;
 import com.student.management.iam.repository.RoleRepository;
-import com.student.management.platform.entity.Organization;
 import com.student.management.platform.entity.SubscriptionPlan;
-import com.student.management.platform.enums.OrganizationStatus;
-import com.student.management.platform.repository.OrganizationRepository;
 import com.student.management.platform.repository.SubscriptionPlanRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,33 +21,54 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.*;
 
 /**
- * Data initializer bootstrapping seed data for plans, permissions, template roles, and default tenant.
+ * Local-development bootstrap: subscription plans, the permission catalog, template roles, and the
+ * platform super admin. It never creates a school or any school-level user; schools are onboarded
+ * through the platform console.
  */
 @Slf4j
 @Configuration
 @Profile({"dev", "h2", "local"})
 public class DataInitializer {
 
+    /**
+     * The sample data creates well-known credentials, so it is only ever allowed on a local or
+     * in-memory database. A server that runs this profile by mistake against a remote database
+     * is left untouched.
+     */
+    static boolean isLocalDatabase(String jdbcUrl) {
+        if (jdbcUrl == null || jdbcUrl.isBlank()) {
+            return false;
+        }
+        String url = jdbcUrl.toLowerCase(Locale.ROOT);
+        return url.startsWith("jdbc:h2:")
+                || url.contains("//localhost")
+                || url.contains("//127.0.0.1")
+                || url.contains("//[::1]");
+    }
+
     @Bean
     CommandLineRunner initDatabase(
+            @Value("${spring.datasource.url:}") String datasourceUrl,
             UserRepository userRepository,
             SubscriptionPlanRepository subscriptionPlanRepository,
-            OrganizationRepository organizationRepository,
             PermissionRepository permissionRepository,
             RoleRepository roleRepository,
             RolePermissionRepository rolePermissionRepository,
-            MembershipRepository membershipRepository,
             PasswordEncoder passwordEncoder
     ) {
         return args -> {
-            // 1. Seed Subscription Plans (FREE, STANDARD, ENTERPRISE)
-            SubscriptionPlan standardPlan = null;
+            if (!isLocalDatabase(datasourceUrl)) {
+                log.warn("Sample data seeding skipped: the datasource is not a local or in-memory database.");
+                return;
+            }
+
+            // 1. Seed Subscription Plans (FREE, STANDARD, ENTERPRISE) so schools can be onboarded
             if (subscriptionPlanRepository.count() == 0) {
                 subscriptionPlanRepository.save(new SubscriptionPlan(
                         "FREE", 100, 10, 0,
                         "[\"STUDENT_CRUD\", \"COURSE_VIEW\"]"
                 ));
-                standardPlan = subscriptionPlanRepository.save(new SubscriptionPlan(
+                subscriptionPlanRepository.save(new SubscriptionPlan(
                         "STANDARD", 1000, 50, 4900,
                         "[\"STUDENT_CRUD\", \"COURSE_VIEW\", \"ATTENDANCE_MODULE\", \"EXPORT_REPORTS\"]"
                 ));
@@ -61,29 +77,6 @@ public class DataInitializer {
                         "[\"ALL_MODULES\", \"ADVANCED_ANALYTICS\", \"CUSTOM_ROLES\", \"PRIORITY_SUPPORT\"]"
                 ));
                 log.info("Seeded 3 subscription plans: FREE, STANDARD, ENTERPRISE");
-            } else {
-                standardPlan = subscriptionPlanRepository.findByName("STANDARD").orElse(null);
-            }
-
-            // 2. Seed Default Organization / School (Delhi Public School)
-            Organization defaultOrg = null;
-            if (organizationRepository.count() == 0 && standardPlan != null) {
-                defaultOrg = organizationRepository.save(new Organization(
-                        "Delhi Public School",
-                        "delhi-public-school",
-                        standardPlan.getId(),
-                        OrganizationStatus.ACTIVE,
-                        "principal@dps.edu"
-                ));
-                log.info("Seeded default organization: Delhi Public School (delhi-public-school)");
-            } else {
-                defaultOrg = organizationRepository.findBySlug("delhi-public-school").orElse(null);
-            }
-            // Local-only sample school: entitle it explicitly (organizations have no implicit default applications)
-            if (defaultOrg != null && defaultOrg.getEnabledApplicationCodes().isEmpty()) {
-                defaultOrg.setEnabledApplications(new HashSet<>(Arrays.asList(
-                        "IAM_GOVERNANCE", "STUDENT_MANAGEMENT", "STAFF_MANAGEMENT", "ATTENDANCE", "COMMUNICATION")));
-                defaultOrg = organizationRepository.save(defaultOrg);
             }
 
             // 3. Seed / Sync System Permission Capabilities Catalog idempotently
@@ -149,72 +142,23 @@ public class DataInitializer {
                 }
             });
 
-            // 5. Seed Default Admin User & Platform Super Admin
-            User defaultAdmin = null;
-            if (userRepository.count() == 0) {
-                defaultAdmin = new User(
-                        "admin",
-                        "admin@myeducare.internal",
-                        passwordEncoder.encode("admin123"),
-                        "System Administrator",
-                        "ADMIN",
-                        false
-                );
-                userRepository.save(defaultAdmin);
-                log.info("Seeded default user: admin");
-
-                User platformSuperAdmin = new User(
+            // 5. Seed the platform super admin, the only account created at platform level.
+            // School heads and every other school user are created through tenant onboarding.
+            User platformSuperAdmin = userRepository.findByUsername("superadmin").orElse(null);
+            if (platformSuperAdmin == null) {
+                userRepository.save(new User(
                         "superadmin",
                         "superadmin@myeducare.internal",
                         passwordEncoder.encode("SuperAdmin@2026"),
                         "Platform Operator",
                         "PLATFORM_SUPER_ADMIN",
                         true
-                );
-                userRepository.save(platformSuperAdmin);
+                ));
                 log.info("Seeded platform super admin: superadmin");
-            } else {
-                defaultAdmin = userRepository.findByUsername("admin").orElse(null);
-                if (defaultAdmin != null) {
-                    if (defaultAdmin.getPassword() == null || !defaultAdmin.getPassword().startsWith("$2")) {
-                        defaultAdmin.setPassword(passwordEncoder.encode("admin123"));
-                    }
-                    if (defaultAdmin.getEmail() == null) {
-                        defaultAdmin.setEmail("admin@myeducare.internal");
-                    }
-                    userRepository.save(defaultAdmin);
-                    log.info("Synchronized admin user credentials with BCrypt encoding");
-                }
-
-                User platformSuperAdmin = userRepository.findByUsername("superadmin").orElse(null);
-                if (platformSuperAdmin == null) {
-                    platformSuperAdmin = new User(
-                            "superadmin",
-                            "superadmin@myeducare.internal",
-                            passwordEncoder.encode("SuperAdmin@2026"),
-                            "Platform Operator",
-                            "PLATFORM_SUPER_ADMIN",
-                            true
-                    );
-                    userRepository.save(platformSuperAdmin);
-                    log.info("Seeded platform super admin: superadmin");
-                } else if (platformSuperAdmin.getPassword() == null || !platformSuperAdmin.getPassword().startsWith("$2")) {
-                    platformSuperAdmin.setPassword(passwordEncoder.encode("SuperAdmin@2026"));
-                    userRepository.save(platformSuperAdmin);
-                    log.info("Synchronized platform super admin password with BCrypt encoding");
-                }
-            }
-
-            // 6. Link defaultAdmin to Default Organization via Membership
-            if (defaultAdmin != null && defaultOrg != null) {
-                if (!membershipRepository.existsByUserIdAndOrganizationId(defaultAdmin.getId(), defaultOrg.getId())) {
-                    membershipRepository.save(new Membership(
-                            defaultAdmin.getId(),
-                            defaultOrg.getId(),
-                            MembershipStatus.ACTIVE
-                    ));
-                    log.info("Linked user 'admin' to 'Delhi Public School' as ACTIVE member");
-                }
+            } else if (platformSuperAdmin.getPassword() == null || !platformSuperAdmin.getPassword().startsWith("$2")) {
+                platformSuperAdmin.setPassword(passwordEncoder.encode("SuperAdmin@2026"));
+                userRepository.save(platformSuperAdmin);
+                log.info("Synchronized platform super admin password with BCrypt encoding");
             }
         };
     }

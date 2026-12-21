@@ -165,7 +165,7 @@ function SchoolAdminContent() {
     );
   }
 
-  const IAM_PERMISSIONS = ['rbac:manage', 'iam:read', 'iam:invite', 'iam:update', 'iam:suspend', 'staff:read', 'staff:manage'];
+  const IAM_PERMISSIONS = ['rbac:manage'];
   const heldPermissions = new Set(
     Array.isArray(currentUser?.effectivePermissions)
       ? currentUser.effectivePermissions
@@ -177,7 +177,6 @@ function SchoolAdminContent() {
     currentUser?.role === 'SCHOOL_ADMIN' ||
     currentUser?.role === 'HEAD_MASTER' ||
     currentUser?.role === 'ADMIN' ||
-    currentUser?.username === 'admin' ||
     IAM_PERMISSIONS.some((p) => heldPermissions.has(p))
   );
 

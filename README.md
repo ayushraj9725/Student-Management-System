@@ -72,9 +72,9 @@ npm run dev
 1. **Authentication First:**
    - When you open `http://localhost:5173`, the clean **Login / Register** page is displayed.
    - Any management member can click the **Register** tab to create their account (`Full Name`, `Username`, `Password`).
-   - Or click **Login** and sign in with default credentials:
-     - **Username:** `admin`
-     - **Password:** `admin123`
+   - Or click **Login**. On a local database the only seeded account is the platform operator
+     `superadmin` (open `/platform`). Schools, school heads and staff are created by onboarding a
+     school from the platform console.
 2. **Student Management Dashboard:**
    - Once logged in, the student table appears with all registered students.
    - Click **`+ Add Student`** to enter a new student (`Student ID`, `Full Name`, `Email`, `Course`, `Semester`).
