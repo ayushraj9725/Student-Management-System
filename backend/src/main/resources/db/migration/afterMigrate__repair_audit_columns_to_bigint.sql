@@ -1,10 +1,14 @@
 -- ===================================================================
--- V7: Repair audit columns (created_by, updated_by) that drifted back to VARCHAR/UUID.
---     V2 converted them to BIGINT, but the local-development bootstrap script (schema.sql) used to
---     turn them into VARCHAR again whenever it ran against a shared database, which makes
---     Hibernate schema validation fail at startup ("found varchar, expecting bigint").
---     Idempotent: only touches columns that are not BIGINT yet. A NOT NULL column keeps a value
---     (0 when the old text is not numeric) so the conversion can never violate its constraint.
+-- Flyway callback: runs after every successful migrate, including a start with nothing to migrate.
+--
+-- Local development and the deployed servers can share one database. The local bootstrap script
+-- (schema.sql) and older code paths have turned created_by / updated_by into VARCHAR/UUID again,
+-- which makes Hibernate schema validation (ddl-auto=validate) refuse to boot the deployed server
+-- ("found varchar, expecting bigint"). This keeps every audit column BIGINT before Hibernate
+-- validates, so a stray local run can no longer take a deployed server down.
+--
+-- Idempotent: only columns that are not BIGINT are touched, and a start with nothing to repair
+-- changes nothing. Numeric text is kept; anything else becomes NULL (0 for NOT NULL columns).
 -- ===================================================================
 
 DO $$
