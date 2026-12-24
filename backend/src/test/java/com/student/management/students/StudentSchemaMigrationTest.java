@@ -65,6 +65,11 @@ class StudentSchemaMigrationTest {
     }
 
     private static SessionFactory validatingSessionFactory(String url, String user, String password) {
+        return validatingSessionFactory(url, user, password, ENTITY_PACKAGE, 21);
+    }
+
+    private static SessionFactory validatingSessionFactory(String url, String user, String password,
+                                                           String entityPackage, int expectedEntities) {
         StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
                 .applySetting("hibernate.connection.url", url)
                 .applySetting("hibernate.connection.username", user)
@@ -79,7 +84,7 @@ class StudentSchemaMigrationTest {
             }
         };
         scanner.addIncludeFilter(new AnnotationTypeFilter(Entity.class));
-        scanner.findCandidateComponents(ENTITY_PACKAGE).forEach(def -> {
+        scanner.findCandidateComponents(entityPackage).forEach(def -> {
             try {
                 sources.addAnnotatedClass(Class.forName(def.getBeanClassName()));
             } catch (ClassNotFoundException e) {
@@ -87,7 +92,9 @@ class StudentSchemaMigrationTest {
             }
         });
         Metadata metadata = sources.buildMetadata();
-        assertEquals(21, metadata.getEntityBindings().size(), "one entity per sd_ table");
+        if (expectedEntities > 0) {
+            assertEquals(expectedEntities, metadata.getEntityBindings().size(), "one entity per sd_ table");
+        }
         return metadata.buildSessionFactory();
     }
 
@@ -108,6 +115,19 @@ class StudentSchemaMigrationTest {
     @EnabledIfSystemProperty(named = "sd.pg.url", matches = "jdbc:postgresql://(127\\.0\\.0\\.1|localhost):.*")
     void entitiesMatchTheMigrationOnRealPostgres() {
         try (SessionFactory factory = validatingSessionFactory(System.getProperty("sd.pg.url"), "postgres", "postgres")) {
+            assertNotNull(factory);
+        }
+    }
+
+    /**
+     * Optional, same switch: ALL entities of the application against a PostgreSQL built only by Flyway
+     * migrations. Catches a table that only works on a database older local runs had already patched.
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "sd.pg.url", matches = "jdbc:postgresql://(127\\.0\\.0\\.1|localhost):.*")
+    void everyEntityMatchesAFlywayOnlyPostgres() {
+        try (SessionFactory factory = validatingSessionFactory(System.getProperty("sd.pg.url"), "postgres", "postgres",
+                "com.student.management", 0)) {
             assertNotNull(factory);
         }
     }
