@@ -39,7 +39,14 @@ public enum ApplicationModule {
             "#4f46e5",
             true,
             false,
-            new HashSet<>(Arrays.asList("student:read", "student:create", "student:update", "student:delete", "student:export", "student:manage", "STUDENT_CRUD"))
+            new HashSet<>(Arrays.asList("student:read", "student:create", "student:update", "student:delete", "student:export", "student:manage", "STUDENT_CRUD",
+                    "student:reveal",
+                    "student:personal:read", "student:personal:update",
+                    "student:address:read", "student:address:update",
+                    "student:parents:read", "student:parents:update",
+                    "student:previous:read", "student:previous:update",
+                    "student:documents:read", "student:documents:update",
+                    "student:health:read", "student:health:update"))
     ),
 
     ADMISSIONS(

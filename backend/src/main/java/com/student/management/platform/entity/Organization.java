@@ -1,10 +1,12 @@
 package com.student.management.platform.entity;
 
+import com.student.management.platform.enums.InstitutionType;
 import com.student.management.platform.enums.OrganizationStatus;
 import com.student.management.shared.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -43,6 +45,12 @@ public class Organization extends BaseEntity {
     private String contactEmail;
 
     @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'SCHOOL'")
+    @Column(name = "institution_type", nullable = false, length = 10)
+    private InstitutionType institutionType = InstitutionType.SCHOOL;
+
+    @Builder.Default
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "organization_enabled_applications", joinColumns = @JoinColumn(name = "organization_id"))
     @Column(name = "application_code", nullable = false, length = 60)
@@ -62,6 +70,7 @@ public class Organization extends BaseEntity {
         this.planId = planId;
         this.status = status != null ? status : OrganizationStatus.ACTIVE;
         this.contactEmail = contactEmail;
+        this.institutionType = InstitutionType.SCHOOL;
         this.enabledApplications = new HashSet<>();
     }
 }
