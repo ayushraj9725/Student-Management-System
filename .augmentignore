@@ -1,0 +1,17 @@
+# Keep secrets and database content out of the assistant's index and context.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Database dumps, backups and exported data
+*.dump
+*.sql.gz
+*.bak
+*.backup
+*.sqlite
+*.db
+**/db-dumps/
+**/backups/
