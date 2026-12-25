@@ -93,3 +93,34 @@ Each step is a small commit set; nothing starts before the previous step is gree
 1. **Bucket.** The repo has no storage configuration (no bucket name, endpoint or keys), and Neon provides PostgreSQL only, not an S3 bucket. Which provider is the bucket from (AWS S3, Cloudflare R2, other)? We need bucket name, region or endpoint, access key and secret, set as Render environment variables. Until then step 4 uses the local folder.
 2. **Branch name.** A local branch `student_management_dev` already exists. Use `student_management` as you said, or reuse that one?
 3. **Old data.** The assistant never runs queries or changes on the shared database. The old `students` table is dropped by migration `V9` when you deploy; nothing uses it, so there is nothing to check first.
+
+## 6. Standards for all steps (found by scanning the existing code, not written before)
+**API base path.** Existing modules use `${api.prefix:/api/v1}/{slug}/<module>` (for example `/api/v1/{slug}/communication`). So the student API is `/api/v1/{slug}/students`, not `/api/v1/students` as design doc 01 section 4.2 says. The slug must match the logged-in school, otherwise 404.
+
+**Who is calling.** The school and user come only from the verified tenant context (`CallerContext.require(slug, write)`), never from request data. Writes are refused while the school is suspended (read-only mode). `CallerContext` and `PageResponse` are reused from the communication module for now; they can move to `shared` later.
+
+**Security on every endpoint.** `@RequiresApplication("STUDENT_MANAGEMENT")` on the controller and `@PreAuthorize("@perm...")` on each method. Anyone holding any student permission may open the list and the profile header; each action needs its own permission.
+
+**Errors.** Use the existing exceptions and `GlobalExceptionHandler`: `BadRequestException` 400, `ResourceNotFoundException` 404, `DuplicateResourceException` 409, validation errors 400. Added: a stale `version` gives 409 (`ObjectOptimisticLockingFailureException`).
+
+**Structured logs (production style).** One line per business action in the existing key=value style: `operation=<name> outcome=<success|rejected|failed> organizationId=<id> userId=<id> studentId=<id> [reason=<code>]`. Rules: INFO for writes, WARN for rejected requests (duplicate, stale version, not allowed), ERROR only for unexpected failures (already done by the global handler), DEBUG for reads. **Never log personal data**: no names, dates of birth, mobiles, addresses, health or government IDs; ids and the Student ID code only. The request id is added automatically by the logging pattern.
+
+**Step 2 decisions**
+| Topic | Decision |
+|---|---|
+| Student ID | `STU-` plus the row id padded to 6 digits (`STU-000123`). The row id is platform-wide, so it is unique and never reused. Saved with a temporary code first, then set once from the id in the same transaction. |
+| Status of a manually added student | ACTIVE. APPLICANT is for students created by Admission later. |
+| Empty section rows | Personal, address, emergency contact, previous institution and health rows are created with the student (as designed). |
+| Minimum fields on Add | First name, last name (unless single name), date of birth, gender, class or course, one parent (father or mother) with name and mobile. Admission number is optional. |
+| Mobile numbers | Spaces and hyphens removed before saving and before searching, so search and duplicate check compare the same format. |
+| Search | One box `q`: name starts-with (case-insensitive), or exact Student ID, admission number or parent mobile. Plus filters status and class. Always one school, never pseudonymised students. Sorted by last name, first name. |
+| Duplicate check | Same school, same date of birth, same first name (case-insensitive) and the same parent mobile. Up to 5 matches. Saving anyway needs `duplicateOverrideReason`; one `sd_duplicate_override` row per match. |
+| Status changes | APPLICANT to ACTIVE or WITHDRAWN. ACTIVE to INACTIVE, TC_ISSUED, PASSED_OUT or WITHDRAWN. INACTIVE back to ACTIVE. TC_ISSUED, PASSED_OUT and WITHDRAWN are final. A reason is required for every exit status. Exit sets `exit_date` (starts the 3-year clock); going back to ACTIVE clears it. Making a student INACTIVE needs `student:delete`; other changes need `student:update`. Every change writes `sd_student_status_history`. |
+| Classes and courses | Per school: list, add, rename, reorder, deactivate (never delete). A school with none gets defaults on first use: school = Nursery, LKG, UKG, Class 1 to 12; college = none (the admin adds courses). Settings need `student:manage`. A deactivated class cannot be chosen for a new student. |
+| Stale edits | The client sends the `version` it saw; a different current version gives 409. |
+
+**Noted and deferred**
+- Default roles for new schools (registrar gets `student:export`; a medical staff template role): moved to Step 5 (Health), where the medical role first has a use.
+- Seeding default classes happens inside the first list call; two simultaneous first calls could make one of them return 409 (they can retry). Accepted.
+- Name search is case-insensitive starts-with on the school's own rows; no special database index for it. Fine for 50,000 students per school; revisit if slow.
+

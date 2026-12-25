@@ -511,7 +511,7 @@ Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together 
 4. Lists use `Pageable`, page size capped at 100.
 5. Edits send the `version`; a mismatch returns **409 Conflict**. Duplicate admission number also returns 409.
 
-### 4.2 API (all under `/api/v1/students`)
+### 4.2 API (all under `/api/v1/{slug}/students`, see plan doc 04 section 6)
 | Purpose | Call |
 |---|---|
 | List and search | `GET /` (q, status, standardId, completion, page, size) |

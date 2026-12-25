@@ -22,8 +22,8 @@ public class Student extends TenantScopedEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** The Student ID: generated, permanent, never reused. */
-    @Column(name = "student_code", nullable = false, updatable = false, length = 20)
+    /** The Student ID: generated once from the row id, permanent, never reused. */
+    @Column(name = "student_code", nullable = false, length = 20)
     private String studentCode;
 
     @Column(name = "admission_number", length = 50)

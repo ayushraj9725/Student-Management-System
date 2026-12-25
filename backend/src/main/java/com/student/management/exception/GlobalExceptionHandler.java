@@ -145,6 +145,13 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> handleStaleEdit(org.springframework.orm.ObjectOptimisticLockingFailureException ex) {
+        log.warn("operation=persistence status=409 reason=stale_version organizationId={}", TenantContextHolder.getTenantId());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiErrorWriter.body(HttpStatus.CONFLICT, "Conflict",
+                "This record was changed by someone else. Reload and try again."));
+    }
+
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<Map<String, Object>> handleDatabaseException(DataAccessException ex, HttpServletRequest request) {
         return ResponseEntity.internalServerError().body(ApiErrorWriter.failure(operation(request), ex));

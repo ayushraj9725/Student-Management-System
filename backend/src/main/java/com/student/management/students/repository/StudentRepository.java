@@ -1,0 +1,56 @@
+package com.student.management.students.repository;
+
+import com.student.management.students.entity.Student;
+import com.student.management.students.enums.StudentStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+/** Every method is tenant scoped and never returns pseudonymised students. */
+public interface StudentRepository extends Repository<Student, Long> {
+
+    Student save(Student student);
+
+    Optional<Student> findByIdAndOrganizationIdAndPseudonymisedAtIsNull(Long id, Long organizationId);
+
+    boolean existsByOrganizationIdAndAdmissionNumber(Long organizationId, String admissionNumber);
+
+    /**
+     * List and search. q = "" means no search text. prefix is q in lower case plus "%", mobile is q with spaces
+     * and hyphens removed. Matches name starts-with, or exactly the Student ID, admission number or a parent's mobile.
+     */
+    @Query("""
+            select s from Student s
+            where s.organizationId = :organizationId and s.pseudonymisedAt is null
+              and (:status is null or s.status = :status)
+              and (:standardId is null or s.standardId = :standardId)
+              and (:q = '' or lower(s.fullName) like :prefix or lower(s.lastName) like :prefix
+                   or lower(s.firstName) like :prefix or s.studentCode = :q or s.admissionNumber = :q
+                   or exists (select 1 from ParentDetails p
+                              where p.organizationId = :organizationId and p.studentId = s.id and p.mobile = :mobile))
+            order by s.lastName, s.firstName, s.id
+            """)
+    Page<Student> search(@Param("organizationId") Long organizationId, @Param("status") StudentStatus status,
+                         @Param("standardId") Long standardId, @Param("q") String q,
+                         @Param("prefix") String prefix, @Param("mobile") String mobile, Pageable pageable);
+
+    /** Same school, same date of birth, same first name (lower case given) and a parent with this mobile. */
+    @Query("""
+            select s from Student s
+            where s.organizationId = :organizationId and s.pseudonymisedAt is null
+              and s.dateOfBirth = :dateOfBirth and lower(s.firstName) = :firstName
+              and exists (select 1 from ParentDetails p
+                          where p.organizationId = :organizationId and p.studentId = s.id and p.mobile = :mobile)
+            order by s.id
+            """)
+    List<Student> findPossibleDuplicates(@Param("organizationId") Long organizationId,
+                                         @Param("dateOfBirth") LocalDate dateOfBirth,
+                                         @Param("firstName") String firstName,
+                                         @Param("mobile") String mobile, Pageable limit);
+}

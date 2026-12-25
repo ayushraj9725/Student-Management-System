@@ -37,13 +37,18 @@ public final class SchoolFixture {
     }
 
     public School school(boolean communicationEnabled, int withEmail, boolean noEmailMember, boolean suspendedMember) {
+        return school(communicationEnabled ? Set.of("COMMUNICATION") : Set.of(), withEmail, noEmailMember, suspendedMember);
+    }
+
+    /** A school with these applications enabled (IAM_GOVERNANCE is always on). */
+    public School school(Set<String> enabledApps, int withEmail, boolean noEmailMember, boolean suspendedMember) {
         return tx.execute(status -> {
             String tag = "s" + System.nanoTime();
             var plan = SubscriptionPlan.builder().name(tag).build();
             em.persist(plan);
             planIds.add(plan.getId());
             Set<String> apps = new HashSet<>(Set.of("IAM_GOVERNANCE"));
-            if (communicationEnabled) apps.add("COMMUNICATION");
+            apps.addAll(enabledApps);
             var org = Organization.builder().slug(tag).name("School " + tag).planId(plan.getId())
                     .contactEmail(tag + "@school.example").enabledApplications(apps).build();
             em.persist(org);
@@ -74,7 +79,10 @@ public final class SchoolFixture {
     public void cleanup() {
         for (Long org : organizationIds) {
             for (String table : List.of("comm_outbox_jobs", "comm_user_notifications", "comm_delivery_logs",
-                    "comm_announcements", "comm_tenant_settings", "comm_event_channel_rules", "memberships")) {
+                    "comm_announcements", "comm_tenant_settings", "comm_event_channel_rules",
+                    "sd_duplicate_override", "sd_student_status_history", "sd_parent", "sd_personal", "sd_address",
+                    "sd_emergency_contact", "sd_previous_institution", "sd_health", "sd_student", "sd_standard",
+                    "memberships")) {
                 jdbc.update("DELETE FROM " + table + " WHERE organization_id = ?", org);
             }
             jdbc.update("DELETE FROM organization_enabled_applications WHERE organization_id = ?", org);

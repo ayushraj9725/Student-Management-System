@@ -45,6 +45,14 @@ class StudentPermissionCatalogTest {
     }
 
     @Test
+    void canViewNamesEveryStudentPermission() {
+        PermissionCatalog.allDefinitions().stream()
+                .filter(d -> "STUDENT_MANAGEMENT".equals(d.applicationCode()))
+                .forEach(d -> assertTrue(StudentPermissions.CAN_VIEW.contains("'" + d.code() + "'"),
+                        "CAN_VIEW misses " + d.code()));
+    }
+
+    @Test
     void healthPermissionsAreNotPartOfTheGeneralOnes() {
         assertNotEquals("student:read", StudentSection.HEALTH.readPermission());
         assertFalse(StudentSection.HEALTH.coveredByGeneralPermissions());
