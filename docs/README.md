@@ -1,6 +1,6 @@
 # Student Management System — Project Documentation
 
-Welcome to the centralized project documentation directory for the **Student Management System** (Spring Boot, React, and MySQL).
+Start with the [MySchool Care project plan](./project_plan/README.md) for the founder's view of the product, the institutions we serve and how we plan to deliver it.
 
 ---
 
@@ -8,6 +8,7 @@ Welcome to the centralized project documentation directory for the **Student Man
 
 | File | Document Name | Description |
 | :--- | :--- | :--- |
+| [project_plan](./project_plan/README.md) | **Project plan and team guides** | School and college workflows, quality review, training, client presentation, sales and marketing, engineering and business analysis. |
 | [01_rules_and_regulations.md](./01_rules_and_regulations.md) | **Coding Rules & Regulations** | Architectural standards, clean code principles, REST API standards, Git workflow, and security guidelines. |
 | [02_limitations_document.md](./02_limitations_document.md) | **System Limitations & Constraints** | Current scope boundaries, authentication limits, data scale limits, and future enhancement roadmap. |
 | [03_component_requirements_discussion.md](./03_component_requirements_discussion.md) | **Component Requirements Discussion** | Detailed functional & non-functional requirements for each component (`AuthPage`, `Navbar`, `CourseCards`, `StudentList`, `StudentFormModal`, `DeleteConfirmModal`). |
