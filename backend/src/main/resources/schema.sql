@@ -132,17 +132,6 @@ CREATE TABLE IF NOT EXISTS member_role_mapping (
 -- 3. Academic Core Context (module.academic) - Loosely Coupled
 -- ----------------------------------------------------------
 -- Stored with scalar organization_id to allow clean physical DB separation in future
-CREATE TABLE IF NOT EXISTS students (
-    id BIGINT NOT NULL PRIMARY KEY,
-    organization_id BIGINT NOT NULL DEFAULT 1,
-    full_name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) NULL,
-    course VARCHAR(100) NOT NULL,
-    semester INT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-CREATE INDEX IF NOT EXISTS idx_student_org ON students(organization_id);
-
 CREATE TABLE IF NOT EXISTS courses (
     id BIGSERIAL PRIMARY KEY,
     organization_id BIGINT NOT NULL DEFAULT 1,
