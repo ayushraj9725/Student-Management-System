@@ -7,7 +7,7 @@ Based on docs 01 to 03 and the decisions below. We build in small steps. **After
 |---|---|
 | Branch | `student_management` (new code only here; `dev_main` and Render stay untouched until we merge). |
 | Institution type | `institution_type` (SCHOOL or COLLEGE) added to `organizations`. Existing tenants default to SCHOOL. |
-| Old `students` table | Dropped in our migration. Our new `sd_` tables replace it. |
+| Old `students` table | Left untouched (no drop, no delete). It is unused; the new `sd_` tables do not clash with it. No migration ever drops or deletes data. |
 | Documents | Object storage through a `FileStorage` interface. Local folder implementation first, S3 implementation when bucket details are ready (see open points). |
 | Encryption | **Not active now.** Sensitive columns are saved as plain text, but every sensitive field already goes through one converter (`SensitiveTextConverter`) that today returns the value unchanged. Later we switch it to AES-256-GCM without changing tables or screens. Masking, reveal permission and reveal log work from day one. Existing data would need a one-time re-encrypt when we switch. |
 | PDF | HTML template turned into PDF with **OpenHTMLtoPDF** (the usual Java approach), Unicode font bundled for Indian scripts. |
@@ -34,7 +34,7 @@ Each step is a small commit set; nothing starts before the previous step is gree
 - **Test:** full suite green (baseline).
 
 ### Step 1: Foundation
-- Migration `V7`: add `institution_type`; drop old `students`; create all `sd_` tables, indexes, constraints (every statement idempotent).
+- Migration `V7`: add `institution_type`; create all `sd_` tables, indexes, constraints (every statement idempotent, nothing dropped).
 - Entities and repositories for the tables (tenant-scoped base entity; repositories always take `organizationId`).
 - New permissions in `PermissionCatalog`: `student:reveal`, and read/update for `personal`, `address`, `parents`, `previous`, `documents`, `health`. Default role mapping (principal, registrar, medical).
 - `SectionPermissionPolicy`, `SensitiveTextConverter` (pass-through), masking helper, `StudentDirectoryApi` skeleton.
@@ -92,4 +92,4 @@ Each step is a small commit set; nothing starts before the previous step is gree
 ## 5. Open points before step 1 and step 4
 1. **Bucket.** The repo has no storage configuration (no bucket name, endpoint or keys), and Neon provides PostgreSQL only, not an S3 bucket. Which provider is the bucket from (AWS S3, Cloudflare R2, other)? We need bucket name, region or endpoint, access key and secret, set as Render environment variables. Until then step 4 uses the local folder.
 2. **Branch name.** A local branch `student_management_dev` already exists. Use `student_management` as you said, or reuse that one?
-3. **Old data.** The assistant never runs queries or changes on the shared database. Before the old `students` table is dropped, you check it yourself (`SELECT COUNT(*) FROM students;`); if it has rows, we decide first what to do with them.
+3. **Old data.** The assistant never runs queries or changes on the shared database. The old `students` table stays as it is, so there is nothing to check or drop.
