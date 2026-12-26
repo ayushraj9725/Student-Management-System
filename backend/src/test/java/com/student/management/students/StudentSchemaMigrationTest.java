@@ -58,6 +58,8 @@ class StudentSchemaMigrationTest {
                 .getInputStream().readAllBytes(), StandardCharsets.UTF_8)
                 .replaceAll("(?<!')\\bTEXT\\b(?!')", "VARCHAR(100000)");
         ScriptUtils.executeSqlScript(c, new ByteArrayResource(sql.getBytes(StandardCharsets.UTF_8)));
+        ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V10__school_class_defaults.sql"));
+        ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V11__student_guardian_relationships.sql"));
     }
 
     private static SessionFactory validatingSessionFactory(String dbName) {
@@ -169,6 +171,10 @@ class StudentSchemaMigrationTest {
                 rs.next();
                 assertEquals("SCHOOL", rs.getString(1));
             }
+            try (ResultSet rs = s.executeQuery("SELECT count(*) FROM sd_standard WHERE organization_id=1")) {
+                rs.next();
+                assertEquals(15, rs.getInt(1));
+            }
         }
     }
 
@@ -190,8 +196,11 @@ class StudentSchemaMigrationTest {
             s.execute("INSERT INTO sd_parent (organization_id, student_id, relationship) VALUES (1, 1, 'MOTHER')");
             assertThrows(SQLException.class, () -> s.execute(
                     "INSERT INTO sd_parent (organization_id, student_id, relationship) VALUES (1, 1, 'FATHER')"));
+            for (var role : com.student.management.students.enums.ParentRelationship.values()) {
+                s.execute("INSERT INTO sd_parent (organization_id, student_id, relationship) VALUES (1, 2, '" + role.name() + "')");
+            }
             assertThrows(SQLException.class, () -> s.execute(
-                    "INSERT INTO sd_parent (organization_id, student_id, relationship) VALUES (1, 2, 'UNCLE')"));
+                    "INSERT INTO sd_parent (organization_id, student_id, relationship) VALUES (1, 2, 'INVALID')"));
             assertThrows(SQLException.class, () -> s.execute("UPDATE sd_student SET status = 'GONE' WHERE id = 1"));
             assertThrows(SQLException.class, () -> s.execute("UPDATE sd_student SET completion_percent = 101 WHERE id = 1"));
         }

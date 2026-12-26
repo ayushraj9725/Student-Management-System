@@ -2,10 +2,11 @@ package com.student.management.platform.api;
 
 import java.util.Optional;
 
-/**
- * Public, read-only platform contract. Reads fresh data (no cache): callers use it when deciding
- * whether a school may send external messages.
- */
+/** Read-only, uncached platform data for tenant-specific decisions. */
 public interface OrganizationDirectory {
     Optional<OrganizationProfile> findProfile(Long organizationId);
+
+    record Institution(boolean suspended, boolean college) {}
+
+    Optional<Institution> findInstitution(Long organizationId);
 }

@@ -1,12 +1,12 @@
 package com.student.management.students.controller;
 
 import com.student.management.applications.security.RequiresApplication;
-import com.student.management.communication.dto.response.PageResponse;
-import com.student.management.students.dto.ChangeStatusRequest;
-import com.student.management.students.dto.CreateStudentRequest;
-import com.student.management.students.dto.DuplicateCheckRequest;
-import com.student.management.students.dto.DuplicateMatch;
-import com.student.management.students.dto.StudentResponse;
+import com.student.management.shared.dto.PageResponse;
+import com.student.management.students.dto.request.ChangeStatusRequest;
+import com.student.management.students.dto.request.CreateStudentRequest;
+import com.student.management.students.dto.request.DuplicateCheckRequest;
+import com.student.management.students.dto.response.DuplicateMatch;
+import com.student.management.students.dto.response.StudentResponse;
 import com.student.management.students.enums.StudentStatus;
 import com.student.management.students.security.StudentPermissions;
 import com.student.management.students.service.StudentService;

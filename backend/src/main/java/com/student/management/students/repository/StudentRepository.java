@@ -2,8 +2,10 @@ package com.student.management.students.repository;
 
 import com.student.management.students.entity.Student;
 import com.student.management.students.enums.StudentStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -17,9 +19,35 @@ public interface StudentRepository extends Repository<Student, Long> {
 
     Student save(Student student);
 
-    Optional<Student> findByIdAndOrganizationIdAndPseudonymisedAtIsNull(Long id, Long organizationId);
+    @Query("""
+            select s from Student s
+            where s.organizationId = :organizationId and s.id = :id and s.pseudonymisedAt is null
+            """)
+    Optional<Student> findByIdAndOrganizationIdAndPseudonymisedAtIsNull(@Param("id") Long id,
+                                                                        @Param("organizationId") Long organizationId);
 
-    boolean existsByOrganizationIdAndAdmissionNumber(Long organizationId, String admissionNumber);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Student s where s.organizationId = :organizationId and s.id = :id and s.pseudonymisedAt is null")
+    Optional<Student> lockProfile(@Param("organizationId") Long organizationId, @Param("id") Long id);
+
+    @Query("""
+            select s from Student s where s.organizationId = :organizationId and s.id <> :id
+              and s.pseudonymisedAt is null and exists (
+                select 1 from ParentDetails p where p.organizationId = :organizationId and p.studentId = s.id
+                  and p.relationship in ('FATHER','MOTHER')
+                  and p.mobile in (select q.mobile from ParentDetails q where q.organizationId = :organizationId
+                      and q.relationship in ('FATHER','MOTHER')
+                      and q.studentId = :id and q.mobile is not null and q.mobile <> ''))
+            order by s.fullName, s.id
+            """)
+    Page<Student> siblings(@Param("organizationId") Long organizationId, @Param("id") Long id, Pageable pageable);
+
+    @Query("""
+            select count(s) > 0 from Student s
+            where s.organizationId = :organizationId and s.admissionNumber = :admissionNumber
+            """)
+    boolean existsByOrganizationIdAndAdmissionNumber(@Param("organizationId") Long organizationId,
+                                                     @Param("admissionNumber") String admissionNumber);
 
     /**
      * List and search. q = "" means no search text. prefix is q in lower case plus "%", mobile is q with spaces

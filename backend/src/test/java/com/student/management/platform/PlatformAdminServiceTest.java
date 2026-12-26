@@ -74,6 +74,9 @@ class PlatformAdminServiceTest {
     @Mock
     private ApplicationEntitlementService applicationEntitlementService;
 
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher events;
+
     @InjectMocks
     private PlatformServiceImpl platformService;
 

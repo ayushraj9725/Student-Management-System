@@ -1,4 +1,4 @@
-package com.student.management.communication.dto.response;
+package com.student.management.shared.dto;
 
 import org.springframework.data.domain.Page;
 

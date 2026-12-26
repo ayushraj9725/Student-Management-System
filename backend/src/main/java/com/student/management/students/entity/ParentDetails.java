@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Parents section: at most two rows per student (FATHER and MOTHER). */
+/** A responsible contact, keyed by student and relationship. */
 @Entity
 @Table(name = "sd_parent")
 @Getter
@@ -22,8 +22,7 @@ public class ParentDetails extends TenantScopedEntity {
     @Column(name = "student_id", nullable = false, updatable = false)
     private Long studentId;
 
-    /** FATHER or MOTHER. */
-    @Column(name = "relationship", nullable = false, updatable = false, length = 10)
+    @Column(name = "relationship", nullable = false, updatable = false, length = 20)
     private String relationship;
 
     @Column(name = "full_name", length = 200)

@@ -23,7 +23,7 @@ Other modules (Admission, Academic, Fee, Attendance, Communication) read from it
 - Parent portal and parent self-fill; student self-view.
 - Bulk import/export, ID card and certificate templates, country packs other than India.
 - Search and filter on custom fields.
-- Class, section, teacher allocation and yearly academic data (Academic module).
+- Yearly offerings, sections and teacher assignments (Academic). The tenant owner or academic manager prepares and publishes the year plan. Student keeps the admission class/course, independent of that plan.
 - Admission workflow, yearly registration, fees (Admission and Registration module).
 
 ## 3. Rules agreed
@@ -63,9 +63,11 @@ Access uses the platform's existing roles and permissions (the same role builder
 - Platform team cannot see student personal data unless the tenant grants it.
 
 ## 5. Pages
+These are tasks to cover, not final menu labels or layouts. See the [UI/UX discussion guide](../ui_ux/01_flow_and_screen_planning.md).
+
 | # | Page | What it does |
 |---|------|--------------|
-| 1 | Student List | Search and filter, completion % per student, status, button to add. Search by name, Student ID, admission number, parent mobile. Filter by status, standard/course, completion state. |
+| 1 | Student List | Search and filter, completion % per student, status, button to add. Search by name, Student ID, admission number, contact mobile. Filter by status, standard/course, completion state. |
 | 2 | Add Student | Short form with minimum fields only (section 6 "Minimum"). Runs duplicate check before saving. Opens the profile after save. |
 | 3 | Student Profile | Header (photo, name, Student ID, status, completion %). Tabs: Personal, Address, Parents, Previous Institution, Health, Documents, Custom, History. Each tab edits and saves separately. Shows the "missing items" list. Buttons: Preview and Download (see section 7). |
 | 4 | Duplicate Warning | Pop-up listing matching students. User opens the existing one or confirms it is a different student (with a reason). |
@@ -85,7 +87,7 @@ Key: **M** mandatory, **C** conditional, **O** optional, **S** sensitive (encryp
 | Student ID | System generated, permanent, never reused. |
 | Admission number | Given by the school, unique within the tenant. Optional at creation (it can arrive from Admission). |
 | Status | Applicant, Active, Inactive, TC Issued, Passed Out, Withdrawn. System managed. |
-| Standard or course admitted to | M. Picked from the tenant's list (page 8). |
+| Class or course admitted to | M. Picked from the tenant's active list. No academic section required. |
 | Profile completion % | System managed. |
 
 ### 6.2 Personal
@@ -127,17 +129,17 @@ Key: **M** mandatory, **C** conditional, **O** optional, **S** sensitive (encryp
 | Residence type (own, rented, hostel, other) | O |
 | Urban or rural | O (India) |
 | Map pin (geo-location) | O |
-| Primary contact mobile | Taken from the primary parent, shown here, stored once |
+| Primary contact mobile | Taken from the primary contact, shown here, stored once |
 | Alternate contact number, family email | O |
 
-### 6.4 Parents
-Only **Father** and **Mother**, one record each. At least one is required; whoever is available can be filled.
-If neither is available, any one contact person is filled in the Mother or Father slot with a note (no separate guardian type).
+### 6.4 Parents and guardians
+At least one responsible contact, one record per relationship. A brother, sister or guardian can be the primary contact without a father or mother on file. Choose fee payer and pickup permission separately.
+
 | Field | Req | Notes |
 |---|---|---|
-| Relationship | M | Father or Mother |
+| Relationship | M, Minimum | Father, Mother, Brother, Sister, Grandfather, Grandmother, Uncle, Aunt, Legal guardian or Other. |
 | Full name | M, Minimum | |
-| Mobile | M, Minimum | At least one parent mobile. |
+| Mobile | M, Minimum | Required for the primary contact. |
 | Email | O | Used for communication. |
 | Is primary contact | M | Exactly one per student. Its mobile is the student's primary contact number. |
 | Is fee payer (billing contact) | C | At least one per student before fees are generated. |
@@ -151,7 +153,8 @@ If neither is available, any one contact person is filled in the Mother or Fathe
 | Preferred communication language and channel (SMS, app, email, WhatsApp) | O | |
 | Emergency contact (name, relation, phone) | M | May repeat a parent. |
 | Additional authorised pick-up persons (name, relation, phone, photo) | O | |
-Siblings: students sharing the same parent mobile are linked and shown together on the profile.
+
+Possible siblings: within one tenant, the same mobile must be recorded for a father or mother on both profiles. A shared number is a suggestion, not a confirmed link.
 Parent mobile verification by OTP is planned with the parent portal (later).
 
 ### 6.5 Previous Institution
@@ -196,7 +199,7 @@ Rarely used: the global fields above are meant to cover almost every tenant. A t
 Placed in any of the 6 sections or in a "Custom" tab. Each has label, type, required or not, help text, sensitive yes or no. It follows the permissions of the section it sits in (a Health field needs the Health permissions).
 
 ## 7. Behaviour
-- **Duplicate check:** on Add Student, if first name, date of birth and a parent mobile match an existing student, show Duplicate Warning. Saving anyway needs a reason.
+- **Duplicate check:** on Add Student, if first name, date of birth and any responsible contact's mobile match an existing student in this tenant, show Duplicate Warning. Saving anyway needs a reason.
 - **Completion:** shown per section and overall, with the missing items listed.
   - Minimum profile: all M fields filled.
   - Complete profile: all fields that apply are filled and mandatory documents are Verified.

@@ -1,4 +1,4 @@
-package com.student.management.students.service;
+package com.student.management.students.util;
 
 /** One format for mobile numbers, so saving, searching and the duplicate check compare the same text. */
 public final class PhoneNumbers {

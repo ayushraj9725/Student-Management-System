@@ -1,6 +1,7 @@
 package com.student.management.platform.repository;
 
 import com.student.management.platform.entity.Organization;
+import com.student.management.platform.api.OrganizationDirectory.Institution;
 import com.student.management.platform.enums.OrganizationStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +26,13 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
             WHERE o.id = :organizationId
             """)
     Optional<TenantSummary> findTenantSummary(@Param("organizationId") Long organizationId);
+
+    @Query("""
+            select (o.status = com.student.management.platform.enums.OrganizationStatus.SUSPENDED),
+                   (o.institutionType = com.student.management.platform.enums.InstitutionType.COLLEGE)
+            from Organization o where o.id = :organizationId
+            """)
+    Optional<Institution> findInstitution(@Param("organizationId") Long organizationId);
 
     @Query("""
             SELECT o.id AS id, o.slug AS slug, o.name AS name, o.status AS status

@@ -15,7 +15,7 @@ A plain-language guide. For field-level detail see `01_student_directory_design.
 | 4. Documents | Parents bring the birth certificate and TC. Meena scans and uploads them and marks them Verified. | `sd_student_document`, `sd_document_file` |
 | 5. Health | Aarav is allergic to peanuts. Anita (nurse) records it; the class teacher sees only a red "medical alert" flag. | `sd_health`, `sd_health_measurement`, flag on `sd_student` |
 | 6. A special need of this school | Sunrise wants to record "Bus stop name". Mr. Rao adds it once as a custom field. | `sd_custom_field`, `sd_custom_field_value` |
-| 7. Siblings | Aarav's sister Diya is already in Class 8 with the same father mobile. Both show as siblings. | `sd_parent` (same mobile) |
+| 7. Siblings | Aarav's sister Diya is already in Class 8 with the same father's mobile. Both show as possible siblings. A shared uncle's number alone would not suggest a match. | `sd_parent` (father or mother mobile) |
 | 8. Printing | Aarav's father asks for a copy of the profile. Meena previews it and downloads a PDF. | `sd_access_log` |
 | 9. A correction | His date of birth was typed wrongly. Meena fixes it and must give a reason; the old value is kept. | `sd_change_log` |
 | 10. Registration time | Admission and Registration checks "is Aarav's profile ready?" and reads the missing list. | `sd_completion`, `sd_student.ready_for_registration` |
@@ -27,7 +27,7 @@ A plain-language guide. For field-level detail see `01_student_directory_design.
  sd_standard ──< sd_student >── (everything below belongs to one student)
                     │
    one each ────────┼──────── many each
-   sd_personal      │         sd_parent (max 2)
+   sd_personal      │         sd_parent (one per relationship)
    sd_address       │         sd_pickup_person
    sd_emergency_    │         sd_health_measurement
      contact        │         sd_student_document ──< sd_document_file
@@ -44,7 +44,7 @@ A plain-language guide. For field-level detail see `01_student_directory_design.
 | Table | Purpose and example | Connects to | Why it matters |
 |---|---|---|---|
 | `sd_student` | One row per child: Student ID, admission number, name, date of birth, gender, class, status, completion %. Example: STU-000123, Aarav Sharma, Class 5, Active. | Parent of all other tables | The one record all modules trust. The Student ID never changes, even if the school renumbers admission numbers. |
-| `sd_standard` | The school's own list of classes or courses: "Class 5", "B.Com Sem 1". | `sd_student.standard_id` | Lets a school and a college use the same system with their own names. |
+| `sd_standard` | The tenant's own classes or courses: "Class 5", "B.Com Sem 1". | `sd_student.standard_id` | Meena can record Class 5 before Academic publishes sections 5-A and 5-B or assigns teachers. |
 | `sd_student_status_history` | Dated record of status changes: Applicant, Active, TC Issued. Example: Active to TC Issued on 12 March 2032, reason "Moved to another city". | `sd_student` | Answers "when did he leave and why?" for certificates and audits. |
 | `sd_lookup_value` | Dropdown choices: nationality, mother tongue, board. The platform gives common ones; a school can add its own. | Read by the section tables through the value code | Same spelling everywhere, so reports and searches work. |
 
@@ -53,7 +53,7 @@ A plain-language guide. For field-level detail see `01_student_directory_design.
 |---|---|---|---|
 | `sd_personal` | Identity details beyond the basics: nickname, mother tongue, blood group, Aadhaar (encrypted), photo. | `sd_student` (one each), photo links to `sd_student_document` | Needed for ID cards, certificates, government forms. Aadhaar and similar are encrypted. |
 | `sd_address` | Current and permanent address, residence type, map pin. | `sd_student` (one each) | Transport planning, postal letters, government reports. |
-| `sd_parent` | Father and mother (max two): name, mobile, email, who is the main contact, who pays fees. | `sd_student` (up to two each) | Every message, call and fee bill goes to a parent. The mobile also links siblings and helps find duplicates. |
+| `sd_parent` | Parents and guardians, including a brother or sister. | `sd_student` (one per relationship) | A sister can be the main contact while an uncle pays fees. Pickup is a separate permission. Either number helps find duplicates. |
 | `sd_emergency_contact` | Who to call if the child is hurt, may be a relative. | `sd_student` (one each) | Used on the emergency card. Must exist even if both parents are unreachable. |
 | `sd_pickup_person` | Extra people allowed to collect the child: uncle, driver, with photo. | `sd_student` (many) | Safety at the school gate. |
 | `sd_previous_institution` | Last school or college, board, last class, TC number. | `sd_student` (one each) | Proof of eligibility and a government requirement when joining after the first level. |

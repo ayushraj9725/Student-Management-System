@@ -18,6 +18,11 @@ public class OrganizationDirectoryImpl implements OrganizationDirectory {
     private final OrganizationRepository organizations;
 
     @Override
+    public Optional<Institution> findInstitution(Long organizationId) {
+        return organizations.findInstitution(organizationId);
+    }
+
+    @Override
     public Optional<OrganizationProfile> findProfile(Long organizationId) {
         if (organizationId == null || organizationId <= 0) return Optional.empty();
         return organizations.findTenantSummary(organizationId).map(summary -> new OrganizationProfile(

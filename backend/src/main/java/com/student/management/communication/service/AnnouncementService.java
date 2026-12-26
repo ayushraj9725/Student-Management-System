@@ -6,7 +6,7 @@ import com.student.management.communication.dto.request.CreateAnnouncementReques
 import com.student.management.communication.dto.response.AnnouncementDetailResponse;
 import com.student.management.communication.dto.response.AnnouncementResponse;
 import com.student.management.communication.dto.response.AudienceOptionsResponse;
-import com.student.management.communication.dto.response.PageResponse;
+import com.student.management.shared.dto.PageResponse;
 import com.student.management.communication.entity.Announcement;
 
 public interface AnnouncementService {

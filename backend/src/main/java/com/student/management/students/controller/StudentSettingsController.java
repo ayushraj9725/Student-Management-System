@@ -1,8 +1,8 @@
 package com.student.management.students.controller;
 
 import com.student.management.applications.security.RequiresApplication;
-import com.student.management.students.dto.StandardRequest;
-import com.student.management.students.dto.StandardResponse;
+import com.student.management.students.dto.request.StandardRequest;
+import com.student.management.students.dto.response.StandardResponse;
 import com.student.management.students.security.StudentPermissions;
 import com.student.management.students.service.StandardService;
 import jakarta.validation.Valid;

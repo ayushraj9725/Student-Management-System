@@ -54,6 +54,9 @@ class PlatformOnboardingIntegrationTest {
     private OrganizationRepository organizationRepository;
 
     @Autowired
+    private com.student.management.students.repository.StudentStandardRepository standards;
+
+    @Autowired
     private SubscriptionPlanRepository subscriptionPlanRepository;
 
     @Autowired
@@ -149,6 +152,7 @@ class PlatformOnboardingIntegrationTest {
 
         JsonNode createdJson = objectMapper.readTree(createResult.getResponse().getContentAsString());
         long orgId = createdJson.get("id").asLong();
+        assertEquals(15, standards.countByOrganizationId(orgId));
         assertEquals("PENDING_ACTIVATION", createdJson.get("status").asText());
         assertNotNull(createdJson.get("activationOtp").asText());
 

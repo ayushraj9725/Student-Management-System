@@ -6,6 +6,7 @@ import com.student.management.communication.dto.request.UpdateCommunicationSetti
 import com.student.management.communication.dto.request.UpdateEventChannelRuleRequest;
 import com.student.management.communication.dto.request.UpsertTemplateRequest;
 import com.student.management.communication.dto.response.*;
+import com.student.management.shared.dto.PageResponse;
 import com.student.management.communication.entity.DeliveryLog;
 import com.student.management.communication.enums.NotificationSourceType;
 import com.student.management.communication.service.CommunicationSettingsService;

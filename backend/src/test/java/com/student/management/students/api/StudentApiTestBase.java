@@ -5,6 +5,8 @@ import com.student.management.communication.controller.CommunicationApiFixture;
 import com.student.management.communication.outbox.SchoolFixture;
 import com.student.management.iam.repository.PermissionRepository;
 import com.student.management.iam.security.jwt.JwtTokenProvider;
+import com.student.management.platform.api.OrganizationCreated;
+import com.student.management.platform.enums.InstitutionType;
 import com.student.management.shared.filter.RequestIdFilter;
 import com.student.management.shared.filter.TenantContextFilter;
 import jakarta.persistence.EntityManager;
@@ -38,6 +40,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @ActiveProfiles("h2")
 abstract class StudentApiTestBase {
     @Autowired protected JdbcTemplate jdbc;
+    @Autowired protected org.springframework.context.ApplicationEventPublisher events;
     protected MockMvc mvc;
     protected SchoolFixture fixture;
     protected CommunicationApiFixture access;
@@ -65,6 +68,8 @@ abstract class StudentApiTestBase {
         schoolA = fixture.school(Set.of("STUDENT_MANAGEMENT"), 5, false, false);
         schoolB = fixture.school(Set.of("STUDENT_MANAGEMENT"), 1, false, false);
         noStudentApp = fixture.school(Set.of(), 1, false, false);
+        events.publishEvent(new OrganizationCreated(schoolA.id(), InstitutionType.SCHOOL));
+        events.publishEvent(new OrganizationCreated(schoolB.id(), InstitutionType.SCHOOL));
         var a = schoolA.activeWithEmail();
         access.grant(schoolA, a.get(0), "student:read", "student:create", "student:update");
         access.grant(schoolA, a.get(1), "student:manage");

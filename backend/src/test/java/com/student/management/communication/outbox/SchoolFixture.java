@@ -80,6 +80,7 @@ public final class SchoolFixture {
         for (Long org : organizationIds) {
             for (String table : List.of("comm_outbox_jobs", "comm_user_notifications", "comm_delivery_logs",
                     "comm_announcements", "comm_tenant_settings", "comm_event_channel_rules",
+                    "sd_change_log", "sd_completion", "sd_pickup_person", "sd_student_document", "sd_document_type",
                     "sd_duplicate_override", "sd_student_status_history", "sd_parent", "sd_personal", "sd_address",
                     "sd_emergency_contact", "sd_previous_institution", "sd_health", "sd_student", "sd_standard",
                     "memberships")) {

@@ -1,10 +1,11 @@
-package com.student.management.students.dto;
+package com.student.management.students.dto.response;
 
-import com.student.management.students.entity.Student;
+import lombok.Builder;
 
 import java.time.LocalDate;
 
 /** The student row: used for list items, the profile header and the result of add. */
+@Builder
 public record StudentResponse(
         Long id,
         String studentCode,
@@ -24,11 +25,4 @@ public record StudentResponse(
         boolean medicalAlert,
         LocalDate exitDate,
         Long version
-) {
-    public static StudentResponse of(Student s, String standardName) {
-        return new StudentResponse(s.getId(), s.getStudentCode(), s.getAdmissionNumber(), s.getStatus().name(),
-                s.getStandardId(), standardName, s.getFirstName(), s.getMiddleName(), s.getLastName(),
-                s.isSingleName(), s.getFullName(), s.getDateOfBirth(), s.getGender(), s.getCompletionPercent(),
-                s.isReadyForRegistration(), s.isMedicalAlert(), s.getExitDate(), s.getVersion());
-    }
-}
+) {}

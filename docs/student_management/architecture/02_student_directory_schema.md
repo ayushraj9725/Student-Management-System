@@ -125,7 +125,7 @@ erDiagram
 ## 2. Parents, previous institution and health
 ```mermaid
 erDiagram
-    sd_student ||--o{ sd_parent : "max 2: father, mother"
+    sd_student ||--|{ sd_parent : "one per relationship"
     sd_student ||--|| sd_previous_institution : has
     sd_student ||--|| sd_health : has
     sd_student ||--o{ sd_health_measurement : "height and weight history"
@@ -136,7 +136,7 @@ erDiagram
     sd_parent {
         bigint id PK
         bigint student_id FK "sd_student.id, unique with relationship"
-        varchar relationship "FATHER or MOTHER"
+        varchar relationship "parent or guardian relationship, V11"
         varchar full_name
         varchar mobile "indexed with organization_id"
         varchar email
@@ -341,7 +341,7 @@ erDiagram
 | sd_personal | student_id | sd_student.id | one to one |
 | sd_personal | photo_document_id | sd_student_document.id | optional, one to one |
 | sd_address | student_id | sd_student.id | one to one |
-| sd_parent | student_id | sd_student.id | one to two (father, mother) |
+| sd_parent | student_id | sd_student.id | one or more contacts, unique per relationship |
 | sd_emergency_contact | student_id | sd_student.id | one to one |
 | sd_pickup_person | student_id | sd_student.id | one to many |
 | sd_previous_institution | student_id | sd_student.id | one to one |
@@ -359,6 +359,6 @@ erDiagram
 | every sd_ table | organization_id | organizations.id | tenant owner (empty only for global `sd_lookup_value` rows) |
 | status history, document, file, change log, access log, override | changed_by, verified_by, uploaded_by, user_id, overridden_by | users.id | who did it |
 
-**Siblings** are not a table: students of one tenant with the same `sd_parent.mobile` are siblings.
+**Possible siblings** are not a table: within the same tenant, match `sd_parent.mobile` only for father or mother on both profiles.
 **Not in this module:** class, section, teacher, fees, attendance. Those modules keep their own tables and point to `sd_student.id` (Student ID) only.
 

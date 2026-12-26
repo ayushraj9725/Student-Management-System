@@ -7,7 +7,7 @@ import com.student.management.communication.dto.request.UpsertTemplateRequest;
 import com.student.management.communication.dto.response.CommunicationSettingsResponse;
 import com.student.management.communication.dto.response.DeliveryLogResponse;
 import com.student.management.communication.dto.response.EventChannelRuleResponse;
-import com.student.management.communication.dto.response.PageResponse;
+import com.student.management.shared.dto.PageResponse;
 import com.student.management.communication.dto.response.TemplateResponse;
 import com.student.management.communication.entity.DeliveryLog;
 import com.student.management.communication.enums.NotificationSourceType;

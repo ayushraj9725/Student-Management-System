@@ -159,18 +159,18 @@ All tables are in the `public` schema, prefix `sd_`.
 | alternate_contact_number | VARCHAR(20) | Y | |
 | family_email | VARCHAR(150) | Y | |
 
-The primary contact mobile is not stored here; it is read from the primary parent in `sd_parent`.
+The primary contact mobile is not stored here; it is read from the primary contact in `sd_parent`.
 
 | Index name | Type | Columns |
 |---|---|---|
 | pk_sd_address | PRIMARY KEY | id |
 | uq_sd_address_student | UNIQUE | student_id |
 
-#### `sd_parent`: up to two rows per student (REQ 6.4)
+#### `sd_parent`: one contact per relationship per student (REQ 6.4)
 | Column | Type | Null | Links to / Notes |
 |---|---|---|---|
 | student_id | BIGINT | NN | `sd_student(id)` |
-| relationship | VARCHAR(10) | NN | FATHER or MOTHER (check constraint) |
+| relationship | VARCHAR(20) | NN | FATHER, MOTHER, BROTHER, SISTER, GRANDFATHER, GRANDMOTHER, UNCLE, AUNT, LEGAL_GUARDIAN or OTHER (V11) |
 | full_name | VARCHAR(200) | Y | |
 | mobile | VARCHAR(20) | Y | |
 | email | VARCHAR(150) | Y | |
@@ -191,7 +191,7 @@ The primary contact mobile is not stored here; it is read from the primary paren
 | Index name | Type | Columns | Used for |
 |---|---|---|---|
 | pk_sd_parent | PRIMARY KEY | id | |
-| uq_sd_parent_student_rel | UNIQUE | student_id, relationship | At most one father and one mother; also covers the foreign key |
+| uq_sd_parent_student_rel | UNIQUE | student_id, relationship | One contact per relationship; also covers the foreign key |
 | ix_sd_parent_org_mobile | INDEX | organization_id, mobile | Parent search, duplicate check, siblings |
 
 #### `sd_emergency_contact`: one row per student
@@ -479,7 +479,7 @@ erDiagram
     SD_STANDARD ||--o{ SD_STUDENT : "admitted to"
     SD_STUDENT ||--|| SD_PERSONAL : has
     SD_STUDENT ||--|| SD_ADDRESS : has
-    SD_STUDENT ||--o{ SD_PARENT : "max 2"
+    SD_STUDENT ||--|{ SD_PARENT : "one per relationship"
     SD_STUDENT ||--|| SD_EMERGENCY_CONTACT : has
     SD_STUDENT ||--o{ SD_PICKUP_PERSON : has
     SD_STUDENT ||--|| SD_PREVIOUS_INSTITUTION : has
@@ -494,13 +494,13 @@ erDiagram
     SD_STUDENT ||--o{ SD_CHANGE_LOG : history
 ```
 Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together with the student (empty), so a screen never has to handle "row missing".
-**Siblings** have no table: students of the same tenant whose parent mobile is the same are siblings (query on `sd_parent`).
+**Possible siblings** have no table: within one tenant, match a father or mother mobile on both profiles. Shared guardian numbers alone do not qualify.
 
 ### 3.8 Constraints (indexes are listed under each table)
 - Every child table carries `organization_id`, so a tenant query never needs a join to be safe.
 - Foreign keys on all links. No cascade delete (no hard delete in this module).
-- Check constraints: `relationship` in (FATHER, MOTHER); status, level, data type and requirement values from fixed lists; `date_of_birth` not in the future; `percent` between 0 and 100.
-- Rules that need "exactly one" (one primary parent, one current file per document, max 20 custom fields) are enforced by the service inside a transaction, because partial unique indexes are not available on H2.
+- Check constraints: `relationship` from the V11 list; status, level, data type and requirement values from fixed lists; `date_of_birth` not in the future; `percent` between 0 and 100.
+- Rules that need "exactly one" (one primary contact, one current file per document, max 20 custom fields) are enforced by the service inside a transaction, because partial unique indexes are not available on H2.
 
 ## 4. Backend design
 
@@ -515,7 +515,7 @@ Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together 
 | Purpose | Call |
 |---|---|
 | List and search | `GET /` (q, status, standardId, completion, page, size) |
-| Duplicate check | `POST /duplicate-check` (first name, date of birth, parent mobile) |
+| Duplicate check | `POST /duplicate-check` (first name, date of birth, contact mobile in `parentMobile`) |
 | Add (minimum fields) | `POST /` (with optional `duplicateOverrideReason`) |
 | Profile header | `GET /{id}` |
 | Read and save a section | `GET /{id}/sections/{section}`, `PUT /{id}/sections/{section}` (section = personal, address, parents, previous-institution, health, custom) |
@@ -524,6 +524,7 @@ Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together 
 | Status | `POST /{id}/status` (reason) |
 | Completion | `GET /{id}/completion`, `GET /completion-report` |
 | History | `GET /{id}/history` |
+| Possible siblings | `GET /{id}/siblings` (requires access to parents and guardians) |
 | Preview and download | `GET /{id}/preview?sections=`, `GET /{id}/download?sections=`, `GET /{id}/emergency-card` |
 | Settings | `/settings/custom-fields`, `/settings/standards`, `/settings/document-types`, `/settings/lookups` (permission `student:manage`) |
 Errors use the existing error format of the app. Validation messages are clear and per field.
@@ -536,7 +537,7 @@ Errors use the existing error format of the app. Validation messages are clear a
 - Application logs never print sensitive values.
 
 ### 4.4 Duplicate check
-Match = same tenant, same date of birth, same first name (case-insensitive) and a parent mobile equal to one given. Returns up to 5 matches with name, DOB, Student ID and standard. Saving anyway needs a reason (stored in `sd_duplicate_override`). Admission number duplicates are blocked by the unique constraint.
+Match = same tenant, same date of birth, same first name (case-insensitive) and a matching contact mobile, including guardians. Returns up to 5 matches with name, DOB, Student ID and standard. Saving anyway needs a reason (stored in `sd_duplicate_override`). Admission number duplicates are blocked by the unique constraint.
 
 ### 4.5 Completion and "ready for registration"
 After each section save, the service recalculates `sd_completion` per section and the overall percent (weights from REQ section 7), and sets `ready_for_registration` (all M fields filled and all mandatory documents VERIFIED). Missing items are stored as readable text ("Birth certificate: pending"). Admission reads these through `StudentDirectoryApi`.
@@ -585,7 +586,7 @@ Routes under `/{slug}/students`: list, add, `:id` (profile with tabs), `completi
 ## 7. Non-functional requirements
 | Area | Target | How |
 |---|---|---|
-| Search speed | under 2 s for 50,000 students per tenant | Indexes in 3.8. Name search is **starts-with** on last and first name. Parent mobile and admission number are exact. Contains-search is not in version 1. |
+| Search speed | under 2 s for 50,000 students per tenant | Indexes in 3.8. Name search is **starts-with** on last and first name. Contact mobile and admission number are exact. Contains-search is not in version 1. |
 | Profile load | under 2 s | Header loads first; each tab loads its own section on open. Documents list does not load files. |
 | Security | Tenant isolation, encryption, masking, audit | D3, D4, 4.1, 4.3, access log. |
 | Privacy | Consent tick, 3-year retention, no hard delete | REQ rules 4 and 5, 4.9. |
@@ -600,7 +601,7 @@ Routes under `/{slug}/students`: list, add, `:id` (profile with tabs), `completi
 ## 8. Database migration plan
 - One new Flyway migration (`V7__student_directory.sql`) creates all `sd_` tables. Every statement uses `IF NOT EXISTS` (the dev and Render databases are shared, see the earlier drift issue). All audit columns are BIGINT.
 - The old `students` table (college style, not used by any code) is dropped in the same migration, **only if it is empty**. Needs your approval (section 10).
-- Seed (global lookup values, default standards for the tenant type) is done by the app on first use, not in the migration, so a fresh test database works the same.
+- School classes are provisioned at onboarding. V10 fills empty school catalogs only. Colleges add courses themselves. Reading settings does not write defaults.
 - JPA `ddl-auto=validate` is used in prod, so every entity must match the migration exactly (checked by running the backend test suite).
 
 ## 9. Build order
@@ -621,5 +622,5 @@ Each step is releasable on its own.
 4. **Virus scan** on uploads: version 1 checks type and size only, scanning added later? REQ says "scanned for malware".
 5. **Staff multi-factor login** for people who can reveal sensitive data (REQ non-functional). It belongs to the login system, not this module. Version 1 ships without it?
 6. **PDF library.** Proposal: HTML template to PDF with an open-source library (OpenHTMLtoPDF). Needs to render Indian scripts, so a Unicode font is bundled.
-7. **Parent mobile as the sibling link** is simple but breaks if a parent changes the number. Accept for version 1?
+7. **Possible siblings:** a changed parent number may remove a suggestion. No permanent family link is inferred.
 

@@ -25,7 +25,8 @@ class StudentCreateApiTest extends StudentApiTestBase {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.fullName").value("Aarav Sharma"))
                 .andExpect(jsonPath("$.standardName").value("Class 5"))
-                .andExpect(jsonPath("$.completionPercent").value(0))
+                .andExpect(jsonPath("$.completionPercent").value(38))
+                .andExpect(jsonPath("$.readyForRegistration").value(false))
                 .andExpect(jsonPath("$.version").value(1));
 
         Long id = jdbc.queryForObject("SELECT id FROM sd_student WHERE organization_id = ?", Long.class, schoolA.id());

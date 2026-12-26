@@ -29,6 +29,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.student.management.platform.api.OrganizationCreated;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZonedDateTime;
@@ -46,6 +48,7 @@ import java.util.stream.Collectors;
 public class PlatformServiceImpl implements PlatformService {
 
     private final OrganizationRepository organizationRepository;
+    private final ApplicationEventPublisher events;
     private final SubscriptionPlanRepository subscriptionPlanRepository;
     private final MembershipRepository membershipRepository;
     private final SubscriptionPlanMapper subscriptionPlanMapper;
@@ -111,6 +114,7 @@ public class PlatformServiceImpl implements PlatformService {
         entity.setStatus(OrganizationStatus.PENDING_ACTIVATION);
         entity.setEnabledApplications(new java.util.HashSet<>(request.getEnabledApplications()));
         Organization saved = organizationRepository.save(entity);
+        events.publishEvent(new OrganizationCreated(saved.getId(), saved.getInstitutionType()));
 
         // Provision School Head User, assign SCHOOL_ADMIN membership, and dispatch onboarding OTP
         String activationOtp = provisionSchoolHeadAndSendInvite(saved, request);

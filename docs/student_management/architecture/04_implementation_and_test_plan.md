@@ -11,7 +11,8 @@ Based on docs 01 to 03 and the decisions below. We build in small steps. **After
 | Documents | Object storage through a `FileStorage` interface. Local folder implementation first, S3 implementation when bucket details are ready (see open points). |
 | Encryption | **Not active now.** Sensitive columns are saved as plain text, but every sensitive field already goes through one converter (`SensitiveTextConverter`) that today returns the value unchanged. Later we switch it to AES-256-GCM without changing tables or screens. Masking, reveal permission and reveal log work from day one. Existing data would need a one-time re-encrypt when we switch. |
 | PDF | HTML template turned into PDF with **OpenHTMLtoPDF** (the usual Java approach), Unicode font bundled for Indian scripts. |
-| Siblings | Students of one tenant sharing a parent (same mobile) are shown as siblings. |
+| Possible siblings | Same tenant, same father or mother mobile on both profiles. Other shared contacts do not imply a sibling relationship. |
+| Academic ownership | Student records the class or course at admission. The tenant owner or academic manager will prepare and publish the year plan in Academic. Sections and teacher assignments are not student profile fields. |
 | MFA | Later, in the login system. |
 | Virus scan | Later. Version 1 checks file type and size only. |
 
@@ -42,17 +43,18 @@ Each step is a small commit set; nothing starts before the previous step is gree
 - **You check:** Render deploy of the branch starts cleanly (migration ran, nothing else broke).
 
 ### Step 2: Student core
-- Add Student (minimum fields), Student ID generation, list and search (starts-with name, parent mobile, admission number, filters, paging max 100), profile header, status change with history, duplicate check and override.
+- Add Student (minimum fields), Student ID generation, list and search (starts-with name, contact mobile, admission number, filters, paging max 100), profile header, status change with history, duplicate check and override.
 - Standards settings (list, add, deactivate) and default standards by institution type.
 - **Tests:** create, validation errors, duplicate admission number returns 409, duplicate check match and no-match, override saved with reason, status history rows, edit with old `version` returns 409, tenant isolation, permissions, search speed sanity with 50,000 generated rows on PostgreSQL.
 - **You check:** add a few students from Postman or a simple page.
 
 ### Step 3: Profile sections
-- Personal, Address, Parents (with primary rule, fee payer), Emergency contact, Pickup persons, Previous institution: read and save each section.
+- Read and save Personal, Address, Parents & Guardians (including emergency contact, fee payer and pickup persons), Previous institution.
 - Change history with mandatory reason for name, date of birth, gender.
 - Completion % per section and overall, missing-items list, `ready_for_registration`.
-- Siblings view (shared parent).
-- **Tests:** each section saves and reloads; section absent without permission; only one primary parent; max two parents; change log rows with old and new values; reason required; completion numbers for known inputs; siblings found only inside the same tenant.
+- Possible siblings view (shared father or mother number).
+- **Tests:** each section saves and reloads; section absent without permission; guardian-only profiles; one primary contact with mobile; one record per relationship; change log rows with old and new values; reason required; completion numbers for known inputs; sibling suggestions only inside the same tenant.
+- **Review:** [Step 3 gaps and fixes](../gap_and_bug_resolution/02_step_3_review.md) and [UI/UX planning](../ui_ux/01_flow_and_screen_planning.md). Review access, service responsibilities, typed data, safe logs and query counts, not only test results.
 - **You check:** fill a full profile and watch the percent move.
 
 ### Step 4: Documents
@@ -97,7 +99,7 @@ Each step is a small commit set; nothing starts before the previous step is gree
 ## 6. Standards for all steps (found by scanning the existing code, not written before)
 **API base path.** Existing modules use `${api.prefix:/api/v1}/{slug}/<module>` (for example `/api/v1/{slug}/communication`). So the student API is `/api/v1/{slug}/students`, not `/api/v1/students` as design doc 01 section 4.2 says. The slug must match the logged-in school, otherwise 404.
 
-**Who is calling.** The school and user come only from the verified tenant context (`CallerContext.require(slug, write)`), never from request data. Writes are refused while the school is suspended (read-only mode). `CallerContext` and `PageResponse` are reused from the communication module for now; they can move to `shared` later.
+**Who is calling.** The school and user come only from the verified tenant context (`CallerContext.require(slug, write)`), never from request data. Writes are refused while the school is suspended (read-only mode). Students and Communication both use `shared.context.CallerContext` and `shared.dto.PageResponse`.
 
 **Security on every endpoint.** `@RequiresApplication("STUDENT_MANAGEMENT")` on the controller and `@PreAuthorize("@perm...")` on each method. Anyone holding any student permission may open the list and the profile header; each action needs its own permission.
 
@@ -111,16 +113,15 @@ Each step is a small commit set; nothing starts before the previous step is gree
 | Student ID | `STU-` plus the row id padded to 6 digits (`STU-000123`). The row id is platform-wide, so it is unique and never reused. Saved with a temporary code first, then set once from the id in the same transaction. |
 | Status of a manually added student | ACTIVE. APPLICANT is for students created by Admission later. |
 | Empty section rows | Personal, address, emergency contact, previous institution and health rows are created with the student (as designed). |
-| Minimum fields on Add | First name, last name (unless single name), date of birth, gender, class or course, one parent (father or mother) with name and mobile. Admission number is optional. |
+| Minimum fields on Add | First name, last name (unless single name), date of birth, gender, class or course, one responsible contact with relationship, name and mobile. Admission number is optional. |
 | Mobile numbers | Spaces and hyphens removed before saving and before searching, so search and duplicate check compare the same format. |
-| Search | One box `q`: name starts-with (case-insensitive), or exact Student ID, admission number or parent mobile. Plus filters status and class. Always one school, never pseudonymised students. Sorted by last name, first name. |
-| Duplicate check | Same school, same date of birth, same first name (case-insensitive) and the same parent mobile. Up to 5 matches. Saving anyway needs `duplicateOverrideReason`; one `sd_duplicate_override` row per match. |
+| Search | One box `q`: name starts-with (case-insensitive), or exact Student ID, admission number or contact mobile. Plus filters status and class. Always one school, never pseudonymised students. Sorted by last name, first name, id. |
+| Duplicate check | Same school, same date of birth, same first name (case-insensitive) and a matching contact mobile, including guardians. Up to 5 matches. Saving anyway needs `duplicateOverrideReason`; one `sd_duplicate_override` row per match. |
 | Status changes | APPLICANT to ACTIVE or WITHDRAWN. ACTIVE to INACTIVE, TC_ISSUED, PASSED_OUT or WITHDRAWN. INACTIVE back to ACTIVE. TC_ISSUED, PASSED_OUT and WITHDRAWN are final. A reason is required for every exit status. Exit sets `exit_date` (starts the 3-year clock); going back to ACTIVE clears it. Making a student INACTIVE needs `student:delete`; other changes need `student:update`. Every change writes `sd_student_status_history`. |
-| Classes and courses | Per school: list, add, rename, reorder, deactivate (never delete). A school with none gets defaults on first use: school = Nursery, LKG, UKG, Class 1 to 12; college = none (the admin adds courses). Settings need `student:manage`. A deactivated class cannot be chosen for a new student. |
+| Classes and courses | Per tenant: list, add, rename, reorder, deactivate (never delete). School onboarding provisions Nursery, LKG, UKG and Class 1 to 12. V10 covers existing schools without classes. Colleges start empty. GET never provisions. Changes need `student:manage`. A deactivated class cannot be chosen for a new student. |
 | Stale edits | The client sends the `version` it saw; a different current version gives 409. |
 
 **Noted and deferred**
 - Default roles for new schools (registrar gets `student:export`; a medical staff template role): moved to Step 5 (Health), where the medical role first has a use.
-- Seeding default classes happens inside the first list call; two simultaneous first calls could make one of them return 409 (they can retry). Accepted.
-- Name search is case-insensitive starts-with on the school's own rows; no special database index for it. Fine for 50,000 students per school; revisit if slow.
+- Synthetic tests cover 50,000 prefix matches and page query counts. Production latency and index decisions require representative workload measurements.
 

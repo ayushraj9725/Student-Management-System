@@ -1,6 +1,8 @@
 package com.student.management.students.api;
 
 import org.junit.jupiter.api.Test;
+import com.student.management.platform.api.OrganizationCreated;
+import com.student.management.platform.enums.InstitutionType;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -14,6 +16,10 @@ class StandardApiTest extends StudentApiTestBase {
 
     @Test
     void aSchoolGetsTheDefaultClassesOnceAndTheyAreSeparatePerSchool() throws Exception {
+        assertEquals(15, count("SELECT COUNT(*) FROM sd_standard WHERE organization_id = ?", schoolA.id()));
+        events.publishEvent(new OrganizationCreated(schoolA.id(), InstitutionType.SCHOOL));
+        jdbc.update("DELETE FROM sd_standard WHERE organization_id = ?", schoolB.id());
+        getJson(registrarB, url(schoolB.slug())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         getJson(registrar, url(schoolA.slug())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(15))
                 .andExpect(jsonPath("$[0].name").value("Nursery")).andExpect(jsonPath("$[14].name").value("Class 12"));
         getJson(registrar, url(schoolA.slug())).andExpect(jsonPath("$.length()").value(15));
@@ -24,11 +30,27 @@ class StandardApiTest extends StudentApiTestBase {
     @Test
     void aCollegeStartsWithNoCoursesAndAddsItsOwn() throws Exception {
         jdbc.update("UPDATE organizations SET institution_type = 'COLLEGE' WHERE id = ?", schoolB.id());
+        jdbc.update("DELETE FROM sd_standard WHERE organization_id = ?", schoolB.id());
+        events.publishEvent(new OrganizationCreated(schoolB.id(), InstitutionType.COLLEGE));
         String urlB = url(schoolB.slug());
         getJson(registrarB, urlB).andExpect(jsonPath("$.length()").value(0));
         postJson(registrarB, urlB, "{\"name\":\"B.Com Sem 1\"}").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.active").value(true)).andExpect(jsonPath("$.sortOrder").value(1));
         getJson(registrarB, urlB).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void renamingKeepsInactiveFlagAndZeroOrderWhenFieldsAreOmittedOrNull() throws Exception {
+        String catalog = url(schoolA.slug());
+        postJson(manager, catalog, """
+                {"name":"  Foundation  ","active":false,"sortOrder":0}
+                """).andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Foundation"))
+                .andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.sortOrder").value(0));
+        String course = catalog + "/" + standardId(manager, schoolA.slug(), "Foundation");
+        putJson(manager, course, "{\"name\":\"Foundation A\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.sortOrder").value(0));
+        putJson(manager, course, "{\"name\":\"Foundation B\",\"active\":null,\"sortOrder\":null}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.sortOrder").value(0));
     }
 
     @Test

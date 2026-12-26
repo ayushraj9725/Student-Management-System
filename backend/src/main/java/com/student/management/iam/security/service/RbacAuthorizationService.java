@@ -1,5 +1,6 @@
 package com.student.management.iam.security.service;
 
+import com.student.management.iam.api.PermissionChecker;
 import com.student.management.iam.entity.Membership;
 import com.student.management.iam.enums.MembershipStatus;
 import com.student.management.iam.repository.MembershipRepository;
@@ -24,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Slf4j
 @Component("perm")
-public class RbacAuthorizationService {
+public class RbacAuthorizationService implements PermissionChecker {
 
     private final MembershipRepository membershipRepository;
     private final RbacService rbacService;
@@ -39,6 +40,7 @@ public class RbacAuthorizationService {
         this.rbacService = rbacService;
     }
 
+    @Override
     public boolean has(String permissionCode) {
         if (permissionCode == null || permissionCode.isBlank()) {
             return false;

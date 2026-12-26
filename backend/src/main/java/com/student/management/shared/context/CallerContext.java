@@ -1,10 +1,8 @@
-package com.student.management.communication.service;
+package com.student.management.shared.context;
 
 import com.student.management.exception.BadRequestException;
 import com.student.management.exception.ForbiddenException;
 import com.student.management.exception.ResourceNotFoundException;
-import com.student.management.shared.context.TenantContext;
-import com.student.management.shared.context.TenantContextHolder;
 import com.student.management.shared.exception.TenantSuspendedException;
 import org.springframework.data.domain.PageRequest;
 

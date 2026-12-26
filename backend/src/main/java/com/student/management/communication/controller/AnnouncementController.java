@@ -7,7 +7,7 @@ import com.student.management.communication.dto.request.CreateAnnouncementReques
 import com.student.management.communication.dto.response.AnnouncementDetailResponse;
 import com.student.management.communication.dto.response.AnnouncementResponse;
 import com.student.management.communication.dto.response.AudienceOptionsResponse;
-import com.student.management.communication.dto.response.PageResponse;
+import com.student.management.shared.dto.PageResponse;
 import com.student.management.communication.entity.Announcement;
 import com.student.management.communication.service.AnnouncementService;
 import jakarta.validation.Valid;
