@@ -11,7 +11,7 @@ import lombok.Setter;
  * tenant added itself, so this entity does not use TenantScopedEntity.
  */
 @Entity
-@Table(name = "sd_lookup_value")
+@Table(name = "sd_lookup_value", uniqueConstraints = @UniqueConstraint(columnNames = {"organization_id", "list_code", "code"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -20,6 +20,9 @@ public class LookupValue extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private long version;
 
     @Column(name = "organization_id", updatable = false)
     private Long organizationId;

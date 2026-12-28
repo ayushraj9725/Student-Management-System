@@ -60,6 +60,9 @@ class StudentSchemaMigrationTest {
         ScriptUtils.executeSqlScript(c, new ByteArrayResource(sql.getBytes(StandardCharsets.UTF_8)));
         ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V10__school_class_defaults.sql"));
         ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V11__student_guardian_relationships.sql"));
+        ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V12__student_documents.sql"));
+        ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V13__student_field_settings.sql"));
+        ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V14__student_lookup_defaults.sql"));
     }
 
     private static SessionFactory validatingSessionFactory(String dbName) {
@@ -67,7 +70,7 @@ class StudentSchemaMigrationTest {
     }
 
     private static SessionFactory validatingSessionFactory(String url, String user, String password) {
-        return validatingSessionFactory(url, user, password, ENTITY_PACKAGE, 21);
+        return validatingSessionFactory(url, user, password, ENTITY_PACKAGE, 22);
     }
 
     private static SessionFactory validatingSessionFactory(String url, String user, String password,
@@ -148,14 +151,20 @@ class StudentSchemaMigrationTest {
         try (Connection c = createDatabase("sd_twice"); Statement s = c.createStatement()) {
             s.execute("INSERT INTO organizations (name) VALUES ('A')");
             s.execute("INSERT INTO sd_standard (organization_id, name) VALUES (1, 'Class 5')");
+            s.execute("INSERT INTO sd_document_type (organization_id, name, requirement) VALUES (1, 'Existing', 'O')");
             runMigration(c);
+            try (ResultSet rs = s.executeQuery("SELECT name FROM sd_document_type WHERE organization_id=1")) {
+                assertTrue(rs.next());
+                assertEquals("Existing", rs.getString(1));
+                assertFalse(rs.next());
+            }
             try (ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM sd_standard")) {
                 rs.next();
                 assertEquals(1, rs.getInt(1));
             }
             try (ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) LIKE 'sd\\_%'")) {
                 rs.next();
-                assertEquals(21, rs.getInt(1));
+                assertEquals(22, rs.getInt(1));
             }
         }
     }
@@ -174,6 +183,10 @@ class StudentSchemaMigrationTest {
             try (ResultSet rs = s.executeQuery("SELECT count(*) FROM sd_standard WHERE organization_id=1")) {
                 rs.next();
                 assertEquals(15, rs.getInt(1));
+            }
+            try (ResultSet rs = s.executeQuery("SELECT count(*) FROM sd_document_type WHERE organization_id=1")) {
+                assertTrue(rs.next());
+                assertEquals(7, rs.getInt(1));
             }
         }
     }

@@ -10,6 +10,7 @@ import {
   Book,
   BarChart3
 } from 'lucide-react';
+import { PROFILE_PERMISSIONS } from './studentSections';
 
 /**
  * Master Workspace Navigation Registry.
@@ -21,10 +22,11 @@ export const WORKSPACE_MODULES = [
     code: 'STUDENT_MANAGEMENT',
     title: 'Student Management',
     icon: Users,
-    requiredPermissions: ['student:read', 'student:create', 'student:update', 'student:delete', 'student:export', 'student:manage', 'STUDENT_CRUD'],
+    requiredPermissions: [...PROFILE_PERMISSIONS, 'student:create', 'student:delete', 'student:export', 'student:manage', 'STUDENT_CRUD'],
     items: [
-      { id: 'all-students', label: 'All Students', href: '/workspace?module=students', requiredPermissions: ['student:read', 'STUDENT_CRUD'] },
-      { id: 'student-profile', label: 'Student Profile', href: '/workspace?module=students&view=profile', requiredPermissions: ['student:read', 'STUDENT_CRUD'] },
+      { id: 'all-students', label: 'All Students', hrefResolver: slug => `/workspace?module=students&tenant=${encodeURIComponent(slug)}`, requiredPermissions: ['student:read', 'STUDENT_CRUD'] },
+      { id: 'student-profile', label: 'Student Profile', hrefResolver: slug => `/workspace?module=students&view=profile&tenant=${encodeURIComponent(slug)}`, requiredPermissions: [...PROFILE_PERMISSIONS, 'STUDENT_CRUD'] },
+      { id: 'custom-fields', label: 'Custom Fields', hrefResolver: slug => `/workspace?module=students&view=custom-fields&tenant=${encodeURIComponent(slug)}`, requiredPermissions: ['student:manage'] },
       { id: 'student-records', label: 'Student Records', href: '/workspace?module=students&view=records', requiredPermissions: ['student:read', 'student:create', 'student:update', 'student:manage', 'STUDENT_CRUD'] }
     ]
   },

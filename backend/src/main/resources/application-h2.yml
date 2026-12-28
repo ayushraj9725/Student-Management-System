@@ -24,6 +24,10 @@ spring:
   flyway:
     enabled: false
 
+students:
+  retention:
+    cron: "-"
+
 communication:
   outbox:
     enabled: false

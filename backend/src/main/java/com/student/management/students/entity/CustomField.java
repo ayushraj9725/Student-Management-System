@@ -8,7 +8,9 @@ import lombok.Setter;
 
 /** A tenant-defined extra field. Defined once per tenant, same for all its students. Max 20 per tenant. */
 @Entity
-@Table(name = "sd_custom_field")
+@Table(name = "sd_custom_field", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"organization_id", "code"}),
+        @UniqueConstraint(columnNames = {"organization_id", "active_slot"})})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -17,6 +19,13 @@ public class CustomField extends TenantScopedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private long version;
+
+    /** A retired field releases its slot but keeps its code and answers. */
+    @Column(name = "active_slot")
+    private Integer activeSlot;
 
     @Column(name = "code", nullable = false, updatable = false, length = 50)
     private String code;

@@ -28,7 +28,7 @@ Other modules (Admission, Academic, Fee, Attendance, Communication) read from it
 
 ## 3. Rules agreed
 1. **Global fields are fixed.** The global field set (section 6) is given to every tenant. A tenant cannot rename, hide, delete or change the type or required-level of a global field. Most tenants are expected to use only global fields.
-2. **Custom fields are the rare exception:** max **20 per tenant**; types: text, number, date, dropdown. A field in use cannot be deleted, only retired (hidden, old values kept).
+2. **Custom fields are the rare exception:** max **20 active per tenant**; types: text, number, date, dropdown. Retiring a field hides it and frees a slot without deleting old answers or reusing its code.
 3. Custom fields are only shown and saved. No search or filter on them in version 1.
 4. **Sensitive data** is stored encrypted, shown masked, and revealed only to roles allowed to see it. Every reveal is logged.
 5. **No hard delete.** A student is made Inactive. Exited-student data is pseudonymised after three years (section 10).
@@ -106,13 +106,13 @@ Key: **M** mandatory, **C** conditional, **O** optional, **S** sensitive (encryp
 | Nationality | M | |
 | Mother tongue | O | |
 | Place of birth | O | |
-| Photograph | C | Needed before ID card or hall ticket. |
+| Photograph | C | Needed before ID card or hall ticket. JPG/JPEG or PNG only, up to 2 MB. |
 | Religion | O, S | Never required. |
 | Social category | O, S | India. General, SC, ST, OBC, EWS. |
 | Minority status | O, S | India. |
 | Blood group | O, S | Also on the emergency card. |
 | Identification marks (2) | O | India. Printed on transfer certificate. |
-| Child with special needs (yes/no and type) | O, S | If yes, Health disability details become required. |
+| Child with special needs (yes/no and type) | O, S | If yes and consent is given, disability details count within Health only. |
 | Birth certificate number | O | |
 | Government ID (Aadhaar) | O, S | Masked, needs consent tick. |
 | PEN, APAAR | O, S | Must not block admission. |
@@ -172,21 +172,21 @@ Label shows "Previous school" or "Previous college" by tenant type.
 
 ### 6.6 Documents
 - Tenant picks the document types (page 8). Defaults: Photo (M), Birth certificate (M), Transfer certificate (C), Previous marksheet (O), Address proof (O), Parent ID proof (O, S), Category certificate (C).
-- Each document: type, file (PDF, JPG, PNG), number, issue and expiry date (optional), status.
+- Each document: type, file (PDF, JPG/JPEG or PNG, up to 2 MB), number, issue and expiry date (optional), status. The student photo cannot be a PDF.
 - Status: Pending, Uploaded, Verified, Rejected (reason required), Expired. Verified needs "verified by and on". Replaced files are kept.
 
 ### 6.7 Health
-All fields are sensitive (S): encrypted, masked, restricted by role. Filled only with guardian consent (the consent tick below).
+Health is optional for schools and colleges. It never affects overall completion or registration. All fields are sensitive (S); encryption, masking and role restrictions are requirements. See [current limitations](../architecture/api_design/student_health.md). New medical information requires guardian consent.
 | Field | Req | Notes |
 |---|---|---|
-| Emergency medical treatment consent | M | Yes/no. Guardian allows the school to seek urgent care. |
+| Emergency medical treatment consent | O | Yes/no. Only yes permits recording medical details. No completes the Health decision without requiring further details. |
 | Preferred hospital or doctor (name, phone) | O | |
 | Known allergies (food, drug, other) | O | Shown as an alert flag to teachers (flag only). |
 | Chronic conditions | O | |
 | Regular medication and dosage | O | |
 | Vaccination record | O | Text or file. |
 | Vision, hearing, speech issues | O | |
-| Disability: yes/no, type, percentage, certificate details | C | Details required if the Personal "special needs" flag is yes. |
+| Disability: yes/no, type, percentage, certificate details | C | Details count only in Health when consent and the Personal "special needs" flag are both yes. |
 | Special education or learning support plan | O | Text or file. |
 | Height and weight with date measured | O | Repeated yearly; old entries kept. |
 | Dietary restrictions | O | |
@@ -198,12 +198,14 @@ All fields are sensitive (S): encrypted, masked, restricted by role. Filled only
 Rarely used: the global fields above are meant to cover almost every tenant. A tenant adds custom fields only for something truly specific to it.
 Placed in any of the 6 sections or in a "Custom" tab. Each has label, type, required or not, help text, sensitive yes or no. It follows the permissions of the section it sits in (a Health field needs the Health permissions).
 
+Required answers outside Health affect registration readiness without adding another section weight. Defaults are suggestions, not saved answers. School additions to shared lists are visible only to that school. Deactivating a choice prevents new selections but keeps existing answers.
+
 ## 7. Behaviour
 - **Duplicate check:** on Add Student, if first name, date of birth and any responsible contact's mobile match an existing student in this tenant, show Duplicate Warning. Saving anyway needs a reason.
 - **Completion:** shown per section and overall, with the missing items listed.
   - Minimum profile: all M fields filled.
   - Complete profile: all fields that apply are filled and mandatory documents are Verified.
-  - Section weights: Personal 30, Address 10, Parents 25, Previous Institution 10, Health 10, Documents 15.
+  - Weighted average: Personal 30, Address 10, Parents 25, Previous Institution 10, Documents 15. Divide the weighted sum of section percentages by 90. Health is tracked separately and never adds or removes points.
 - **Ready for registration:** a flag and a missing-items list that Admission and Registration reads. The registration itself, once per year, is done by that module.
 - **Change history:** for every field: who, when, old value, new value. Name, date of birth and gender need a reason to edit. Sensitive values are masked in history.
 - **Audit log:** every reveal of a sensitive value, every preview and every download is logged.

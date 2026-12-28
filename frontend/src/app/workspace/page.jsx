@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import GlobalSidebar from '../../components/workspace/GlobalSidebar';
 import WorkspaceTopbar from '../../components/workspace/WorkspaceTopbar';
 import OperationsDashboard from '../../components/workspace/OperationsDashboard';
+import StudentFieldsView from '../../components/students/StudentFieldsView';
 import AuthPage from '../../components/AuthPage';
 import { authService } from '../../services/authService';
 import { useEntitlementSync } from '../../hooks/useEntitlementSync';
@@ -12,7 +13,15 @@ import { platformService } from '../../services/platformService';
 import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug } from '../../services/apiClient';
 
 export default function WorkspacePage() {
+  return <Suspense fallback={null}><Workspace /></Suspense>;
+}
+
+function Workspace() {
   const router = useRouter();
+  const params = useSearchParams();
+  const view = params.get('module') === 'students' ? params.get('view') : null;
+  const studentItem = view === 'profile' ? 'student-profile' : view === 'custom-fields' ? view
+    : params.get('module') === 'students' && !view ? 'all-students' : null;
   const [user, setUser] = useState(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [activeOrg, setActiveOrg] = useState(null);
@@ -141,7 +150,7 @@ export default function WorkspacePage() {
       <GlobalSidebar
         activeOrg={activeOrg}
         user={user}
-        activeItemId="dashboard"
+        activeItemId={studentItem || 'dashboard'}
         isMobile={isMobile}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
@@ -179,7 +188,11 @@ export default function WorkspacePage() {
         )}
 
         <main style={{ flex: 1, padding: isMobile ? '18px 14px' : '24px 28px', maxWidth: '1360px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
-          <OperationsDashboard activeOrg={activeOrg} user={user} onShowToast={showToast} />
+          {studentItem ? (
+            <StudentFieldsView activeOrg={activeOrg} user={user} item={studentItem} tenant={params.get('tenant')} />
+          ) : (
+            <OperationsDashboard activeOrg={activeOrg} user={user} onShowToast={showToast} />
+          )}
         </main>
       </div>
     </div>

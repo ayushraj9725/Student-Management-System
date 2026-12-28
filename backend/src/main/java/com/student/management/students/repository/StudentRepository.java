@@ -30,6 +30,34 @@ public interface StudentRepository extends Repository<Student, Long> {
     @Query("select s from Student s where s.organizationId = :organizationId and s.id = :id and s.pseudonymisedAt is null")
     Optional<Student> lockProfile(@Param("organizationId") Long organizationId, @Param("id") Long id);
 
+    /** Filter before paging. Stored document scores do not reflect expiry or changes to the school's checklist. */
+    @Query("""
+            select s from Student s
+            where s.organizationId = :organizationId and s.pseudonymisedAt is null
+              and (:standardId is null or s.standardId = :standardId) and (:status is null or s.status = :status)
+              and (exists (select 1 from SectionCompletion c where c.organizationId = :organizationId
+                    and c.studentId = s.id and c.section in :sections and c.section <> 'DOCUMENTS' and c.percent < 100)
+                or exists (select 1 from CustomField f where f.organizationId = :organizationId and f.required
+                    and not f.retired and f.section in :fieldSections and not exists (
+                        select 1 from CustomFieldValue v where v.organizationId = :organizationId
+                        and v.customFieldId = f.id and v.studentId = s.id and v.fieldValue is not null))
+                or (:documents = true and exists (
+                    select 1 from StudentDocumentType t where t.organizationId = :organizationId and t.active
+                    and (t.requirement = 'M' or (t.requirement = 'C' and (
+                        (t.conditionCode = 'PREVIOUS_SCHOOL' and exists (select 1 from PreviousInstitution p
+                            where p.organizationId = :organizationId and p.studentId = s.id and p.firstTimeAdmission = false))
+                        or (t.conditionCode = 'CATEGORY_BENEFIT' and exists (select 1 from PersonalDetails p
+                            where p.organizationId = :organizationId and p.studentId = s.id and p.categoryBenefitClaimed = true)))))
+                    and not exists (select 1 from StudentDocument d where d.organizationId = :organizationId
+                        and d.studentId = s.id and d.documentTypeId = t.id and d.status = 'VERIFIED'
+                        and (d.expiryDate is null or d.expiryDate >= :today)))))
+            order by s.lastName, s.firstName, s.id
+            """)
+    Page<Student> incomplete(@Param("organizationId") Long organizationId, @Param("standardId") Long standardId,
+                             @Param("status") StudentStatus status, @Param("sections") List<String> sections,
+                             @Param("fieldSections") List<String> fieldSections, @Param("documents") boolean documents,
+                             @Param("today") LocalDate today, Pageable page);
+
     @Query("""
             select s from Student s where s.organizationId = :organizationId and s.id <> :id
               and s.pseudonymisedAt is null and exists (

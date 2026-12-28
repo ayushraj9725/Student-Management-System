@@ -18,6 +18,7 @@ import com.student.management.students.enums.StudentStatus;
 import com.student.management.students.mapper.StudentMapper;
 import com.student.management.students.repository.*;
 import com.student.management.students.service.ProfileSectionService;
+import com.student.management.students.service.ProfileCompletionService;
 import com.student.management.students.service.StudentDirectoryService;
 import com.student.management.students.service.StudentService;
 import com.student.management.students.util.PhoneNumbers;
@@ -61,6 +62,7 @@ public class StudentServiceImpl implements StudentService {
     private final ClassCatalog standards;
     private final StudentDirectoryService directory;
     private final ProfileSectionService sections;
+    private final ProfileCompletionService completion;
     private final StudentStatusHistoryRepository statusHistory;
     private final StudentDuplicateOverrideRepository duplicateOverrides;
     private final PermissionChecker perm;
@@ -130,7 +132,9 @@ public class StudentServiceImpl implements StudentService {
         Map<Long, String> names = standards.names(caller.organizationId(), result.getContent().stream().map(Student::getStandardId).toList());
         log.debug("operation=student_search organizationId={} userId={} results={}", caller.organizationId(),
                 caller.userId(), result.getTotalElements());
-        return PageResponse.of(result, s -> mapper.student(s, names.get(s.getStandardId())));
+        var scores = completion.liveScores(caller.organizationId(), result.getContent().stream().map(Student::getId).toList());
+        return PageResponse.of(result, s -> scores.containsKey(s.getId())
+                ? mapper.student(s, names.get(s.getStandardId()), scores.get(s.getId())) : mapper.student(s, names.get(s.getStandardId())));
     }
 
     @Override
@@ -192,7 +196,9 @@ public class StudentServiceImpl implements StudentService {
 
     private StudentResponse response(Student student) {
         Long id = student.getStandardId();
-        return mapper.student(student, standards.names(student.getOrganizationId(), List.of(id)).get(id));
+        String name = standards.names(student.getOrganizationId(), List.of(id)).get(id);
+        var score = completion.liveScores(student.getOrganizationId(), List.of(student.getId())).get(student.getId());
+        return score == null ? mapper.student(student, name) : mapper.student(student, name, score);
     }
 
     private BadRequestException reject(String operation, String reason, Caller caller, String message) {

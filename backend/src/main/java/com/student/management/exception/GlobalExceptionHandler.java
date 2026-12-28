@@ -29,6 +29,14 @@ public class GlobalExceptionHandler {
                 context == null ? null : context.userId(), ex.getClass().getSimpleName());
     }
 
+    @ExceptionHandler(RateLimitException.class)
+    public ResponseEntity<Map<String, Object>> handleLimit(RateLimitException ex, HttpServletRequest request) {
+        logDenied(request, 429, ex);
+        var status = HttpStatus.TOO_MANY_REQUESTS;
+        return ResponseEntity.status(status).header("Retry-After", Long.toString(ex.getRetryAfterSeconds()))
+                .body(ApiErrorWriter.body(status, status.getReasonPhrase(), ex.getMessage()));
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         logDenied(request, 404, ex);
@@ -113,6 +121,17 @@ public class GlobalExceptionHandler {
         error.put("error", "Tenant Suspended");
         error.put("message", ex.getMessage());
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadLimit() {
+        return ResponseEntity.status(413).body(ApiErrorWriter.body(HttpStatus.valueOf(413), "Content Too Large",
+                "Maximum file size is 2 MB."));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidMultipart() {
+        return ResponseEntity.badRequest().body(ApiErrorWriter.body(HttpStatus.BAD_REQUEST, "Bad Request", "Invalid file upload."));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

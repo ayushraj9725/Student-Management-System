@@ -20,8 +20,12 @@ class ProfileRequirementsTest {
         var done = new Progress(100, List.of());
         var empty = new Progress(0, List.of("missing"));
         var partial = new Progress(99, List.of("Photo: pending"));
-        assertEquals(55, ProfileRequirements.overall(Map.of(PERSONAL, done, ADDRESS, empty, PARENTS, done,
+        assertEquals(61, ProfileRequirements.overall(Map.of(PERSONAL, done, ADDRESS, empty, PARENTS, done,
                 PREVIOUS, empty, HEALTH, empty, DOCUMENTS, empty)).percent());
+        assertEquals(done, ProfileRequirements.overall(Map.of(PERSONAL, done, ADDRESS, done, PARENTS, done,
+                PREVIOUS, done, HEALTH, empty, DOCUMENTS, done)));
+        assertEquals(done, ProfileRequirements.overall(Map.of(PERSONAL, done, ADDRESS, done, PARENTS, done,
+                PREVIOUS, done, DOCUMENTS, done)));
         assertEquals(99, ProfileRequirements.overall(Map.of(PERSONAL, done, ADDRESS, done, PARENTS, done,
                 PREVIOUS, done, HEALTH, done, DOCUMENTS, partial)).percent());
     }
@@ -42,6 +46,8 @@ class ProfileRequirementsTest {
         health.setEmergencyTreatmentConsent(false);
         assertEquals(100, ProfileRequirements.health(health, student).percent());
         student.setSpecialNeeds("Y");
+        assertEquals(100, ProfileRequirements.health(health, student).percent());
+        health.setEmergencyTreatmentConsent(true);
         assertEquals(25, ProfileRequirements.health(health, student).percent());
         health.setDisabilityType("type");
         health.setDisabilityPercent("40");

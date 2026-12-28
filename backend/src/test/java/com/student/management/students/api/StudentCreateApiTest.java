@@ -25,7 +25,7 @@ class StudentCreateApiTest extends StudentApiTestBase {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.fullName").value("Aarav Sharma"))
                 .andExpect(jsonPath("$.standardName").value("Class 5"))
-                .andExpect(jsonPath("$.completionPercent").value(38))
+                .andExpect(jsonPath("$.completionPercent").value(43))
                 .andExpect(jsonPath("$.readyForRegistration").value(false))
                 .andExpect(jsonPath("$.version").value(1));
 

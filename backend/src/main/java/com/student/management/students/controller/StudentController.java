@@ -5,10 +5,12 @@ import com.student.management.shared.dto.PageResponse;
 import com.student.management.students.dto.request.ChangeStatusRequest;
 import com.student.management.students.dto.request.CreateStudentRequest;
 import com.student.management.students.dto.request.DuplicateCheckRequest;
+import com.student.management.students.dto.response.CompletionRow;
 import com.student.management.students.dto.response.DuplicateMatch;
 import com.student.management.students.dto.response.StudentResponse;
 import com.student.management.students.enums.StudentStatus;
 import com.student.management.students.security.StudentPermissions;
+import com.student.management.students.service.CompletionReportService;
 import com.student.management.students.service.StudentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,18 @@ import java.util.List;
 public class StudentController {
 
     private final StudentService studentService;
+    private final CompletionReportService completionReports;
+
+    @GetMapping("/completion-report")
+    @PreAuthorize(StudentPermissions.CAN_VIEW)
+    public PageResponse<CompletionRow> completionReport(@PathVariable String slug,
+                                                        @RequestParam(required = false) String section,
+                                                        @RequestParam(required = false) Long standardId,
+                                                        @RequestParam(required = false) StudentStatus status,
+                                                        @RequestParam(defaultValue = "0") int page,
+                                                        @RequestParam(defaultValue = "20") int size) {
+        return completionReports.report(slug, section, standardId, status, page, size);
+    }
 
     @PostMapping
     @PreAuthorize(StudentPermissions.CAN_CREATE)

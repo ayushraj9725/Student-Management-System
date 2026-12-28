@@ -38,11 +38,12 @@ public final class ProfileSections {
         f.text("nameAsPerGovtId", d.nameAsPerGovtId(), p.getNameAsPerGovtId(), p::setNameAsPerGovtId, 300);
         f.text("nickname", d.nickname(), p.getNickname(), p::setNickname, 100);
         f.text("nameLocalScript", d.nameLocalScript(), p.getNameLocalScript(), p::setNameLocalScript, 300);
-        f.text("nationalityCode", d.nationalityCode(), p.getNationalityCode(), p::setNationalityCode, 40);
-        f.text("motherTongueCode", d.motherTongueCode(), p.getMotherTongueCode(), p::setMotherTongueCode, 40);
+        f.lookup("nationalityCode", d.nationalityCode(), p.getNationalityCode(), p::setNationalityCode);
+        f.lookup("motherTongueCode", d.motherTongueCode(), p.getMotherTongueCode(), p::setMotherTongueCode);
         f.text("placeOfBirth", d.placeOfBirth(), p.getPlaceOfBirth(), p::setPlaceOfBirth, 200);
         f.text("religion", d.religion(), p.getReligion(), p::setReligion, 500);
         f.choice("socialCategory", d.socialCategory(), p.getSocialCategory(), p::setSocialCategory, "GENERAL", "SC", "ST", "OBC", "EWS");
+        f.flag("categoryBenefitClaimed", d.categoryBenefitClaimed(), p.getCategoryBenefitClaimed(), p::setCategoryBenefitClaimed, true);
         f.choice("minorityStatus", d.minorityStatus(), p.getMinorityStatus(), p::setMinorityStatus, "Y", "N");
         f.text("bloodGroup", d.bloodGroup(), p.getBloodGroup(), p::setBloodGroup, 20);
         f.text("identificationMarks", d.identificationMarks(), p.getIdentificationMarks(), p::setIdentificationMarks, 500);
@@ -95,13 +96,13 @@ public final class ProfileSections {
     public static void previous(ProfileFields f, PreviousInstitution p, ProfileRequest.Previous d) {
         f.flag("firstTimeAdmission", d.firstTimeAdmission(), p.getFirstTimeAdmission(), p::setFirstTimeAdmission, true);
         f.text("institutionName", d.institutionName(), p.getInstitutionName(), p::setInstitutionName, 200);
-        f.text("boardOrUniversity", d.boardOrUniversity(), p.getBoardOrUniversity(), p::setBoardOrUniversity, 100);
+        f.lookup("boardOrUniversity", d.boardOrUniversity(), p.getBoardOrUniversity(), p::setBoardOrUniversity);
         f.text("lastClassCompleted", d.lastClassCompleted(), p.getLastClassCompleted(), p::setLastClassCompleted, 100);
         f.text("lastYearAttended", d.lastYearAttended(), p.getLastYearAttended(), p::setLastYearAttended, 20);
         f.text("tcNumber", d.tcNumber(), p.getTcNumber(), p::setTcNumber, 50);
         f.date("tcDate", d.tcDate(), p.getTcDate(), p::setTcDate);
         f.text("addressCity", d.addressCity(), p.getAddressCity(), p::setAddressCity, 300);
-        f.text("mediumOfInstruction", d.mediumOfInstruction(), p.getMediumOfInstruction(), p::setMediumOfInstruction, 50);
+        f.lookup("mediumOfInstruction", d.mediumOfInstruction(), p.getMediumOfInstruction(), p::setMediumOfInstruction);
         f.text("lastResult", d.lastResult(), p.getLastResult(), p::setLastResult, 100);
         f.text("reasonForLeaving", d.reasonForLeaving(), p.getReasonForLeaving(), p::setReasonForLeaving, 500);
         f.text("languagesStudied", d.languagesStudied(), p.getLanguagesStudied(), p::setLanguagesStudied, 300);

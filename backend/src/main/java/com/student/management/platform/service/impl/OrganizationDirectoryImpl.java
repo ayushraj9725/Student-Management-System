@@ -5,9 +5,11 @@ import com.student.management.platform.api.OrganizationProfile;
 import com.student.management.platform.enums.OrganizationStatus;
 import com.student.management.platform.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -16,6 +18,11 @@ import java.util.Optional;
 public class OrganizationDirectoryImpl implements OrganizationDirectory {
     private static final String COMMUNICATION = "COMMUNICATION";
     private final OrganizationRepository organizations;
+
+    @Override
+    public List<Long> retentionIdsAfter(long afterId) {
+        return organizations.retentionIdsAfter(afterId, PageRequest.of(0, 100));
+    }
 
     @Override
     public Optional<Institution> findInstitution(Long organizationId) {

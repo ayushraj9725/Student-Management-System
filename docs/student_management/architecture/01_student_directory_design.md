@@ -252,7 +252,7 @@ The primary contact mobile is not stored here; it is read from the primary conta
 | Column | Type | Null | Links to / Notes |
 |---|---|---|---|
 | student_id | BIGINT | NN | `sd_student(id)` |
-| emergency_treatment_consent | BOOLEAN | Y | Mandatory question; empty until answered. |
+| emergency_treatment_consent | BOOLEAN | Y | Optional; only true permits recording medical details. |
 | hospital_doctor_name | TEXT (S) | Y | |
 | hospital_doctor_phone | TEXT (S) | Y | |
 | allergies | TEXT (S) | Y | Drives `medical_alert`. |
@@ -356,6 +356,7 @@ Numbers stay plain so they can be charted; access is still controlled by the Hea
 | label | VARCHAR(150) | NN | |
 | sort_order | INT | NN | Default 0. |
 | active | BOOLEAN | NN | Default true. |
+| version | BIGINT | NN | Current revision of this choice. |
 
 | Index name | Type | Columns | Notes |
 |---|---|---|---|
@@ -367,32 +368,35 @@ Numbers stay plain so they can be charted; access is still controlled by the Hea
 
 A custom field is defined **once per tenant** and is the same for **all students** of that tenant. Each student only has its own value (`sd_custom_field_value`). There is no "only for some classes" option in version 1.
 
-#### `sd_custom_field`: field definitions, max 20 per tenant
+#### `sd_custom_field`: field definitions, max 20 active per tenant
 | Column | Type | Null | Links to / Notes |
 |---|---|---|---|
 | code | VARCHAR(50) | NN | Machine name, never changes. |
 | label | VARCHAR(100) | NN | |
-| section | VARCHAR(30) | NN | PERSONAL, ADDRESS, PARENTS, PREVIOUS_INSTITUTION, HEALTH, CUSTOM |
+| section | VARCHAR(30) | NN | PERSONAL, ADDRESS, PARENTS, PREVIOUS_INSTITUTION, DOCUMENTS, HEALTH, CUSTOM |
 | data_type | VARCHAR(10) | NN | TEXT, NUMBER, DATE, DROPDOWN. Cannot change after creation. |
 | required | BOOLEAN | NN | Default false. |
 | help_text | VARCHAR(300) | Y | |
 | default_value | VARCHAR(200) | Y | |
 | options | TEXT | Y | Dropdown choices, one per line. |
-| sensitive | BOOLEAN | NN | Default false. Values are then encrypted and masked. |
+| sensitive | BOOLEAN | NN | Mask answers and history. Always true for Health. Storage encryption is deferred. |
 | retired | BOOLEAN | NN | Default false. Retired = hidden, old values kept. |
+| active_slot | INT | Y | 1–20 when active, null when retired. |
+| version | BIGINT | NN | Current revision of the definition. |
 | sort_order | INT | NN | Default 0. |
 
 | Index name | Type | Columns |
 |---|---|---|
 | pk_sd_custom_field | PRIMARY KEY | id |
 | uq_sd_cfield_code | UNIQUE | organization_id, code |
+| uq_sd_custom_field_slot | UNIQUE | organization_id, active_slot |
 
 #### `sd_custom_field_value`: the values
 | Column | Type | Null | Links to / Notes |
 |---|---|---|---|
 | student_id | BIGINT | NN | `sd_student(id)` |
 | custom_field_id | BIGINT | NN | `sd_custom_field(id)` |
-| value | TEXT | Y | Encrypted when the field is sensitive. Numbers and dates are saved as text and checked by the field type. |
+| field_value | TEXT | Y | Type-checked text. An explicit clear stores null. The converter currently passes values through unchanged. |
 
 | Index name | Type | Columns |
 |---|---|---|
@@ -500,7 +504,7 @@ Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together 
 - Every child table carries `organization_id`, so a tenant query never needs a join to be safe.
 - Foreign keys on all links. No cascade delete (no hard delete in this module).
 - Check constraints: `relationship` from the V11 list; status, level, data type and requirement values from fixed lists; `date_of_birth` not in the future; `percent` between 0 and 100.
-- Rules that need "exactly one" (one primary contact, one current file per document, max 20 custom fields) are enforced by the service inside a transaction, because partial unique indexes are not available on H2.
+- The service checks for one primary contact and one current file per document inside a transaction. Custom fields use a unique slot per school and a range check so even concurrent requests cannot exceed 20 active fields.
 
 ## 4. Backend design
 
@@ -512,6 +516,8 @@ Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together 
 5. Edits send the `version`; a mismatch returns **409 Conflict**. Duplicate admission number also returns 409.
 
 ### 4.2 API (all under `/api/v1/{slug}/students`, see plan doc 04 section 6)
+The table below includes planned features. See the [Student Management API reference](api_design/README.md) for implemented routes, request and response examples, access rules and tests.
+
 | Purpose | Call |
 |---|---|
 | List and search | `GET /` (q, status, standardId, completion, page, size) |
@@ -519,6 +525,7 @@ Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together 
 | Add (minimum fields) | `POST /` (with optional `duplicateOverrideReason`) |
 | Profile header | `GET /{id}` |
 | Read and save a section | `GET /{id}/sections/{section}`, `PUT /{id}/sections/{section}` (section = personal, address, parents, previous-institution, health, custom) |
+| [Health measurements](api_design/student_health.md) | Append with `PUT /{id}/sections/health`. Read dated entries with `GET /{id}/sections/health/measurements` (page, size). |
 | Reveal a sensitive value | `POST /{id}/reveal` (field code) |
 | Documents | `GET /{id}/documents`, `POST /{id}/documents/{typeId}/files` (upload), `PUT /{id}/documents/{docId}/status` (verify or reject), `GET /{id}/documents/{docId}/files/{fileId}` (short-lived download link) |
 | Status | `POST /{id}/status` (reason) |
@@ -530,6 +537,8 @@ Section rows (`sd_personal`, `sd_address`, `sd_health`...) are created together 
 Errors use the existing error format of the app. Validation messages are clear and per field.
 
 ### 4.3 Encryption and masking
+The [profile API](api_design/student_profiles.md#reveal-one-sensitive-value) masks sensitive values and audits individual reveals. The encryption and key management below are planned; the current storage converter does not encrypt data.
+
 - A JPA converter encrypts `S` columns with AES-256-GCM. Stored value = key id + random IV + cipher text, so keys can be rotated later.
 - The key comes from an environment secret (`STUDENT_DATA_KEY`), never from code or the database. Lost key = unreadable data, so it must be backed up with the other secrets.
 - Responses carry **masked** values (for example `XXXX-XXXX-1234`) unless the user has `student:reveal` **and** calls reveal; each reveal writes `sd_access_log`.
@@ -540,22 +549,24 @@ Errors use the existing error format of the app. Validation messages are clear a
 Match = same tenant, same date of birth, same first name (case-insensitive) and a matching contact mobile, including guardians. Returns up to 5 matches with name, DOB, Student ID and standard. Saving anyway needs a reason (stored in `sd_duplicate_override`). Admission number duplicates are blocked by the unique constraint.
 
 ### 4.5 Completion and "ready for registration"
-After each section save, the service recalculates `sd_completion` per section and the overall percent (weights from REQ section 7), and sets `ready_for_registration` (all M fields filled and all mandatory documents VERIFIED). Missing items are stored as readable text ("Birth certificate: pending"). Admission reads these through `StudentDirectoryApi`.
+After each section save, the service recalculates `sd_completion` and the [weighted average](api_design/student_profiles.md) of the five non-Health sections. Health keeps its own progress but never blocks `ready_for_registration`. All mandatory fields and verified, unexpired required documents still count. Admission reads the result and missing items through `StudentDirectoryApi`.
 
 ### 4.6 Change history
 A single service method applies every section update: it compares old and new values field by field, writes one `sd_change_log` row per changed field, and saves, in one transaction. Name, date of birth and gender edits are rejected without a `reason`.
 
 ### 4.7 Documents
-- `FileStorage` interface with two implementations: S3 compatible (Render and AWS) and local folder (developer laptop and tests).
-- Private bucket. Key pattern `org/{organizationId}/student/{studentId}/{documentId}/{fileId}`.
-- Upload goes through our API: size limit (default 5 MB), allowed types PDF, JPG, PNG checked by file content, not only by name. Virus scan is a hook (see open points).
+- The [document API](api_design/student_documents.md) uses `FileStorage`. The [current implementation](../technical_discussions/document_management/README.md) uses a local folder for development and tests. A [private S3 or R2 bucket](../technical_discussions/document_management/production_storage.md) is planned for production.
+- Key pattern: `org/{organizationId}/student/{studentId}/{documentId}/{random UUID}`. The final part is not the numeric file ID.
+- Upload goes through our API: maximum 2 MB (2,097,152 bytes) per file. Student photos accept JPG/JPEG and PNG only. Other types also accept PDF. The server validates content and extension. Virus scanning is a separate open point.
 - Download = permission check, then a link valid for 5 minutes. The bucket is never public.
 
 ### 4.8 Preview and PDF
 Server builds one HTML page from the profile (only sections the user may see, sensitive values masked unless allowed). **Preview** shows that HTML in the app; **Download** turns the same HTML into PDF, so both always match. Nothing is stored: generated on demand, logged in `sd_access_log`. Large requests are limited per user (a few downloads per minute).
 
 ### 4.9 Retention job (3 years after exit)
-Scheduled once a day. For students whose `exit_date` is older than 3 years and `pseudonymised_at` is empty: replace names, contacts, IDs, address, health and custom values with fixed placeholders, delete document files from storage, scrub `sd_change_log` values, set `pseudonymised_at`. Pseudonymised students are excluded from every query, list and API (no user can open them). The job processes in small batches and can be re-run safely. It writes a summary line to the log.
+The [retention job](../../../backend/src/main/java/com/student/management/students/job/StudentRetentionJob.java) runs daily at 03:00 server time (`students.retention.cron`; disabled on H2). It covers all schools, even after suspension or application removal. Only Inactive, TC Issued, Passed Out and Withdrawn students with an exit date strictly older than three calendar years and no `pseudonymised_at` qualify. Reactivation clears the exit date.
+
+Each transaction locks up to 50 students, clears identifying values across sections, document versions and history, and sets `pseudonymised_at`. Record numbers, event records and non-identifying counts remain. No user can open or list these profiles. After commit, the job removes every stored version. Nonzero file sizes mark pending cleanup and still count toward usage. Missing storage or failed removal leaves the file pending for the next run. The summary logs counts only. See [retention tests](../../../backend/src/test/java/com/student/management/students/api/StudentRetentionTest.java) and [file retry tests](../../../backend/src/test/java/com/student/management/students/api/StudentDocumentApiTest.java).
 
 ### 4.10 What other modules get
 `StudentDirectoryApi` (read only, tenant scoped): get by Student ID, list by ids, search by tenant and standard, primary contact, emergency contact, siblings, medical alert flag, completion state. It returns small read objects, never entities, and never health details or sensitive values.

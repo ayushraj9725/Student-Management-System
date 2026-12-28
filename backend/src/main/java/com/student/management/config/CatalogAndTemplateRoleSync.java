@@ -83,5 +83,20 @@ public class CatalogAndTemplateRoleSync implements ApplicationRunner {
             log.info("[CatalogSync] Synced {} missing capability permissions to template SCHOOL_ADMIN role (total: {})",
                     syncedAdminPerms, existingPermIds.size() + syncedAdminPerms);
         }
+
+        createTemplate(permMap, "REGISTRAR", "Academic records manager for enrollments and transcripts",
+                "student:read", "student:create", "student:update", "student:export", "course:read", "report:export");
+        createTemplate(permMap, "MEDICAL_STAFF", "Student health records and counselling notes",
+                "student:read", "student:health:read", "student:health:update", "student:health:counselling");
+        createTemplate(permMap, "TEACHER", "Instructional faculty with grading and attendance privileges",
+                "course:read", "attendance:mark", "grade:enter");
+    }
+
+    private void createTemplate(Map<String, Permission> permissions, String name, String description, String... codes) {
+        if (roleRepository.existsByNameAndOrganizationIdIsNull(name)) return;
+        Role role = roleRepository.save(new Role(null, name, description));
+        for (String code : codes) {
+            rolePermissionRepository.save(new RolePermission(role.getId(), permissions.get(code).getId()));
+        }
     }
 }

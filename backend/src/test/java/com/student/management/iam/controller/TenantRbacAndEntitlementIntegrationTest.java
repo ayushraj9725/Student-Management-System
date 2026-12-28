@@ -204,12 +204,35 @@ class TenantRbacAndEntitlementIntegrationTest {
     }
 
     @Test
-    @DisplayName("IT-05: DataInitializer idempotently syncs all PermissionCatalog entries into DB")
+    @DisplayName("IT-05: CatalogAndTemplateRoleSync seeds all PermissionCatalog entries")
     void testPermissionCatalogSeededIdempotently() {
         for (PermissionCatalog.PermissionDefinition def : PermissionCatalog.allDefinitions()) {
             assertTrue(permissionRepository.existsByCode(def.code()),
                     "Missing seeded permission code: " + def.code());
         }
+    }
+
+    @Test
+    void studentTemplateDefaultsAreVisibleThroughTheRolePicker() throws Exception {
+        var result = mockMvc.perform(get("/api/v1/iam/roles")
+                        .header("Authorization", "Bearer " + principalAToken)
+                        .header("X-Tenant-ID", schoolA.getId().toString()))
+                .andExpect(status().isOk()).andReturn();
+        Map<String, Set<String>> templates = new HashMap<>();
+        for (var role : objectMapper.readTree(result.getResponse().getContentAsString())) {
+            if (role.hasNonNull("organizationId")) continue;
+            Set<String> codes = new HashSet<>();
+            for (var permission : role.path("permissions")) {
+                String code = permission.path("code").asText();
+                if (code.startsWith("student:")) assertTrue(codes.add(code));
+            }
+            assertNull(templates.put(role.path("name").asText(), codes));
+        }
+        assertEquals(Set.of("student:read", "student:create", "student:update", "student:export"), templates.get("REGISTRAR"));
+        assertEquals(Set.of("student:read", "student:health:read", "student:health:update", "student:health:counselling"),
+                templates.get("MEDICAL_STAFF"));
+        assertEquals(Set.of(), templates.get("TEACHER"));
+        assertTrue(templates.get("SCHOOL_ADMIN").containsAll(templates.get("MEDICAL_STAFF")));
     }
 
     @Test
@@ -224,6 +247,7 @@ class TenantRbacAndEntitlementIntegrationTest {
         Set<String> codesA = extractPermissionCodes(resA);
         assertTrue(codesA.contains("finance:collect"));
         assertTrue(codesA.contains("student:read"));
+        assertTrue(codesA.contains("student:health:counselling"));
         assertTrue(codesA.contains("rbac:manage"));
         assertFalse(codesA.contains("academic:read"), "School A has ACADEMIC_MANAGEMENT disabled");
 
@@ -236,6 +260,7 @@ class TenantRbacAndEntitlementIntegrationTest {
         Set<String> codesB = extractPermissionCodes(resB);
         assertTrue(codesB.contains("attendance:mark"));
         assertTrue(codesB.contains("academic:read"));
+        assertFalse(codesB.contains("student:health:counselling"));
         assertTrue(codesB.contains("rbac:manage"));
         assertFalse(codesB.contains("finance:collect"), "School B has FEES_FINANCE disabled");
     }

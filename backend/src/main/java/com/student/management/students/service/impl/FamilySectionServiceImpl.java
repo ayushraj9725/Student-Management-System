@@ -112,7 +112,7 @@ public class FamilySectionServiceImpl implements FamilySectionService {
         f.email("email", d.email(), p.getEmail(), p::setEmail);
         f.flag("primary", d.primary(), p.isPrimary(), p::setPrimary, false);
         f.flag("feePayer", d.feePayer(), p.isFeePayer(), p::setFeePayer, false);
-        f.text("qualification", d.qualification(), p.getQualification(), p::setQualification, 100);
+        f.lookup("qualification", d.qualification(), p.getQualification(), p::setQualification);
         f.text("occupation", d.occupation(), p.getOccupation(), p::setOccupation, 100);
         f.text("organisationDesignation", d.organisationDesignation(), p.getOrganisationDesignation(), p::setOrganisationDesignation, 200);
         f.text("annualIncome", d.annualIncome(), p.getAnnualIncome(), p::setAnnualIncome, 100);

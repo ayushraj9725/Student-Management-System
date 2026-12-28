@@ -14,13 +14,19 @@ import static com.student.management.students.security.StudentSection.*;
 
 public final class ProfileRequirements {
     private static final Map<StudentSection, Integer> WEIGHTS = Map.of(
-            PERSONAL, 30, ADDRESS, 10, PARENTS, 25, PREVIOUS, 10, HEALTH, 10, DOCUMENTS, 15);
+            PERSONAL, 30, ADDRESS, 10, PARENTS, 25, PREVIOUS, 10, DOCUMENTS, 15);
+    private static final int TOTAL_WEIGHT = WEIGHTS.values().stream().mapToInt(Integer::intValue).sum();
+
+    public static boolean hasRequiredSections(Map<StudentSection, Progress> sections) {
+        return sections.keySet().containsAll(WEIGHTS.keySet());
+    }
 
     /** Rounding must never mark an incomplete profile as ready. */
     public static Progress overall(Map<StudentSection, Progress> sections) {
         int weighted = WEIGHTS.entrySet().stream().mapToInt(e -> e.getValue() * sections.get(e.getKey()).percent()).sum();
-        var missing = sections.values().stream().flatMap(p -> p.missingItems().stream()).toList();
-        return new Progress(missing.isEmpty() ? 100 : Math.min(99, Math.round(weighted / 100f)), missing);
+        var missing = sections.entrySet().stream().filter(e -> e.getKey() != HEALTH)
+                .flatMap(e -> e.getValue().missingItems().stream()).toList();
+        return new Progress(missing.isEmpty() ? 100 : Math.min(99, Math.round((float) weighted / TOTAL_WEIGHT)), missing);
     }
 
     private ProfileRequirements() {}
@@ -107,7 +113,7 @@ public final class ProfileRequirements {
     public static Progress health(String specialNeeds, Boolean consent, String type, String percent, String certificate) {
         var r = new ProfileRequirements();
         r.require("Emergency medical treatment consent", consent);
-        if ("Y".equals(specialNeeds)) {
+        if (Boolean.TRUE.equals(consent) && "Y".equals(specialNeeds)) {
             r.require("Disability type", type);
             r.require("Disability percentage", percent);
             r.require("Disability certificate details", certificate);
@@ -117,10 +123,6 @@ public final class ProfileRequirements {
 
     public static Progress documents(List<Check> checklist) {
         var r = new ProfileRequirements();
-        if (checklist.isEmpty()) {
-            r.require("Photo: pending", null);
-            r.require("Birth certificate: pending", null);
-        }
         for (var item : checklist) {
             if (!"M".equals(item.requirement())) continue;
             String status = item.status() == null ? "pending" : item.status().toLowerCase(Locale.ROOT);

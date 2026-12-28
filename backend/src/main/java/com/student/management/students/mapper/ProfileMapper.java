@@ -1,14 +1,19 @@
 package com.student.management.students.mapper;
 
 import com.student.management.shared.context.CallerContext.Caller;
+import com.student.management.students.dto.response.FieldResponse.Answer;
+import com.student.management.students.dto.response.RevealedField;
 import com.student.management.students.dto.response.StudentProfile.*;
 import com.student.management.students.entity.*;
 import com.student.management.students.security.SensitiveValueMasker;
+import com.student.management.students.security.StudentSection;
 import com.student.management.students.service.FamilySectionService.Household;
 import com.student.management.students.util.BirthDateWords;
 import com.student.management.students.validation.ProfileFields;
 import org.mapstruct.*;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +22,13 @@ import java.util.Map;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR,
         imports = {BirthDateWords.class, ProfileFields.class})
 public interface ProfileMapper {
+    RevealedField revealed(String fieldCode, String value);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "ipAddress", ignore = true)
+    StudentAccessLog access(Caller caller, Long studentId, String action, String section, String fieldCode,
+                            ZonedDateTime accessedAt);
+
     @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
     PersonalDetails newPersonal(Long organizationId, Long studentId, String dobInWords);
 
@@ -31,6 +43,29 @@ public interface ProfileMapper {
 
     @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
     HealthDetails newHealth(Long organizationId, Long studentId);
+
+    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
+    HealthMeasurement newMeasurement(Long organizationId, Long studentId, LocalDate measuredOn,
+                                     BigDecimal heightCm, BigDecimal weightKg);
+
+    Measurement measurement(HealthMeasurement measurement);
+
+    @Mapping(target = "hospitalDoctorName", qualifiedByName = "hidden")
+    @Mapping(target = "hospitalDoctorPhone", qualifiedByName = "hidden")
+    @Mapping(target = "allergies", qualifiedByName = "hidden")
+    @Mapping(target = "chronicConditions", qualifiedByName = "hidden")
+    @Mapping(target = "medication", qualifiedByName = "hidden")
+    @Mapping(target = "vaccinationNote", qualifiedByName = "hidden")
+    @Mapping(target = "visionHearingSpeech", qualifiedByName = "hidden")
+    @Mapping(target = "disabilityType", qualifiedByName = "hidden")
+    @Mapping(target = "disabilityPercent", qualifiedByName = "hidden")
+    @Mapping(target = "disabilityCertificateDetails", qualifiedByName = "hidden")
+    @Mapping(target = "supportPlan", qualifiedByName = "hidden")
+    @Mapping(target = "dietaryRestrictions", qualifiedByName = "hidden")
+    @Mapping(target = "insuranceProvider", qualifiedByName = "hidden")
+    @Mapping(target = "insurancePolicyNumber", qualifiedByName = "hidden")
+    @Mapping(target = "counsellingNote", expression = "java(counselling ? hidden(details.getCounsellingNote()) : null)")
+    Health health(HealthDetails details, boolean medicalAlert, @Context boolean counselling);
 
     @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
     ParentDetails newContact(Long organizationId, Long studentId, String relationship);
@@ -59,10 +94,11 @@ public interface ProfileMapper {
 
     @Named("visibleItems")
     default List<String> visibleItems(Map<String, Progress> sections) {
-        return sections.values().stream().flatMap(p -> p.missingItems().stream()).toList();
+        return sections.entrySet().stream().filter(e -> !StudentSection.HEALTH.code().equals(e.getKey()))
+                .flatMap(e -> e.getValue().missingItems().stream()).toList();
     }
 
-    Section section(Long version, String section, String label, boolean canUpdate, Data data);
+    Section section(Long version, String section, String label, boolean canUpdate, Data data, List<Answer> customFields);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "changedBy", source = "caller.userId")
@@ -103,6 +139,7 @@ public interface ProfileMapper {
 
     @Mapping(target = "oldValue", expression = "java(ProfileFields.mask(row.getFieldCode(), row.getOldValue()))")
     @Mapping(target = "newValue", expression = "java(ProfileFields.mask(row.getFieldCode(), row.getNewValue()))")
+    @Mapping(target = "reason", expression = "java(\"health\".equals(row.getSection()) ? hidden(row.getReason()) : row.getReason())")
     Change change(StudentChangeLog row);
 
     @Named("hidden")

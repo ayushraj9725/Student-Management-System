@@ -58,18 +58,24 @@ Each step is a small commit set; nothing starts before the previous step is gree
 - **You check:** fill a full profile and watch the percent move.
 
 ### Step 4: Documents
-- Document types settings, upload with type and size checks, verify and reject (reason), versions, expiry status.
+- School settings: seven defaults plus custom types, activation, sensitivity, mandatory/optional/conditional. Transfer certificate applies when first-time admission is false; category certificate applies only on an explicit category benefit claim.
+- Student photos: JPG/JPEG or PNG only, even after renaming the type. Other documents also allow PDF. Validate content and enforce 2 MB (2,097,152 bytes). Keep replaced versions subject to retention; count all stored versions in school usage.
+- Document update permission allows upload and review. Self-verification is allowed unless the school requires another reviewer. Rejection requires a reason. Sensitive files also require `student:reveal`.
+- Check the profile version on writes. Bind five-minute links to the caller, school, student and file; audit downloads. No document is required for creation. Only verified, unexpired required documents count towards the Documents weight (15 of 90) and registration readiness. Expiry dates are inclusive.
 - `FileStorage`: local folder now; S3 implementation once the bucket is confirmed.
 - **Tests:** wrong type or oversize rejected; file content check (a renamed `.exe` is refused); new upload keeps old version; verify requires permission; download link only for allowed users and other tenants get 404; completion reacts to mandatory documents.
 - **You check:** upload a real PDF and photo.
 
 ### Step 5: Health
-- Health section, height and weight history, `medical_alert` flag.
-- **Tests:** Health hidden for `student:read` holders; visible with health permissions; alert flag set and cleared; other modules' API returns the flag only.
+- [Health API](api_design/student_health.md): guardian consent, masked medical text, restricted counselling notes, dated height and weight history and the `medical_alert` flag. Health uses the shared student version, history and completion transaction.
+- New system templates: registrar includes `student:export`, medical staff includes Health and counselling, and teachers have no Student access. Review existing non-admin templates separately. No automatic staff assignments.
+- **Tests:** Health hidden for `student:read` holders; visible with health permissions; alert flag set and cleared; other modules' API returns the flag only. With all other sections complete, confirm 100% and registration readiness for unanswered consent, refusal and partially completed Health. Check both schools and colleges.
+- **You check:** record consent, an allergy and a measurement. Confirm the registrar sees the alert but cannot read Health. Clear the allergy and check that the measurement remains.
 
 ### Step 6: Custom fields and lists
-- Custom field settings (max 20, four types, retire not delete), values in section forms, dropdown lists with tenant additions.
-- **Tests:** the 21st field is refused, including two requests at the same moment; type cannot change; retired field hidden but data kept; value type validation; follows its section's permission.
+- [School settings](api_design/school_settings.md#custom-fields-and-lists): up to 20 active fields, four types, retirement without deletion and shared lists with school additions. [Section answers](api_design/student_profiles.md#custom-answers) follow the host section's permissions and the student version.
+- **Tests:** race two requests for the last slot, refuse the 21st field, protect types and saved choices, retain answers after retirement, validate all four types and check tenant isolation, consent, masking, rollback, readiness and query counts.
+- **You check:** add a required bus stop dropdown, save an answer and retire the field. Confirm it disappears from the form and completion checklist, but remains in the authorized history.
 
 ### Step 7: Preview and PDF
 - HTML profile preview, PDF download, emergency card, section selection, access log, rate limit.
@@ -122,6 +128,5 @@ Each step is a small commit set; nothing starts before the previous step is gree
 | Stale edits | The client sends the `version` it saw; a different current version gives 409. |
 
 **Noted and deferred**
-- Default roles for new schools (registrar gets `student:export`; a medical staff template role): moved to Step 5 (Health), where the medical role first has a use.
 - Synthetic tests cover 50,000 prefix matches and page query counts. Production latency and index decisions require representative workload measurements.
 

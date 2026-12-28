@@ -2,6 +2,7 @@ package com.student.management.students.service;
 
 import com.student.management.students.dto.request.ProfileRequest;
 import com.student.management.students.dto.request.CreateStudentRequest.ParentContact;
+import com.student.management.students.dto.response.FieldResponse.Answer;
 import com.student.management.students.dto.response.StudentProfile.Data;
 import com.student.management.students.dto.response.StudentProfile.Section;
 import com.student.management.students.entity.Student;
@@ -23,5 +24,6 @@ public interface ProfileSectionService {
     Data edit(Student student, ProfileRequest.Data request, List<Change> changes, boolean admin,
               ProfileCompletionService.Snapshot snapshot);
 
-    Section response(Student student, StudentSection section, boolean canUpdate, boolean college, Data data);
+    Section response(Student student, StudentSection section, boolean canUpdate, boolean college, Data data,
+                     List<Answer> customFields);
 }

@@ -261,13 +261,15 @@ erDiagram
         text options
         boolean sensitive
         boolean retired
+        int active_slot UK "1 to 20 per organization, null if retired"
+        bigint version
         int sort_order
     }
     sd_custom_field_value {
         bigint id PK
         bigint student_id FK "sd_student.id, unique with custom_field_id"
         bigint custom_field_id FK "sd_custom_field.id"
-        text value "S when the field is sensitive"
+        text field_value "S when the field is sensitive"
     }
     sd_lookup_value {
         bigint id PK
@@ -277,6 +279,7 @@ erDiagram
         varchar label
         int sort_order
         boolean active
+        bigint version
     }
 ```
 `sd_lookup_value` has no foreign key from other tables. Section tables store the value `code` (for example `nationality_code`), and the service checks it against this list.

@@ -11,6 +11,8 @@ public interface StudentProfileService {
     /** Apply a versioned patch together with its audit trail and new completion score. */
     Section save(String slug, Long id, ProfileRequest.Edit<?> request);
 
+    PageResponse<Measurement> measurements(String slug, Long id, int page, int size);
+
     /** Include missing items only for readable sections. */
     Completion completion(String slug, Long id);
 

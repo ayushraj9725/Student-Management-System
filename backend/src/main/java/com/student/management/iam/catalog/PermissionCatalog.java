@@ -37,8 +37,11 @@ public final class PermissionCatalog {
             def("student:previous:update", "Edit only the previous school or college section of a student profile", "STUDENT_MANAGEMENT"),
             def("student:documents:read", "View only the documents section of a student profile", "STUDENT_MANAGEMENT"),
             def("student:documents:update", "Upload and verify documents in a student profile", "STUDENT_MANAGEMENT"),
+            def("student:custom:read", "View only the Custom tab of a student profile", "STUDENT_MANAGEMENT"),
+            def("student:custom:update", "Edit only the Custom tab of a student profile", "STUDENT_MANAGEMENT"),
             def("student:health:read", "View the health section of a student profile", "STUDENT_MANAGEMENT"),
             def("student:health:update", "Edit the health section of a student profile", "STUDENT_MANAGEMENT"),
+            def("student:health:counselling", "Access counselling notes with the corresponding health permission", "STUDENT_MANAGEMENT"),
 
             // ADMISSIONS
             def("admission:read", "View admission enquiries and applicant files", "ADMISSIONS"),

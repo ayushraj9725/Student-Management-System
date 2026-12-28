@@ -36,11 +36,12 @@ import static com.student.management.students.security.StudentSection.*;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class StudentProfileServiceImpl implements StudentProfileService {
-    private static final Map<String, StudentSection> SECTIONS = Map.of("personal", PERSONAL, "address", ADDRESS,
-            "parents", PARENTS, "previous-institution", PREVIOUS);
     private final StudentRepository students;
     private final StudentDirectoryService directory;
     private final ProfileSectionService sections;
+    private final CustomAnswerService answers;
+    private final LookupService lookups;
+    private final HealthSectionService health;
     private final StudentHistoryService history;
     private final ProfileCompletionService completion;
     private final PermissionChecker perm;
@@ -52,8 +53,8 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     @Override
     public Section read(String slug, Long id, String path) {
         var caller = CallerContext.require(slug, false);
-        var section = SECTIONS.get(path);
-        if (section == null) throw new ResourceNotFoundException("Section not found.");
+        var section = Arrays.stream(StudentSection.values()).filter(candidate -> candidate.path().equals(path))
+                .findFirst().orElseThrow(() -> new ResourceNotFoundException("Section not found."));
         var held = permissions();
         if (!SectionPermissionPolicy.canRead(section, held)) throw denied(caller, id, "student_section_read", section);
         var student = directory.requireStudent(caller, id);
@@ -65,9 +66,10 @@ public class StudentProfileServiceImpl implements StudentProfileService {
             college = institution.college();
         }
         var data = sections.read(student, section, section == PARENTS && perm.has("rbac:manage"));
+        var customFields = answers.read(student, section);
         log.debug("operation=student_section_read outcome=success organizationId={} userId={} studentId={} section={}",
                 caller.organizationId(), caller.userId(), id, section);
-        return sections.response(student, section, editable, college, data);
+        return sections.response(student, section, editable, college, data, customFields);
     }
 
     private OrganizationDirectory.Institution institution(Caller caller) {
@@ -101,6 +103,8 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         var snapshot = completion.prepare(student, section);
         boolean admin = section == PARENTS && perm.has("rbac:manage");
         var data = sections.edit(student, request.data(), changes, admin, snapshot);
+        lookups.validateChanges(caller.organizationId(), changes);
+        var customFields = answers.edit(student, section, data, request.customValues(), changes);
         history.record(caller, student.getId(), section, changes, request.reason());
         completion.refresh(student, snapshot);
         if (!changes.isEmpty()) student.setUpdatedAt(ZonedDateTime.now());
@@ -108,7 +112,20 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         int count = changes.size();
         StudentWriteLog.afterCommit(() -> log.info("operation=student_section_save outcome=success organizationId={} userId={} studentId={} section={} changes={}",
                 caller.organizationId(), caller.userId(), student.getId(), section, count));
-        return sections.response(student, section, true, section == PREVIOUS && institution(caller).college(), data);
+        return sections.response(student, section, true, section == PREVIOUS && institution(caller).college(), data, customFields);
+    }
+
+    @Override
+    public PageResponse<Measurement> measurements(String slug, Long id, int page, int size) {
+        var caller = CallerContext.require(slug, false);
+        if (!SectionPermissionPolicy.canRead(HEALTH, permissions())) {
+            throw denied(caller, id, "student_measurements", HEALTH);
+        }
+        var student = directory.requireStudent(caller, id);
+        var result = health.measurements(student, CallerContext.page(page, size));
+        log.debug("operation=student_measurements outcome=success organizationId={} userId={} studentId={} results={}",
+                caller.organizationId(), caller.userId(), id, result.content().size());
+        return result;
     }
 
     /** Return the overall score, but never expose missing items from an unreadable section. */
@@ -169,13 +186,6 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     }
 
     private Set<String> permissions() {
-        Set<String> held = new HashSet<>();
-        if (perm.has(SectionPermissionPolicy.READ)) held.add(SectionPermissionPolicy.READ);
-        if (perm.has(SectionPermissionPolicy.UPDATE)) held.add(SectionPermissionPolicy.UPDATE);
-        for (StudentSection section : StudentSection.values()) {
-            if (perm.has(section.readPermission())) held.add(section.readPermission());
-            if (perm.has(section.updatePermission())) held.add(section.updatePermission());
-        }
-        return held;
+        return SectionPermissionPolicy.heldBy(perm);
     }
 }

@@ -26,6 +26,8 @@ public final class ProfileFields {
     }
 
     public static String mask(String code, String value) {
+        if (code.startsWith("health.") || code.startsWith("custom.private.")) return SensitiveValueMasker.maskText(value);
+        if (code.startsWith("custom.")) return value;
         String key = code.substring(code.lastIndexOf('.') + 1);
         if (IDENTIFIERS.contains(key)) return SensitiveValueMasker.maskIdentifier(value);
         return PRIVATE.contains(key) ? SensitiveValueMasker.maskText(value) : value;
@@ -35,14 +37,21 @@ public final class ProfileFields {
         text(key, patch, old, setter, max, Function.identity());
     }
 
+    /** Keep unchanged legacy text; new list entries use the canonical code. */
+    public void lookup(String key, Patch<String> patch, String old, Consumer<String> setter) {
+        if (patch == null || Objects.equals(patch.value(), old)) return;
+        text(key, patch, old, setter, 40, value -> value.toUpperCase(Locale.ROOT));
+    }
+
     /** Only the exact mask returned for the existing value can be echoed as a no-op. */
     void text(String key, Patch<String> patch, String old, Consumer<String> setter, int max, Function<String, String> normalize) {
         if (patch == null) return;
         String input = patch.value() == null ? null : patch.value().strip();
         if (input != null && input.isEmpty()) input = null;
         if (input != null && (input.length() > max || input.indexOf(0) >= 0)) throw invalid(key);
-        if (input != null && input.startsWith(SensitiveValueMasker.HIDDEN) && (PRIVATE.contains(key) || IDENTIFIERS.contains(key))) {
-            if (!input.equals(mask(key, old))) throw invalid(key);
+        if (input != null && input.startsWith(SensitiveValueMasker.HIDDEN)
+                && (prefix.equals("health") || PRIVATE.contains(key) || IDENTIFIERS.contains(key))) {
+            if (!input.equals(mask(prefix + "." + key, old))) throw invalid(key);
             return;
         }
         change(key, old, input == null ? null : normalize.apply(input), setter);

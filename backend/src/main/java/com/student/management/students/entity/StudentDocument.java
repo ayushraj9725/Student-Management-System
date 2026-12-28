@@ -1,6 +1,7 @@
 package com.student.management.students.entity;
 
 import com.student.management.shared.entity.TenantScopedEntity;
+import com.student.management.students.crypto.SensitiveTextConverter;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -27,6 +28,7 @@ public class StudentDocument extends TenantScopedEntity {
     @Column(name = "document_type_id", nullable = false, updatable = false)
     private Long documentTypeId;
 
+    @Convert(converter = SensitiveTextConverter.class)
     @Column(name = "document_number", length = 100)
     private String documentNumber;
 

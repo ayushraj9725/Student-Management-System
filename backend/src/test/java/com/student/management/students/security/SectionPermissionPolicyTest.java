@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SectionPermissionPolicyTest {
 
-    private static final Set<StudentSection> NON_HEALTH = Set.of(PERSONAL, ADDRESS, PARENTS, PREVIOUS, DOCUMENTS);
+    private static final Set<StudentSection> NON_HEALTH = Set.of(PERSONAL, ADDRESS, PARENTS, PREVIOUS, DOCUMENTS, CUSTOM);
 
     @Test
     void generalReadCoversEverySectionExceptHealth() {

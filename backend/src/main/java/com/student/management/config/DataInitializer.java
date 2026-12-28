@@ -2,12 +2,6 @@ package com.student.management.config;
 
 import com.student.management.iam.user.entity.User;
 import com.student.management.iam.user.repository.UserRepository;
-import com.student.management.iam.entity.Permission;
-import com.student.management.iam.entity.Role;
-import com.student.management.iam.entity.RolePermission;
-import com.student.management.iam.repository.PermissionRepository;
-import com.student.management.iam.repository.RolePermissionRepository;
-import com.student.management.iam.repository.RoleRepository;
 import com.student.management.platform.entity.SubscriptionPlan;
 import com.student.management.platform.repository.SubscriptionPlanRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -18,10 +12,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.*;
+import java.util.Locale;
 
 /**
- * Local-development bootstrap: subscription plans, the permission catalog, template roles, and the
+ * Local-development bootstrap: subscription plans and the
  * platform super admin. It never creates a school or any school-level user; schools are onboarded
  * through the platform console.
  */
@@ -51,9 +45,6 @@ public class DataInitializer {
             @Value("${spring.datasource.url:}") String datasourceUrl,
             UserRepository userRepository,
             SubscriptionPlanRepository subscriptionPlanRepository,
-            PermissionRepository permissionRepository,
-            RoleRepository roleRepository,
-            RolePermissionRepository rolePermissionRepository,
             PasswordEncoder passwordEncoder
     ) {
         return args -> {
@@ -79,70 +70,7 @@ public class DataInitializer {
                 log.info("Seeded 3 subscription plans: FREE, STANDARD, ENTERPRISE");
             }
 
-            // 3. Seed / Sync System Permission Capabilities Catalog idempotently
-            Map<String, Permission> permMap = new HashMap<>();
-            for (Permission existing : permissionRepository.findAll()) {
-                permMap.put(existing.getCode(), existing);
-            }
-            int addedPerms = 0;
-            for (com.student.management.iam.catalog.PermissionCatalog.PermissionDefinition def :
-                    com.student.management.iam.catalog.PermissionCatalog.allDefinitions()) {
-                if (!permMap.containsKey(def.code())) {
-                    Permission saved = permissionRepository.save(new Permission(def.code(), def.description()));
-                    permMap.put(saved.getCode(), saved);
-                    addedPerms++;
-                }
-            }
-            if (addedPerms > 0) {
-                log.info("Synced {} capability permissions from PermissionCatalog (total: {})", addedPerms, permMap.size());
-            }
-
-            // 4. Seed Standard Template Roles (SCHOOL_ADMIN, TEACHER, REGISTRAR)
-            if (roleRepository.count() == 0) {
-                Role adminRole = roleRepository.save(new Role(null, "SCHOOL_ADMIN", "Full administrative control within the school"));
-                Role teacherRole = roleRepository.save(new Role(null, "TEACHER", "Instructional faculty with grading and attendance privileges"));
-                Role registrarRole = roleRepository.save(new Role(null, "REGISTRAR", "Academic records manager for enrollments and transcripts"));
-
-                for (Permission p : permMap.values()) {
-                    rolePermissionRepository.save(new RolePermission(adminRole.getId(), p.getId()));
-                }
-
-                for (String code : Arrays.asList("student:read", "course:read", "attendance:mark", "grade:enter")) {
-                    Permission p = permMap.get(code);
-                    if (p != null) {
-                        rolePermissionRepository.save(new RolePermission(teacherRole.getId(), p.getId()));
-                    }
-                }
-
-                for (String code : Arrays.asList("student:read", "student:create", "student:update", "course:read", "report:export")) {
-                    Permission p = permMap.get(code);
-                    if (p != null) {
-                        rolePermissionRepository.save(new RolePermission(registrarRole.getId(), p.getId()));
-                    }
-                }
-                log.info("Seeded 3 template roles: SCHOOL_ADMIN, TEACHER, REGISTRAR with capabilities");
-            }
-
-            // 4b. Idempotently sync new PermissionCatalog capabilities into template SCHOOL_ADMIN role
-            roleRepository.findByNameAndOrganizationIdIsNull("SCHOOL_ADMIN").ifPresent(adminRole -> {
-                java.util.Set<Long> existingPermIds = rolePermissionRepository.findAllByRoleId(adminRole.getId())
-                        .stream()
-                        .map(RolePermission::getPermissionId)
-                        .collect(java.util.stream.Collectors.toSet());
-                int syncedAdminPerms = 0;
-                for (Permission p : permMap.values()) {
-                    if (!existingPermIds.contains(p.getId())) {
-                        rolePermissionRepository.save(new RolePermission(adminRole.getId(), p.getId()));
-                        syncedAdminPerms++;
-                    }
-                }
-                if (syncedAdminPerms > 0) {
-                    log.info("Synced {} new capability permissions to template SCHOOL_ADMIN role (total: {})",
-                            syncedAdminPerms, existingPermIds.size() + syncedAdminPerms);
-                }
-            });
-
-            // 5. Seed the platform super admin, the only account created at platform level.
+            // 2. Seed the platform super admin, the only account created at platform level.
             // School heads and every other school user are created through tenant onboarding.
             User platformSuperAdmin = userRepository.findByUsername("superadmin").orElse(null);
             if (platformSuperAdmin == null) {

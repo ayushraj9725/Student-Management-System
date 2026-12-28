@@ -1,5 +1,6 @@
 package com.student.management.students.service.impl;
 
+import com.student.management.iam.api.PermissionChecker;
 import com.student.management.shared.dto.PageResponse;
 import com.student.management.shared.context.CallerContext;
 import com.student.management.shared.context.CallerContext.Caller;
@@ -9,6 +10,7 @@ import com.student.management.students.mapper.ProfileMapper;
 import com.student.management.students.service.StudentHistoryService;
 import com.student.management.students.validation.ProfileFields;
 import com.student.management.students.repository.StudentChangeLogRepository;
+import com.student.management.students.security.StudentPermissions;
 import com.student.management.students.security.StudentSection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,13 +31,15 @@ public class StudentHistoryServiceImpl implements StudentHistoryService {
     private static final Set<String> IDENTITY = Set.of("personal.firstName", "personal.middleName", "personal.lastName",
             "personal.singleName", "personal.dateOfBirth", "personal.gender");
     private final StudentChangeLogRepository history;
+    private final PermissionChecker perm;
     private final ProfileMapper mapper;
 
     /** Apply section and custody permissions before pagination so totals cannot leak restricted changes. */
     @Override
     public PageResponse<Change> read(Caller caller, Long id, Set<StudentSection> allowed, boolean admin, int page, int size) {
         var readable = allowed.stream().map(StudentSection::code).collect(Collectors.toSet());
-        var rows = history.history(caller.organizationId(), id, readable, admin, CallerContext.page(page, size));
+        boolean counselling = allowed.contains(StudentSection.HEALTH) && perm.has(StudentPermissions.COUNSELLING);
+        var rows = history.history(caller.organizationId(), id, readable, admin, counselling, CallerContext.page(page, size));
         log.debug("operation=student_history outcome=success organizationId={} userId={} studentId={} results={}",
                 caller.organizationId(), caller.userId(), id, rows.getNumberOfElements());
         return PageResponse.of(rows, mapper::change);

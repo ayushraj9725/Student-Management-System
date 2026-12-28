@@ -1,7 +1,10 @@
 package com.student.management.students.security;
 
+import com.student.management.iam.api.PermissionChecker;
+
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -21,6 +24,17 @@ public final class SectionPermissionPolicy {
     private static final String PREFIX = "student:";
 
     private SectionPermissionPolicy() {
+    }
+
+    public static Set<String> heldBy(PermissionChecker perm) {
+        Set<String> held = new HashSet<>();
+        if (perm.has(READ)) held.add(READ);
+        if (perm.has(UPDATE)) held.add(UPDATE);
+        for (StudentSection section : StudentSection.values()) {
+            if (perm.has(section.readPermission())) held.add(section.readPermission());
+            if (perm.has(section.updatePermission())) held.add(section.updatePermission());
+        }
+        return held;
     }
 
     public static boolean canViewDirectory(Collection<String> permissions) {

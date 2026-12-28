@@ -3,15 +3,20 @@ package com.student.management.platform.repository;
 import com.student.management.platform.entity.Organization;
 import com.student.management.platform.api.OrganizationDirectory.Institution;
 import com.student.management.platform.enums.OrganizationStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface OrganizationRepository extends JpaRepository<Organization, Long> {
+
+    @Query("select o.id from Organization o where o.id > :afterId order by o.id")
+    List<Long> retentionIdsAfter(@Param("afterId") long afterId, Pageable page);
 
     interface TenantSummary {
         Long getId();

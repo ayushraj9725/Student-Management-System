@@ -51,6 +51,9 @@ public class PersonalDetails extends TenantScopedEntity {
     @Column(name = "social_category", columnDefinition = "TEXT")
     private String socialCategory;
 
+    @Column(name = "category_benefit_claimed")
+    private Boolean categoryBenefitClaimed;
+
     @Convert(converter = SensitiveTextConverter.class)
     @Column(name = "minority_status", columnDefinition = "TEXT")
     private String minorityStatus;

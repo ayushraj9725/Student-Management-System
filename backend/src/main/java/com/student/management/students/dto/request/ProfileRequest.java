@@ -9,6 +9,7 @@ import lombok.Builder;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public final class ProfileRequest {
     private ProfileRequest() {}
@@ -22,9 +23,28 @@ public final class ProfileRequest {
 
     @Builder
     public record Edit<T extends Data>(@NotNull Long version, @Size(max = 500) String reason,
-                                       @NotNull T data) implements StrictInput {}
+                                       @NotNull T data, Patch<Map<String, Object>> customValues) implements StrictInput {}
 
-    public sealed interface Data extends StrictInput permits Personal, Address, Family, Previous {}
+    public sealed interface Data extends StrictInput permits Personal, Address, Family, Previous, Health, Documents, Custom {}
+
+    @Builder
+    public record Documents() implements Data {}
+
+    @Builder
+    public record Custom() implements Data {}
+
+    @Builder
+    public record Health(
+            Patch<Boolean> emergencyTreatmentConsent, Patch<String> hospitalDoctorName, Patch<String> hospitalDoctorPhone,
+            Patch<String> allergies, Patch<String> chronicConditions, Patch<String> medication, Patch<String> vaccinationNote,
+            Patch<String> visionHearingSpeech, Patch<String> disabilityType, Patch<String> disabilityPercent,
+            Patch<String> disabilityCertificateDetails, Patch<String> supportPlan, Patch<String> dietaryRestrictions,
+            Patch<String> insuranceProvider, Patch<String> insurancePolicyNumber, Patch<String> counsellingNote,
+            Patch<Measurement> measurement) implements Data {}
+
+    @Builder
+    public record Measurement(Patch<LocalDate> measuredOn, Patch<BigDecimal> heightCm,
+                              Patch<BigDecimal> weightKg) implements StrictInput {}
 
     @Builder
     public record Personal(
@@ -32,7 +52,7 @@ public final class ProfileRequest {
             Patch<LocalDate> dateOfBirth, Patch<String> gender, Patch<String> nameAsPerGovtId, Patch<String> nickname,
             Patch<String> nameLocalScript, Patch<String> nationalityCode, Patch<String> motherTongueCode,
             Patch<String> placeOfBirth, Patch<String> religion, Patch<String> socialCategory, Patch<String> minorityStatus,
-            Patch<String> bloodGroup, Patch<String> identificationMarks, Patch<String> specialNeeds,
+            Patch<Boolean> categoryBenefitClaimed, Patch<String> bloodGroup, Patch<String> identificationMarks, Patch<String> specialNeeds,
             Patch<String> specialNeedsType, Patch<String> birthCertificateNumber, Patch<String> governmentId,
             Patch<Boolean> governmentIdConsent, Patch<String> pen, Patch<String> apaar,
             Patch<String> studentMobile, Patch<String> studentEmail) implements Data {}

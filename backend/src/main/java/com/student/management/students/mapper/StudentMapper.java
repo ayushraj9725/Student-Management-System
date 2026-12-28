@@ -5,9 +5,11 @@ import com.student.management.students.api.StudentDirectoryApi.RegistrationState
 import com.student.management.students.api.StudentSummary;
 import com.student.management.students.dto.request.CreateStudentRequest;
 import com.student.management.students.dto.request.StandardRequest;
+import com.student.management.students.dto.response.CompletionRow;
 import com.student.management.students.dto.response.DuplicateMatch;
 import com.student.management.students.dto.response.StandardResponse;
 import com.student.management.students.dto.response.StudentProfile.Completion;
+import com.student.management.students.dto.response.StudentProfile.Progress;
 import com.student.management.students.dto.response.StudentProfile.Sibling;
 import com.student.management.students.dto.response.StudentResponse;
 import com.student.management.students.entity.ParentDetails;
@@ -19,18 +21,24 @@ import com.student.management.students.enums.StudentStatus;
 import org.mapstruct.*;
 
 import java.time.ZonedDateTime;
-import java.util.List;
+import java.util.Map;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface StudentMapper {
     StudentResponse student(Student student, String standardName);
+
+    @Mapping(target = "completionPercent", source = "percent")
+    CompletionRow completionRow(Student student, String standardName, int percent, Map<String, Progress> sections);
+
+    @Mapping(target = "completionPercent", source = "score.percent")
+    @Mapping(target = "readyForRegistration", expression = "java(score.missingItems().isEmpty())")
+    StudentResponse student(Student student, String standardName, Progress score);
     StandardResponse standard(StudentStandard standard);
     DuplicateMatch duplicate(Student student, String standardName);
     StudentSummary summary(Student student);
     Sibling sibling(Student student);
 
-    @Mapping(target = "missingItems", expression = "java(java.util.List.copyOf(visibleItems))")
-    RegistrationState registrationState(Completion state, List<String> visibleItems);
+    RegistrationState registrationState(Completion state);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "changedBy", source = "caller.userId")

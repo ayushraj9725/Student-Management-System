@@ -8,8 +8,7 @@ import lombok.Setter;
 
 /**
  * Base for append-only Student Directory tables (status history, change log, access log, duplicate override).
- * They carry their own who/when columns instead of the audit columns, and the application never updates
- * or deletes their rows.
+ * Events and their who/when columns are retained. Only retention can scrub free text and old/new values.
  */
 @MappedSuperclass
 @Getter

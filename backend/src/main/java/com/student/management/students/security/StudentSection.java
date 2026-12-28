@@ -11,6 +11,7 @@ public enum StudentSection {
     PARENTS("parents"),
     PREVIOUS("previous"),
     DOCUMENTS("documents"),
+    CUSTOM("custom"),
     HEALTH("health");
 
     private final String code;
@@ -21,6 +22,14 @@ public enum StudentSection {
 
     public String code() {
         return code;
+    }
+
+    public String path() {
+        return this == PREVIOUS ? "previous-institution" : code;
+    }
+
+    public String fieldSection() {
+        return this == PREVIOUS ? "PREVIOUS_INSTITUTION" : name();
     }
 
     public String readPermission() {

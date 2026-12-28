@@ -9,7 +9,7 @@ import lombok.Setter;
 
 /** One student's value for one custom field. Goes through the sensitive converter (the service decides per field). */
 @Entity
-@Table(name = "sd_custom_field_value")
+@Table(name = "sd_custom_field_value", uniqueConstraints = @UniqueConstraint(columnNames = {"student_id", "custom_field_id"}))
 @Getter
 @Setter
 @NoArgsConstructor

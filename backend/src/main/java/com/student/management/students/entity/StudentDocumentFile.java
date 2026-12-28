@@ -1,11 +1,13 @@
 package com.student.management.students.entity;
 
 import com.student.management.shared.entity.TenantScopedEntity;
+import com.student.management.students.crypto.SensitiveTextConverter;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 
 /** A file version of a document. A new upload adds a row; older versions are kept. */
@@ -46,4 +48,26 @@ public class StudentDocumentFile extends TenantScopedEntity {
 
     @Column(name = "uploaded_at", nullable = false, updatable = false)
     private ZonedDateTime uploadedAt;
+
+    @Column(length = 10)
+    private String status;
+
+    @Convert(converter = SensitiveTextConverter.class)
+    @Column(name = "document_number", length = 100)
+    private String documentNumber;
+
+    @Column(name = "issue_date")
+    private LocalDate issueDate;
+
+    @Column(name = "expiry_date")
+    private LocalDate expiryDate;
+
+    @Column(name = "reviewed_by")
+    private Long reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private ZonedDateTime reviewedAt;
+
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
 }

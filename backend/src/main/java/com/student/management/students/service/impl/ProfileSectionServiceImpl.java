@@ -1,13 +1,14 @@
 package com.student.management.students.service.impl;
 
-import com.student.management.exception.ResourceNotFoundException;
 import com.student.management.students.dto.request.ProfileRequest;
 import com.student.management.students.dto.request.CreateStudentRequest.ParentContact;
+import com.student.management.students.dto.response.FieldResponse.Answer;
 import com.student.management.students.dto.response.StudentProfile.*;
 import com.student.management.students.mapper.ProfileMapper;
 import com.student.management.students.mapper.StudentMapper;
 import com.student.management.students.util.BirthDateWords;
 import com.student.management.students.service.FamilySectionService;
+import com.student.management.students.service.HealthSectionService;
 import com.student.management.students.service.ProfileCompletionService;
 import com.student.management.students.service.ProfileSectionService;
 import com.student.management.students.validation.ProfileFields;
@@ -38,6 +39,7 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
     private final StudentMapper studentMapper;
     private final ProfileMapper mapper;
     private final FamilySectionService family;
+    private final HealthSectionService healthSection;
     private final ProfileCompletionService completion;
 
     @Override
@@ -60,6 +62,9 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
             case ProfileRequest.Address ignored -> ADDRESS;
             case ProfileRequest.Family ignored -> PARENTS;
             case ProfileRequest.Previous ignored -> PREVIOUS;
+            case ProfileRequest.Health ignored -> HEALTH;
+            case ProfileRequest.Documents ignored -> DOCUMENTS;
+            case ProfileRequest.Custom ignored -> CUSTOM;
         };
     }
 
@@ -74,8 +79,9 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
                 yield mapper.address(row.address(), row.mobile());
             }
             case PARENTS -> mapper.family(family.read(s), admin);
+            case HEALTH -> healthSection.read(s);
             case PREVIOUS -> mapper.previous(previous.findByOrganizationIdAndStudentId(org, id));
-            default -> throw new ResourceNotFoundException("Section not found.");
+            case DOCUMENTS, CUSTOM -> new ExtraFields();
         };
     }
 
@@ -91,6 +97,7 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
                 ProfileSections.personal(fields, s, details, data);
                 snapshot.update(PERSONAL, ProfileRequirements.personal(s, details));
                 snapshot.updateHealth(details.getSpecialNeeds());
+                snapshot.updateDocumentCondition(PERSONAL, details.getCategoryBenefitClaimed());
                 yield mapper.personal(s, details);
             }
             case ProfileRequest.Address data -> {
@@ -100,6 +107,9 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
                 snapshot.update(ADDRESS, ProfileRequirements.address(address));
                 yield mapper.address(address, row.mobile());
             }
+            case ProfileRequest.Health data -> healthSection.edit(s, data, changes, snapshot);
+            case ProfileRequest.Documents ignored -> new ExtraFields();
+            case ProfileRequest.Custom ignored -> new ExtraFields();
             case ProfileRequest.Family data -> {
                 var household = family.edit(s, data, changes, admin);
                 snapshot.update(PARENTS, ProfileRequirements.parents(household.contacts(), household.emergency()));
@@ -109,21 +119,24 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
                 var institution = previous.findByOrganizationIdAndStudentId(org, id);
                 ProfileSections.previous(fields, institution, data);
                 snapshot.update(PREVIOUS, completion.previousProgress(s, institution));
+                snapshot.updateDocumentCondition(PREVIOUS, institution.getFirstTimeAdmission());
                 yield mapper.previous(institution);
             }
         };
     }
 
     @Override
-    public Section response(Student student, StudentSection section, boolean canUpdate, boolean college, Data data) {
+    public Section response(Student student, StudentSection section, boolean canUpdate, boolean college, Data data,
+                            List<Answer> customFields) {
         String label = switch (section) {
             case PERSONAL -> "Personal";
             case ADDRESS -> "Address";
             case PARENTS -> "Parents & Guardians";
+            case HEALTH -> "Health";
             case PREVIOUS -> college ? "Previous college" : "Previous school";
-            default -> throw new ResourceNotFoundException("Section not found.");
+            case DOCUMENTS -> "Documents";
+            case CUSTOM -> "Custom";
         };
-        String path = section == PREVIOUS ? "previous-institution" : section.code();
-        return mapper.section(student.getVersion(), path, label, canUpdate, data);
+        return mapper.section(student.getVersion(), section.path(), label, canUpdate, data, customFields);
     }
 }

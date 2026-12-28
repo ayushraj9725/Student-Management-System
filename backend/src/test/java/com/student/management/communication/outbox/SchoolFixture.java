@@ -80,9 +80,11 @@ public final class SchoolFixture {
         for (Long org : organizationIds) {
             for (String table : List.of("comm_outbox_jobs", "comm_user_notifications", "comm_delivery_logs",
                     "comm_announcements", "comm_tenant_settings", "comm_event_channel_rules",
-                    "sd_change_log", "sd_completion", "sd_pickup_person", "sd_student_document", "sd_document_type",
-                    "sd_duplicate_override", "sd_student_status_history", "sd_parent", "sd_personal", "sd_address",
-                    "sd_emergency_contact", "sd_previous_institution", "sd_health", "sd_student", "sd_standard",
+                    "sd_change_log", "sd_completion", "sd_pickup_person", "sd_personal", "sd_access_log", "sd_document_file",
+                    "sd_student_document", "sd_document_type", "sd_document_policy",
+                    "sd_custom_field_value", "sd_custom_field", "sd_lookup_value",
+                    "sd_duplicate_override", "sd_student_status_history", "sd_parent", "sd_address",
+                    "sd_emergency_contact", "sd_previous_institution", "sd_health_measurement", "sd_health", "sd_student", "sd_standard",
                     "memberships")) {
                 jdbc.update("DELETE FROM " + table + " WHERE organization_id = ?", org);
             }

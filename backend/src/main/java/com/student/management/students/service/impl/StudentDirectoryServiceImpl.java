@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -45,15 +44,9 @@ public class StudentDirectoryServiceImpl implements StudentDirectoryService {
     @Override
     @Transactional(readOnly = true)
     public Optional<RegistrationState> findRegistrationState(Long organizationId, Long studentId) {
-        return students.findByIdAndOrganizationIdAndPseudonymisedAtIsNull(studentId, organizationId).map(student -> {
-            var state = completion.read(student, EnumSet.allOf(StudentSection.class));
-            var missing = new ArrayList<String>();
-            state.sections().forEach((section, progress) -> {
-                if (!StudentSection.HEALTH.code().equals(section)) missing.addAll(progress.missingItems());
-                else if (!progress.missingItems().isEmpty()) missing.add("Health section incomplete");
-            });
-            return mapper.registrationState(state, missing);
-        });
+        return students.findByIdAndOrganizationIdAndPseudonymisedAtIsNull(studentId, organizationId)
+                .map(student -> completion.read(student, EnumSet.complementOf(EnumSet.of(StudentSection.HEALTH))))
+                .map(mapper::registrationState);
     }
 
     @Override

@@ -194,10 +194,7 @@ export async function apiRequest<T>(
             // Retry original request with newly issued token
             headers['Authorization'] = `Bearer ${newAccessToken}`;
             const retryRes = await fetch(url, { ...options, headers });
-            if (retryRes.status === 204) return {} as T;
-            const retryText = await retryRes.text();
-            if (!retryText || retryText.trim() === '') return {} as T;
-            return JSON.parse(retryText) as T;
+            return readResponse<T>(retryRes);
           } else {
             // Refresh token has expired or was revoked
             isRefreshing = false;
@@ -222,12 +219,7 @@ export async function apiRequest<T>(
             (newToken: string) => {
               headers['Authorization'] = `Bearer ${newToken}`;
               fetch(url, { ...options, headers })
-                .then(async (res) => {
-                  if (res.status === 204) return {} as T;
-                  const txt = await res.text();
-                  if (!txt || txt.trim() === '') return {} as T;
-                  return JSON.parse(txt) as T;
-                })
+                .then(readResponse<T>)
                 .then(resolve)
                 .catch(reject);
             },
@@ -240,6 +232,10 @@ export async function apiRequest<T>(
     }
   }
 
+  return readResponse<T>(response);
+}
+
+async function readResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
     try {
@@ -274,6 +270,10 @@ export async function apiRequest<T>(
 
   if (response.status === 204) {
     return {} as T;
+  }
+
+  if (response.headers.get('content-type')?.split(';')[0] === 'application/pdf') {
+    return await response.blob() as T;
   }
 
   const responseText = await response.text();

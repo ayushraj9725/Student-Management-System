@@ -46,7 +46,8 @@ public enum ApplicationModule {
                     "student:parents:read", "student:parents:update",
                     "student:previous:read", "student:previous:update",
                     "student:documents:read", "student:documents:update",
-                    "student:health:read", "student:health:update"))
+                    "student:custom:read", "student:custom:update",
+                    "student:health:read", "student:health:update", "student:health:counselling"))
     ),
 
     ADMISSIONS(

@@ -35,4 +35,13 @@ public class StudentDocumentType extends TenantScopedEntity {
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
+
+    @Version
+    private long version;
+
+    @Column(name = "condition_code", length = 30)
+    private String conditionCode;
+
+    @Column(name = "student_photo", nullable = false, updatable = false)
+    private boolean studentPhoto;
 }
