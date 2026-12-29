@@ -16,7 +16,7 @@ const sameSet = (a, b) => {
  *
  * Resolves to the updated user when something changed, otherwise null.
  */
-export async function syncEntitlements({ orgId, orgSlug } = {}) {
+export async function syncEntitlements({ orgId, orgSlug, signal } = {}) {
   const user = authService.getCurrentUser();
   if (!user) return null;
   if (user.isSuperAdmin || PLATFORM_ROLES.includes((user.role || '').toUpperCase())) return null;
@@ -29,15 +29,22 @@ export async function syncEntitlements({ orgId, orgSlug } = {}) {
   if (!params.orgId && !params.orgSlug) return null;
 
   const ent = await applicationService.getUserEntitlements(params);
-  if (!ent || !Array.isArray(ent.applications)) return null;
+  if (signal?.aborted) return null;
+  if (!Array.isArray(ent?.applications) || !Array.isArray(ent.effectivePermissions) ||
+      ent.userId !== user.userId || (id && String(ent.tenantId) !== String(id)) ||
+      (slug && ent.tenantSlug !== slug)) throw new Error('Access unavailable.');
 
-  const authorizedApplications = ent.applications.filter((a) => a.isAuthorized).map((a) => a.code);
-  const permissions = Array.isArray(ent.effectivePermissions) ? ent.effectivePermissions : [];
+  const current = authService.getCurrentUser();
+  if (!current || current.userId !== user.userId || current.organizationId !== user.organizationId ||
+      current.organizationSlug !== user.organizationSlug) throw new Error('Session changed.');
+
+  const authorizedApplications = ent.applications.filter(a => a.isAuthorized === true).map(a => a.code);
+  const permissions = ent.effectivePermissions;
 
   const unchanged =
-    sameSet(user.authorizedApplications, authorizedApplications) &&
-    sameSet(user.permissions, permissions) &&
-    (user.effectivePermissions === undefined || sameSet(user.effectivePermissions, permissions));
+    Array.isArray(current.authorizedApplications) && sameSet(current.authorizedApplications, authorizedApplications) &&
+    sameSet(current.permissions, permissions) &&
+    (current.effectivePermissions === undefined || sameSet(current.effectivePermissions, permissions));
   if (unchanged) return null;
 
   return authService.updateCurrentUser({

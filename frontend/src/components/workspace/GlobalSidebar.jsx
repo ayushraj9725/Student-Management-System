@@ -85,7 +85,7 @@ export default function GlobalSidebar({
       };
 
   return (
-    <aside style={asideStyle}>
+    <aside style={asideStyle} inert={isMobile && !mobileOpen}>
       {/* Top School Brand Header — exact 64px height to align flush with WorkspaceTopbar */}
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
         <div
@@ -108,7 +108,7 @@ export default function GlobalSidebar({
                 width: '34px',
                 height: '34px',
                 borderRadius: '8px',
-                backgroundColor: '#4f46e5',
+                backgroundColor: '#172b4d',
                 color: '#ffffff',
                 fontWeight: 700,
                 fontSize: '13px',
@@ -134,17 +134,6 @@ export default function GlobalSidebar({
                   }}
                 >
                   {schoolName}
-                </div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    color: '#64748b',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}
-                >
-                  {schoolSlug}.myschoolcare.local
                 </div>
               </div>
             )}
@@ -197,7 +186,8 @@ export default function GlobalSidebar({
           {/* Primary Dashboard Item */}
           <div>
             <Link
-              href="/workspace"
+              href={`/workspace?tenant=${encodeURIComponent(schoolSlug)}`}
+              aria-current={activeItemId === 'dashboard' ? 'page' : undefined}
               title="Dashboard"
               onClick={() => {
                 onSelectItem?.('dashboard');
@@ -212,13 +202,13 @@ export default function GlobalSidebar({
                 borderRadius: '8px',
                 fontSize: '13px',
                 fontWeight: activeItemId === 'dashboard' ? 600 : 500,
-                backgroundColor: activeItemId === 'dashboard' ? '#eef2ff' : 'transparent',
-                color: activeItemId === 'dashboard' ? '#4f46e5' : '#334155',
+                backgroundColor: activeItemId === 'dashboard' ? '#e0f2fe' : 'transparent',
+                color: activeItemId === 'dashboard' ? '#0369a1' : '#334155',
                 textDecoration: 'none',
                 transition: 'background-color 0.15s ease'
               }}
             >
-              <LayoutGrid size={17} color={activeItemId === 'dashboard' ? '#4f46e5' : '#64748b'} />
+              <LayoutGrid size={17} />
               {!effectiveCollapsed && <span>Dashboard</span>}
             </Link>
           </div>
@@ -261,6 +251,7 @@ export default function GlobalSidebar({
                 <button
                   type="button"
                   onClick={() => toggleGroup(mod.code)}
+                  aria-expanded={isGroupOpen}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -272,13 +263,13 @@ export default function GlobalSidebar({
                     backgroundColor: 'transparent',
                     fontSize: '12px',
                     fontWeight: 600,
-                    color: '#94a3b8',
+                    color: '#475569',
                     cursor: 'pointer',
                     textAlign: 'left'
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Icon size={14} color="#94a3b8" />
+                    <Icon size={15} />
                     <span>{mod.title}</span>
                   </span>
                   {isGroupOpen ? <ChevronDown size={13} color="#94a3b8" /> : <ChevronRight size={13} color="#94a3b8" />}
@@ -293,6 +284,7 @@ export default function GlobalSidebar({
                         <Link
                           key={item.id}
                           href={href}
+                          aria-current={isActive ? 'page' : undefined}
                           onClick={() => {
                             onSelectItem?.(item.id);
                             if (isMobile) onCloseMobile?.();
@@ -303,8 +295,8 @@ export default function GlobalSidebar({
                             borderRadius: '8px',
                             fontSize: '13px',
                             fontWeight: isActive ? 600 : 500,
-                            backgroundColor: isActive ? '#eef2ff' : 'transparent',
-                            color: isActive ? '#4f46e5' : '#334155',
+                            backgroundColor: isActive ? '#e0f2fe' : 'transparent',
+                            color: isActive ? '#0369a1' : '#334155',
                             textDecoration: 'none',
                             transition: 'background-color 0.15s ease, color 0.15s ease'
                           }}

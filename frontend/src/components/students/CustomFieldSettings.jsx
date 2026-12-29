@@ -51,9 +51,8 @@ export default function CustomFieldSettings({ slug, isReadOnly }) {
 
   return (
     <>
-      <h1>Custom fields</h1>
-      <p>These questions appear after the standard details in each selected section, not on Add Student.</p>
-      {isReadOnly && <p>Settings are read-only for this school.</p>}
+      <h2>Custom fields</h2>
+      {isReadOnly && <p>Read-only</p>}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {!fields && !error && <p role="status">Loading fields…</p>}

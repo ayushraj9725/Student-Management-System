@@ -8,6 +8,7 @@
     "dev:clean": "npm run clean && next dev -p 4000",
     "dev:platform": "next dev -p 4001",
     "build": "next build",
+    "test": "node --test --test-reporter=spec tests/*.test.cjs",
     "start": "next start -p 4000",
     "start:platform": "next start -p 4001"
   },
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
+    "playwright": "^1.66.1",
     "typescript": "^5.9.3"
   }
 }

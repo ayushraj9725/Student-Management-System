@@ -122,7 +122,7 @@ export async function apiRequest<T>(
   const url = `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers as Record<string, string>),
   };
 
@@ -272,7 +272,7 @@ async function readResponse<T>(response: Response): Promise<T> {
     return {} as T;
   }
 
-  if (response.headers.get('content-type')?.split(';')[0] === 'application/pdf') {
+  if (['application/pdf', 'image/jpeg', 'image/png'].includes(response.headers.get('content-type')?.split(';')[0] ?? '')) {
     return await response.blob() as T;
   }
 

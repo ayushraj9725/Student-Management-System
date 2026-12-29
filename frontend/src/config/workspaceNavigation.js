@@ -12,6 +12,24 @@ import {
 } from 'lucide-react';
 import { PROFILE_PERMISSIONS } from './studentSections';
 
+export function studentUrl(slug, view = '', status = '', className = '') {
+  const params = new URLSearchParams({ module: 'students', tenant: slug });
+  if (view) params.set('view', view);
+  if (status) params.set('status', status);
+  if (className) params.set('class', className);
+  return `/workspace?${params}`;
+}
+
+export function matchesOrganization(org, user) {
+  return Boolean(org?.slug && org.id && (user?.organizationSlug || user?.organizationId) &&
+    (!user.organizationSlug || user.organizationSlug === org.slug) &&
+    (!user.organizationId || String(user.organizationId) === String(org.id)));
+}
+
+export function canAddStudent(org, user) {
+  return org.status === 'ACTIVE' && (user.effectivePermissions ?? user.permissions ?? []).includes('student:create');
+}
+
 /**
  * Master Workspace Navigation Registry.
  * Single source of truth for all 10 tenant application modules, their sub-items,
@@ -22,12 +40,12 @@ export const WORKSPACE_MODULES = [
     code: 'STUDENT_MANAGEMENT',
     title: 'Student Management',
     icon: Users,
-    requiredPermissions: [...PROFILE_PERMISSIONS, 'student:create', 'student:delete', 'student:export', 'student:manage', 'STUDENT_CRUD'],
+    requiredPermissions: [...PROFILE_PERMISSIONS, 'student:create', 'student:delete', 'student:export', 'student:manage', 'student:reveal', 'student:health:counselling'],
     items: [
-      { id: 'all-students', label: 'All Students', hrefResolver: slug => `/workspace?module=students&tenant=${encodeURIComponent(slug)}`, requiredPermissions: ['student:read', 'STUDENT_CRUD'] },
-      { id: 'student-profile', label: 'Student Profile', hrefResolver: slug => `/workspace?module=students&view=profile&tenant=${encodeURIComponent(slug)}`, requiredPermissions: [...PROFILE_PERMISSIONS, 'STUDENT_CRUD'] },
-      { id: 'custom-fields', label: 'Custom Fields', hrefResolver: slug => `/workspace?module=students&view=custom-fields&tenant=${encodeURIComponent(slug)}`, requiredPermissions: ['student:manage'] },
-      { id: 'student-records', label: 'Student Records', href: '/workspace?module=students&view=records', requiredPermissions: ['student:read', 'student:create', 'student:update', 'student:manage', 'STUDENT_CRUD'] }
+      { id: 'student-overview', label: 'Overview', hrefResolver: slug => studentUrl(slug, 'overview'), requiredPermissions: ['student:read', 'student:update'] },
+      { id: 'all-students', label: 'Students', hrefResolver: slug => studentUrl(slug) },
+      { id: 'completion', label: 'Completion report', hrefResolver: slug => studentUrl(slug, 'completion'), requiredPermissions: PROFILE_PERMISSIONS },
+      { id: 'custom-fields', label: 'Student settings', hrefResolver: slug => studentUrl(slug, 'custom-fields'), requiredPermissions: ['student:manage'] }
     ]
   },
   {
@@ -165,6 +183,8 @@ export function getVisibleWorkspaceModules(activeOrg, user) {
     ? new Set(user.authorizedApplications)
     : null;
   return WORKSPACE_MODULES.reduce((acc, mod) => {
+    if (mod.code === 'STUDENT_MANAGEMENT' && (!matchesOrganization(activeOrg, user) ||
+        !authorizedCodes || !enabledCodes.has(mod.code))) return acc;
     // Layer 1: Server-resolved authorization when available (it already combines the school's
     // entitled applications with this user's permissions), else the school's entitled applications.
     // Every application, including IAM, is gated the same way.

@@ -8,9 +8,7 @@ import OperationsDashboard from '../../components/workspace/OperationsDashboard'
 import StudentFieldsView from '../../components/students/StudentFieldsView';
 import AuthPage from '../../components/AuthPage';
 import { authService } from '../../services/authService';
-import { useEntitlementSync } from '../../hooks/useEntitlementSync';
-import { platformService } from '../../services/platformService';
-import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug } from '../../services/apiClient';
+import { useWorkspaceAccess } from '../../hooks/useWorkspaceAccess';
 
 export default function WorkspacePage() {
   return <Suspense fallback={null}><Workspace /></Suspense>;
@@ -19,21 +17,13 @@ export default function WorkspacePage() {
 function Workspace() {
   const router = useRouter();
   const params = useSearchParams();
-  const view = params.get('module') === 'students' ? params.get('view') : null;
-  const studentItem = view === 'profile' ? 'student-profile' : view === 'custom-fields' ? view
-    : params.get('module') === 'students' && !view ? 'all-students' : null;
-  const [user, setUser] = useState(null);
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [activeOrg, setActiveOrg] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [toastMsg, setToastMsg] = useState(null);
+  const tenant = params.get('tenant') || params.get('slug');
+  const view = params.get('view');
+  const studentItem = params.get('module') !== 'students' ? null
+    : view === 'overview' ? 'student-overview' : ['completion', 'custom-fields'].includes(view) ? view : 'all-students';
+  const { user, setUser, isHydrated, isPlatformOperator, activeOrg, isUnavailable } = useWorkspaceAccess(tenant);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3500);
-  };
 
   useEffect(() => {
     const handleResize = () => {
@@ -45,44 +35,6 @@ function Workspace() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  const loadOrgContext = async (currentUser) => {
-    try {
-      let requestedSlug = null;
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        requestedSlug = params.get('tenant') || params.get('slug');
-      }
-      const slug = requestedSlug || currentUser?.organizationSlug || getActiveTenantSlug();
-      if (slug) {
-        const org = await platformService.getOrganizationBySlug(slug);
-        if (org) {
-          setActiveOrg(org);
-          setActiveTenantId(org.id);
-          setActiveTenantSlug(org.slug);
-          return;
-        }
-      }
-    } catch (_) {
-      // fallback to user's embedded org metadata
-    }
-  };
-
-  useEffect(() => {
-    const currentUser = authService.getCurrentUser();
-    setUser(currentUser);
-    setIsHydrated(true);
-    if (currentUser) {
-      loadOrgContext(currentUser);
-    }
-  }, []);
-
-  useEntitlementSync({
-    enabled: Boolean(user),
-    orgId: activeOrg?.id,
-    orgSlug: activeOrg?.slug,
-    onUserChange: setUser
-  });
 
   const handleLogout = async () => {
     await authService.logout();
@@ -100,19 +52,9 @@ function Workspace() {
 
   if (!user) {
     return (
-      <AuthPage
-        onLoginSuccess={(auth) => {
-          setUser(auth);
-          loadOrgContext(auth);
-        }}
-      />
+      <AuthPage onLoginSuccess={setUser} />
     );
   }
-
-  const isPlatformOperator = Boolean(
-    user?.isSuperAdmin ||
-    ['PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS'].includes((user?.role || '').toUpperCase())
-  );
 
   if (isPlatformOperator) {
     return (
@@ -135,6 +77,11 @@ function Workspace() {
       </div>
     );
   }
+
+  if (isUnavailable) {
+    return <main role="alert">Workspace unavailable. <a href="/">Return home</a></main>;
+  }
+  if (!activeOrg) return <main role="status">Loading workspace…</main>;
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', backgroundColor: '#f8fafc', fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
@@ -162,36 +109,16 @@ function Workspace() {
           activeOrg={activeOrg}
           user={user}
           onLogout={handleLogout}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
           isMobile={isMobile}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
         />
 
-        {toastMsg && (
-          <div
-            style={{
-              position: 'fixed',
-              top: 20,
-              right: 20,
-              padding: '10px 18px',
-              borderRadius: '8px',
-              backgroundColor: '#0f172a',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: 500,
-              zIndex: 100
-            }}
-          >
-            {toastMsg}
-          </div>
-        )}
-
         <main style={{ flex: 1, padding: isMobile ? '18px 14px' : '24px 28px', maxWidth: '1360px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
           {studentItem ? (
-            <StudentFieldsView activeOrg={activeOrg} user={user} item={studentItem} tenant={params.get('tenant')} />
+            <StudentFieldsView activeOrg={activeOrg} user={user} item={studentItem} tenant={tenant}
+              isAdding={view === 'add'} statusFilter={params.get('status')} classFilter={params.get('class')} />
           ) : (
-            <OperationsDashboard activeOrg={activeOrg} user={user} onShowToast={showToast} />
+            <OperationsDashboard activeOrg={activeOrg} user={user} />
           )}
         </main>
       </div>

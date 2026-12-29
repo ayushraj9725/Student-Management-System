@@ -48,7 +48,7 @@ export default function WorkspaceTopbar({
       }}
     >
       {/* Left: Mobile Drawer Trigger + Global Search Input */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, maxWidth: '480px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0, maxWidth: '480px' }}>
         {isMobile && (
           <button
             type="button"
@@ -72,7 +72,7 @@ export default function WorkspaceTopbar({
           </button>
         )}
 
-        <div style={{ position: 'relative', flex: 1 }}>
+        {onSearchChange ? <div style={{ position: 'relative', flex: 1 }}>
           <Search
             size={15}
             color="#94a3b8"
@@ -82,7 +82,8 @@ export default function WorkspaceTopbar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
-            placeholder="Quick search student, staff, or fee ID..."
+            placeholder="Search"
+            aria-label="Search"
             style={{
               width: '100%',
               height: '38px',
@@ -96,7 +97,9 @@ export default function WorkspaceTopbar({
               boxSizing: 'border-box'
             }}
           />
-        </div>
+        </div> : <strong style={{ fontSize: 14, color: '#172b4d', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+          {isMobile ? activeOrg?.name : 'My Edu Care'}
+        </strong>}
       </div>
 
       {/* Right: Notification Bell & Account Profile */}
@@ -143,7 +146,7 @@ export default function WorkspaceTopbar({
               {/* Signed-in User Summary */}
               <div style={{ padding: '8px 10px 10px', borderBottom: '1px solid #f1f5f9', marginBottom: '6px' }}>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {user?.fullName || user?.username || 'Administrator'}
+                  {user?.fullName || user?.username || 'Account'}
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {user?.email || user?.username}

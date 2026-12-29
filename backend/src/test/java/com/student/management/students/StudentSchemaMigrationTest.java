@@ -63,6 +63,7 @@ class StudentSchemaMigrationTest {
         ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V12__student_documents.sql"));
         ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V13__student_field_settings.sql"));
         ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V14__student_lookup_defaults.sql"));
+        ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V15__student_entry_drafts.sql"));
     }
 
     private static SessionFactory validatingSessionFactory(String dbName) {
@@ -70,7 +71,7 @@ class StudentSchemaMigrationTest {
     }
 
     private static SessionFactory validatingSessionFactory(String url, String user, String password) {
-        return validatingSessionFactory(url, user, password, ENTITY_PACKAGE, 22);
+        return validatingSessionFactory(url, user, password, ENTITY_PACKAGE, 23);
     }
 
     private static SessionFactory validatingSessionFactory(String url, String user, String password,
@@ -164,7 +165,7 @@ class StudentSchemaMigrationTest {
             }
             try (ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) LIKE 'sd\\_%'")) {
                 rs.next();
-                assertEquals(22, rs.getInt(1));
+                assertEquals(23, rs.getInt(1));
             }
         }
     }

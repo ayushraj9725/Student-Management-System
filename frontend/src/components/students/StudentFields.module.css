@@ -1,4 +1,9 @@
+html:has(.panel) { scroll-behavior: auto; }
 .panel {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  container-type: inline-size;
   background: white;
   color: #334155;
   border: 1px solid #e2e8f0;
@@ -14,6 +19,8 @@
 .panel fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
 .panel section { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0; }
 .panel small { display: block; color: #475569; font-size: 13px; margin-top: 6px; }
+.panel summary { padding: 12px 0; cursor: pointer; }
+.panel :focus-visible { scroll-margin-block: 60px; }
 .panel :is(input:not([type=checkbox]), textarea) {
   width: 100%;
   border: 1px solid #cbd5e1;
@@ -34,6 +41,64 @@
   margin-bottom: 18px;
 }
 .grid > * { min-width: 0; }
+.panel :is(input, button, textarea, iframe) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.panel :is(button, input:not([type=checkbox])) { min-height: 44px; }
+.panel dd { margin: 0; }
+.panel button:focus-visible { outline: 2px solid #0369a1 !important; outline-offset: 2px; }
+.panel [role=option] { min-height: 44px; box-sizing: border-box; }
+.panel [role=option] span { white-space: normal !important; overflow-wrap: anywhere; }
+.panel :is([aria-haspopup=listbox], [role=option]) { font-size: 14px !important; }
+.context { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; color: #475569; }
+.studentName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview { margin-top: 16px; border-top: 1px solid #e2e8f0; }
+.preview summary { color: #0369a1; font-weight: 600; }
+.feedback { min-height: 1.5em; line-height: 1.5; }
+.feedback + fieldset .footer { margin-top: 4px; }
+.tick { display: flex; align-items: center; min-height: 44px; gap: 8px; }
+.panel .clear { min-width: 44px; border: none; color: #0369a1; background: transparent; cursor: pointer; }
+.choiceRow { display: flex; gap: 6px; align-items: center; }
+.choiceRow > div { min-width: 0; flex: 1; }
+.choiceRow .clear { flex: none; }
+.steps {
+  position: relative; display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-inline: contain;
+  scrollbar-width: thin; padding: 5px 3px 10px; margin: 8px 0 18px; max-width: 100%;
+}
+.steps button {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: normal; text-align: left;
+  padding: 9px 12px; border-radius: 8px; font: inherit; font-weight: 600;
+  border: 1px solid #dbe4ed; background: #f8fafc; color: #475569; cursor: pointer;
+}
+.steps button span { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
+.steps button[aria-current=step], .panel .action { color: white; background: #172b4d; border-color: #172b4d; }
+.steps button[data-saved=true] { color: #166534; background: #ecfdf5; border-color: #86efac; }
+.footer {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px;
+  border-top: 1px solid #e2e8f0; margin-top: 24px; padding: 16px 0 env(safe-area-inset-bottom);
+}
+.footer > :first-child { margin-right: auto; }
+.editor .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.editor label { display: block; }
+.editor label:not(.tick) { font-weight: 600; }
+.editor label:not(.tick) > :is(input, textarea) { display: block; margin-top: 6px; font-weight: 400; }
+.editor .tick { display: flex; }
+.editor [aria-haspopup=listbox] { min-height: 44px; }
+.editor { min-height: 240px; }
+@supports (grid-template-rows: subgrid) {
+  .control { display: grid; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .control > .caption { align-self: end; }
+  .control > .tick { grid-row: 2; align-self: start; }
+}
+@container (max-width: 560px) {
+  .context { grid-template-columns: 1fr auto; gap: 4px 8px; }
+  .studentName { grid-row: 2; grid-column: 1 / -1; }
+  .panel .editor .grid, .panel .grid { grid-template-columns: minmax(0, 1fr); }
+  .footer button { flex: 1 1 110px; padding-inline: 8px; }
+  .footer button:last-child { flex-basis: 100%; }
+  .panel :is(input:not([type=checkbox]), textarea) { font-size: 16px; }
+}
+@container (max-width: 300px) {
+  .context { grid-template-columns: minmax(0, 1fr); }
+}
 .caption { display: block; margin-bottom: 6px; font-weight: 600; }
 .row {
   display: flex;
@@ -60,3 +125,6 @@
 .reports > :is(fieldset, iframe, p) { flex-basis: 100%; width: 100%; }
 .reports fieldset label { display: inline-block; margin: 8px 18px 0 0; }
 .reports iframe { height: min(65vh, 780px); border: 1px solid #cbd5e1; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .panel *, .panel *::before, .panel *::after { animation: none !important; transition: none !important; }
+}

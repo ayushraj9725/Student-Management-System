@@ -28,6 +28,7 @@ export default function SmoothDropdown({
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
+  const anchorRef = useRef(null);
 
   // Normalize options to [{ value, label }]
   const normalizedOptions = options.map((opt) => {
@@ -50,14 +51,18 @@ export default function SmoothDropdown({
   const openMenu = () => {
     if (disabled || !buttonRef.current) return;
     const r = buttonRef.current.getBoundingClientRect();
+    anchorRef.current = r;
     const below = window.innerHeight - r.bottom - 12;
     const above = r.top - 12;
     const flip = below < 180 && above > below;
-    const maxHeight = Math.max(120, Math.min(menuMaxHeight, flip ? above : below));
+    const maxHeight = Math.min(menuMaxHeight, Math.max(0, flip ? above : below));
+    const offset = Math.max(8, align === 'right' ? window.innerWidth - r.right : r.left);
+    const available = window.innerWidth - offset - 8;
     setMenuPos({
       ...(flip ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-      ...(align === 'right' ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) }),
-      minWidth: r.width,
+      [align === 'right' ? 'right' : 'left']: offset,
+      minWidth: Math.min(r.width, available),
+      maxWidth: Math.min(Math.max(r.width, 340), available),
       maxHeight
     });
     setActiveIndex(selectedIndex);
@@ -76,6 +81,7 @@ export default function SmoothDropdown({
     if (!isOpen) {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
         event.preventDefault();
+        buttonRef.current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         openMenu();
       }
       return;
@@ -98,14 +104,23 @@ export default function SmoothDropdown({
   useEffect(() => {
     if (!isOpen || !menuRef.current) return;
     const el = menuRef.current.querySelector(`[data-idx="${activeIndex}"]`);
-    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    if (!el) return;
+    const menu = menuRef.current;
+    if (el.offsetTop < menu.scrollTop) menu.scrollTop = el.offsetTop;
+    else if (el.offsetTop + el.offsetHeight > menu.scrollTop + menu.clientHeight) {
+      menu.scrollTop = el.offsetTop + el.offsetHeight - menu.clientHeight;
+    }
   }, [isOpen, activeIndex]);
 
   // Close on outside scroll / resize so the fixed menu never floats away from its button
   useEffect(() => {
     if (!isOpen) return undefined;
     const close = (e) => {
-      if (e.type === 'scroll' && menuRef.current && menuRef.current.contains(e.target)) return;
+      if (e.type === 'scroll') {
+        if (menuRef.current?.contains(e.target)) return;
+        const rect = buttonRef.current?.getBoundingClientRect();
+        if (rect && rect.top === anchorRef.current.top && rect.left === anchorRef.current.left) return;
+      }
       setIsOpen(false);
     };
     window.addEventListener('scroll', close, true);
@@ -225,7 +240,6 @@ export default function SmoothDropdown({
           style={{
             position: 'fixed',
             ...menuPos,
-            maxWidth: 'min(340px, calc(100vw - 16px))',
             overflowY: 'auto',
             overscrollBehavior: 'contain',
             boxSizing: 'border-box',

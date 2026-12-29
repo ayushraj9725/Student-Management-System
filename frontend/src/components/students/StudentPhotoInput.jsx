@@ -3,7 +3,7 @@
 const maxBytes = 2 * 1024 * 1024;
 const photoError = 'Choose a JPG or PNG student photo up to 2 MB.';
 
-async function isStudentPhoto(file) {
+export async function isStudentPhoto(file) {
   if (!file.size || file.size > maxBytes || !/^.+\.(jpe?g|png)$/i.test(file.name)) return false;
   const png = /\.png$/i.test(file.name);
   if (file.type && file.type !== (png ? 'image/png' : 'image/jpeg')) return false;

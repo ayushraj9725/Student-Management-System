@@ -1,16 +1,15 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import HomeHeader from './HomeHeader';
 import QuickActions from './QuickActions';
 import ApplicationCard from './ApplicationCard';
 import HomeFooter from './HomeFooter';
 import AuthPage from '../AuthPage';
 import { authService } from '../../services/authService';
-import { platformService } from '../../services/platformService';
-import { syncEntitlements } from '../../services/entitlementSync';
+import { useWorkspaceAccess } from '../../hooks/useWorkspaceAccess';
+import { getVisibleWorkspaceModules } from '../../config/workspaceNavigation';
 import { formatLabel } from '../../utils/formatLabel';
-import { getActiveTenantSlug, setActiveTenantId, setActiveTenantSlug, clearTenantContext } from '../../services/apiClient';
 import {
   Building2,
   Users,
@@ -27,83 +26,10 @@ import {
 } from 'lucide-react';
 
 export default function HomeDashboard() {
-  const [user, setUser] = useState(null);
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [activeOrg, setActiveOrg] = useState(null);
-  const [authorizedAppCodes, setAuthorizedAppCodes] = useState(null);
+  const params = typeof window !== 'undefined' && new URLSearchParams(window.location.search);
+  const { user, setUser, isHydrated, activeOrg, isPlatformOperator, isUnavailable } =
+    useWorkspaceAccess(params && (params.get('tenant') || params.get('slug')));
   const [notificationMsg, setNotificationMsg] = useState(null);
-
-  const loadData = async (currentUser) => {
-    const isPlatformUser = Boolean(
-      currentUser?.isSuperAdmin ||
-      ['PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS'].includes(
-        (currentUser?.role || '').toUpperCase()
-      )
-    );
-    if (isPlatformUser) {
-      return;
-    }
-
-    try {
-      // 1. Resolve requested tenant slug from URL search params (?tenant=xyz-school or ?slug=xyz-school)
-      let requestedSlug = null;
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        requestedSlug = urlParams.get('tenant') || urlParams.get('slug');
-      }
-
-      // 2. Resolve tenant strictly for the authenticated school user (never fall back to orgs[0])
-      const userTenantSlug = requestedSlug || currentUser?.organizationSlug || getActiveTenantSlug();
-      if (userTenantSlug) {
-        const org = await platformService.getOrganizationBySlug(userTenantSlug);
-        if (org) {
-          setActiveOrg(org);
-          setActiveTenantId(org.id);
-          setActiveTenantSlug(org.slug);
-          try {
-            await syncEntitlements({ orgId: org.id, orgSlug: org.slug });
-          } catch (_) {
-            // Fall back to the access already stored on the session.
-          }
-          const fresh = authService.getCurrentUser() || currentUser;
-          setUser(fresh);
-          setAuthorizedAppCodes(Array.isArray(fresh?.authorizedApplications) ? fresh.authorizedApplications : []);
-        }
-      }
-    } catch (err) {
-      console.debug('Failed to fetch organization context:', err?.message);
-    }
-  };
-
-  useEffect(() => {
-    const currentUser = authService.getCurrentUser();
-    setUser(currentUser);
-    setIsHydrated(true);
-
-    if (currentUser) {
-      loadData(currentUser);
-    }
-
-    // Auto-refresh when tab gains focus or tenant feature flags updated in another tab/window
-    const handleFocus = () => {
-      const u = authService.getCurrentUser();
-      if (u) loadData(u);
-    };
-
-    const handleStorage = (e) => {
-      if (e.key === 'tenant_updated' || e.key === 'active_tenant_slug') {
-        const u = authService.getCurrentUser();
-        if (u) loadData(u);
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    window.addEventListener('storage', handleStorage);
-    return () => {
-      window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('storage', handleStorage);
-    };
-  }, []);
 
   const handleLogout = async () => {
     await authService.logout();
@@ -115,18 +41,11 @@ export default function HomeDashboard() {
     setTimeout(() => setNotificationMsg(null), 3500);
   };
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  };
-
   if (!isHydrated) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' }}>
         <div style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 500 }}>
-          Loading My School Care workspace...
+          Loading My Edu Care…
         </div>
       </div>
     );
@@ -134,21 +53,9 @@ export default function HomeDashboard() {
 
   if (!user) {
     return (
-      <AuthPage
-        onLoginSuccess={(auth) => {
-          setUser(auth);
-          loadData(auth);
-        }}
-      />
+      <AuthPage onLoginSuccess={setUser} />
     );
   }
-
-  const isPlatformOperator = Boolean(
-    user?.isSuperAdmin ||
-    ['PLATFORM_SUPER_ADMIN', 'ONBOARDING_SPECIALIST', 'SUPPORT_ENGINEER', 'BILLING_OPERATIONS'].includes(
-      (user?.role || '').toUpperCase()
-    )
-  );
 
   if (isPlatformOperator) {
     return (
@@ -180,11 +87,13 @@ export default function HomeDashboard() {
     );
   }
 
+  if (isUnavailable) return <main role="alert">Workspace unavailable. <button onClick={handleLogout}>Sign out</button></main>;
+  if (!activeOrg) return <main role="status">Loading workspace…</main>;
+  const studentItems = getVisibleWorkspaceModules(activeOrg, user).find(mod => mod.code === 'STUDENT_MANAGEMENT')?.items || [];
   const isSuperAdmin = false;
 
   const activeTenantSlug = activeOrg?.slug || user?.organizationSlug || '';
   const orgName = activeOrg?.name || user?.organizationName || 'School Workspace';
-  const affiliation = activeOrg?.affiliationBoard || 'ICSE / IB';
   const userFull = user?.fullName || user?.username || 'Staff Member';
   const roleDisplay = (user?.role === 'SCHOOL_ADMIN' || user?.role === 'ADMIN')
     ? 'Principal'
@@ -207,11 +116,11 @@ export default function HomeDashboard() {
       id: 'app-students',
       code: 'STUDENT_MANAGEMENT',
       title: 'Student Management',
-      description: 'Enrolled student profiles, admission intake queues, class directories and enrollment records.',
+      description: studentItems.map(item => item.label).join(' · '),
       icon: GraduationCap,
-      iconColor: '#6d28d9', // Deep Purple
-      iconBg: '#ede9fe',
-      route: '/workspace?module=students',
+      iconColor: '#0369a1',
+      iconBg: '#e0f2fe',
+      route: studentItems[0]?.hrefResolver(activeTenantSlug),
       category: 'Academics'
     },
     {
@@ -316,17 +225,11 @@ export default function HomeDashboard() {
   ];
 
   // Dynamically resolve user-authorized applications (Platform Flag n School Flag n User Effective Permissions)
-  const effectiveAuthorizedSet = new Set(
-    Array.isArray(authorizedAppCodes)
-      ? authorizedAppCodes
-      : Array.isArray(user?.authorizedApplications)
-      ? user.authorizedApplications
-      : []
-  );
+  const effectiveAuthorizedSet = new Set(user.authorizedApplications);
 
   const visibleApplications = MASTER_APPLICATIONS.filter((app) => {
     // Strict fail-closed visibility: show only applications explicitly authorized for this user in this tenant
-    return effectiveAuthorizedSet.has(app.code);
+    return app.code === 'STUDENT_MANAGEMENT' ? studentItems.length > 0 : effectiveAuthorizedSet.has(app.code);
   });
 
   return (
@@ -399,7 +302,7 @@ export default function HomeDashboard() {
                 letterSpacing: '0.01em'
               }}
             >
-              2026–2027 · {affiliation} · Signed in as {userFull} ({roleDisplay})
+              {userFull} · {roleDisplay}
             </div>
 
             {/* Main Greeting Heading */}
@@ -412,13 +315,9 @@ export default function HomeDashboard() {
                 letterSpacing: '-0.025em'
               }}
             >
-              {getGreeting()}, {orgName}
+              {orgName}
             </h1>
 
-            {/* Subtitle */}
-            <p style={{ fontSize: '14px', color: '#64748b', margin: 0, lineHeight: 1.5, maxWidth: '780px' }}>
-              Welcome to My School Care. Your connected school management workspace — launch an application below to open it in your school workspace.
-            </p>
           </div>
 
           {/* Right Controls inside Hero Banner */}
@@ -446,11 +345,7 @@ export default function HomeDashboard() {
         </section>
 
         {/* Quick Actions Row matching Reference Image 1 */}
-        <QuickActions
-          role={roleDisplay}
-          activeTenantSlug={activeTenantSlug}
-          onShowToast={showToast}
-        />
+        {visibleApplications.length > 0 && <QuickActions activeTenantSlug={activeTenantSlug} studentItems={studentItems} />}
 
         {/* Your Applications Section matching Reference Image 1 */}
         <section style={{ marginBottom: '48px' }}>
@@ -467,16 +362,14 @@ export default function HomeDashboard() {
           >
             <div>
               <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0f172a', margin: '0 0 6px 0' }}>
-                Your Applications
+                Applications
               </h2>
-              <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
-                Choose an application to open inside your school workspace. Access reflects your tenant plan and role permissions.
-              </p>
+              {!visibleApplications.length && <p>No applications assigned.</p>}
             </div>
 
             {/* Dynamic Application Counter */}
             <div style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, alignSelf: 'center' }}>
-              {visibleApplications.length} of {MASTER_APPLICATIONS.length} applications accessible
+              {visibleApplications.length}
             </div>
           </div>
 
@@ -484,7 +377,7 @@ export default function HomeDashboard() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
               gap: '18px'
             }}
           >

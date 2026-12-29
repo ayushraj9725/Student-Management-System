@@ -95,6 +95,24 @@ class StudentDocumentApiTest extends StudentApiTestBase {
     }
 
     @Test
+    void stageAndPublishPrivateDraftPhoto() throws Exception {
+        String draft = base + "/drafts/" + java.util.UUID.randomUUID();
+        Long cls = standardId(registrar, schoolA.slug(), "Class 5");
+        String entry = studentBody("Anu", "Rao", "2016-04-01", "9876500000", cls, null, null);
+        putJson(registrar, draft, "{\"student\":" + entry + ",\"step\":\"documents\",\"sections\":{},\"saved\":[]}")
+                .andExpect(status().isOk());
+        String path = draft + "/files/" + photo;
+        mvc.perform(multipart(path).file(new MockMultipartFile("file", "face.png", "image/png", png))
+                .param("version", "0").header("Authorization", registrar)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.files[0].fileName").value("face.png")).andExpect(jsonPath("$.files[0].key").doesNotExist());
+        mvc.perform(multipart(path).file(new MockMultipartFile("file", "wrong.pdf", "application/pdf", pdf()))
+                .param("version", "1").header("Authorization", registrar)).andExpect(status().isBadRequest());
+        String result = body(postJson(registrar, draft + "/submit", "{\"version\":1}").andExpect(status().isOk()));
+        Number created = JsonPath.read(result, "$.id");
+        getJson(registrar, base + "/" + created + "/documents").andExpect(jsonPath("$.items[0].file.fileName").value("face.png"));
+    }
+
+    @Test
     void checksContentAndInclusiveTwoMegabyteLimit() throws Exception {
         int limit = 2 * 1024 * 1024;
         upload(registrar, birth, 1, "proof.pdf", new byte[limit + 1]).andExpect(status().is(413));

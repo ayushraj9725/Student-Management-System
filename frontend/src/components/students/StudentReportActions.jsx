@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { studentService } from '../../services/studentService';
 import styles from './StudentFields.module.css';
 
-function download(file, name) {
+export function download(file, name) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = name;

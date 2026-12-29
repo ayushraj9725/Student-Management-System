@@ -2,113 +2,17 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { UserPlus, BarChart3, LayoutGrid } from 'lucide-react';
+import { LayoutGrid, Users, ClipboardList } from 'lucide-react';
+import styles from '../students/StudentDirectory.module.css';
 
-export default function QuickActions({
-  role = 'Principal',
-  activeTenantSlug = 'greenwood',
-  onShowToast
-}) {
+export default function QuickActions({ activeTenantSlug, studentItems }) {
+  const actions = studentItems.filter(item => ['all-students', 'completion'].includes(item.id));
   return (
-    <section style={{ marginBottom: '32px' }}>
-      {/* Header with Title on Left and Role Scope on Right matching Reference */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-        <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-          Quick Actions
-        </h2>
-        <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 500 }}>
-          Role-scoped shortcuts for {role}
-        </span>
-      </div>
-
-      {/* 4 Actions Row matching Reference */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '12px',
-        }}
-      >
-        {/* Action 1: Enroll Student (Solid Vibrant Purple/Indigo) */}
-        <Link
-          href="/workspace?action=enroll"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            backgroundColor: '#172b4d',
-            color: '#ffffff',
-            padding: '11px 18px',
-            borderRadius: '6px',
-            fontWeight: 600,
-            fontSize: '13px',
-            textDecoration: 'none',
-            border: '1px solid #172b4d',
-            boxShadow: '0 1px 2px rgba(23, 43, 77, 0.2)',
-            transition: 'background-color 0.15s ease'
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#112038')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#172b4d')}
-          title="Enroll new student"
-        >
-          <UserPlus size={16} />
-          <span>Enroll Student</span>
-        </Link>
-
-        {/* Action 2: View Reports (Clean White Card) */}
-        <button
-          type="button"
-          onClick={() => onShowToast('Academic & operational telemetry reports are up to date.')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            padding: '11px 18px',
-            borderRadius: '8px',
-            fontWeight: 600,
-            fontSize: '13px',
-            border: '1px solid #e2e8f0',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-          title="Open School Reports"
-        >
-          <BarChart3 size={16} color="#64748b" />
-          <span>View Reports</span>
-        </button>
-
-        {/* Action 3: Operations Dashboard */}
-        <Link
-          href="/workspace"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            padding: '11px 18px',
-            borderRadius: '8px',
-            fontWeight: 600,
-            fontSize: '13px',
-            border: '1px solid #e2e8f0',
-            textDecoration: 'none',
-            transition: 'all 0.15s ease'
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
-          title="Open Operational Overview"
-        >
-          <LayoutGrid size={16} color="#64748b" />
-          <span>Operations Dashboard</span>
-        </Link>
-      </div>
+    <section className={styles.shortcuts} aria-label="Shortcuts">
+      <Link href={`/workspace?tenant=${encodeURIComponent(activeTenantSlug)}`}><LayoutGrid size={16} />Dashboard</Link>
+      {actions.map(item => <Link key={item.id} href={item.hrefResolver(activeTenantSlug)}>
+        {item.id === 'completion' ? <ClipboardList size={16} /> : <Users size={16} />}{item.label}
+      </Link>)}
     </section>
   );
 }
